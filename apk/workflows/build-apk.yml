@@ -42,13 +42,34 @@ jobs:
           node-version: '22'
 
       - name: Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
 
       - name: Android SDK
-        uses: android-actions/setup-android@v3
+        run: |
+          # Android SDK уже установлен на образе сборщика — стороннее действие не нужно,
+          # а прежнее (setup-android@v3) устарело и падало. Досоздаём только то, чего
+          # может не хватать, и печатаем, что получилось: по логу видно причину.
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "SDK: $SDK"
+          if [ ! -d "$SDK" ]; then
+            echo "::error title=Нет Android SDK::На образе сборщика нет папки $SDK"
+            ls -la /usr/local/lib/android 2>/dev/null || true
+            exit 1
+          fi
+          CMDLINE=$(find "$SDK/cmdline-tools" -maxdepth 3 -name sdkmanager -type f 2>/dev/null | head -1)
+          echo "sdkmanager: $CMDLINE"
+          if [ -n "$CMDLINE" ]; then
+            yes | "$CMDLINE" --licenses > /dev/null 2>&1 || true
+            "$CMDLINE" "platform-tools" "platforms;android-35" "build-tools;35.0.0" || true
+          fi
+          echo "что стоит в SDK:"
+          ls "$SDK/platforms" 2>/dev/null || true
+          ls "$SDK/build-tools" 2>/dev/null || true
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
 
       - name: Собрать веб-часть
         working-directory: apk

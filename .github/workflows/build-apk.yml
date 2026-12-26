@@ -178,11 +178,23 @@ jobs:
           cp "$APK" "out/PrimeFit-${PF_VERSION}.apk"
           ls -lh out
 
+      - name: Проверить готовый файл
+        run: |
+          # Файл нужен и артефакту, и релизу. Если его нет — говорим прямо, иначе
+          # релиз создастся пустым и будет непонятно, куда делся APK.
+          ls -lh apk/out/ || true
+          if ! ls apk/out/*.apk > /dev/null 2>&1; then
+            echo "::error title=APK не найден::в apk/out нет ни одного .apk — сборка не оставила файла"
+            exit 1
+          fi
+          echo "к выкладке: $(ls -1 apk/out/*.apk)"
+
       - name: Выложить артефакт
         uses: actions/upload-artifact@v4
         with:
           name: PrimeFit-APK-${{ env.PF_VERSION }}
           path: apk/out/*.apk
+          if-no-files-found: error
           retention-days: 30
 
       - name: Приложить файл к релизу
@@ -191,6 +203,7 @@ jobs:
         with:
           name: PrimeFit ${{ env.PF_VERSION }}
           files: apk/out/*.apk
+          fail_on_unmatched_files: true
           body: |
             Приложение PrimeFit.
 

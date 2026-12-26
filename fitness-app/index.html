@@ -208,6 +208,291 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     --shadow:0 1px 2px rgba(var(--shadow-rgb),.4);
     --shadow-lg:0 18px 44px rgba(var(--shadow-rgb),.6);
   }
+  /* Дальше — темы за достижения. Каждая задаёт полный набор цветов сама: иначе
+     недостающие переменные подтянулись бы из ночной и тема выглядела бы чужой.
+     Правило общее: светлый текст на тёмном фоне даёт контраст выше 4.5, а
+     `--on-accent` наоборот тёмный — надписи на кнопках читаются везде. */
+  /* Матрица: чёрный код с зелёным свечением. Успех — лаймовый, чтобы не
+     сливаться с акцентом. */
+  [data-theme="matrix"] {
+    color-scheme:dark;
+    --bg:#04070a; --surface:#0a100c;
+    --surface2:#0e1712; --surface3:#132018;
+    --border:#1b2c20; --border-light:#122016;
+    --border-hover:#2b4632;
+    --text:#e8fff0; --text2:#8fbf9f;
+    --text3:#6f9c80;
+    --accent:#2bff88; --accent2:#7dffc0;
+    --accent-rgb:43,255,136; --accent-bg:rgba(43,255,136,.12);
+    --accent-grad:linear-gradient(135deg,#0f7a44 0%,#2bff88 100%);
+    --accent-glow:0 0 18px rgba(43,255,136,.4);
+    --on-accent:#03170c; --sel-fg:#ffffff;
+    --green:#c8ff4d; --green-rgb:200,255,77; --green-bg:rgba(200,255,77,.12);
+    --red:#ff6b6b; --red-rgb:255,107,107; --red-bg:rgba(255,107,107,.12);
+    --blue:#4fd8ff; --blue-rgb:79,216,255; --blue-bg:rgba(79,216,255,.12);
+    --purple:#b18aff; --yellow:#e8ff6b; --yellow-rgb:232,255,107;
+    --track:#16241b; --bar-idle:#2b4632;
+    --scroll:#1b2c20; --scroll-hover:#2b4632;
+    --shadow-rgb:0,0,0; --hair-rgb:255,255,255;
+    --overlay:rgba(2,5,3,.7); --overlay-strong:rgba(2,5,3,.86); --scrim-soft:rgba(2,5,3,.62);
+    --dome1:#173324; --dome2:#0b1710; --dome3:#04070a;
+    --menu-bg:rgba(13,23,17,.98); --menu-bg2:rgba(6,12,9,.99);
+    --chart-tick:#6f9c80; --chart-grid:#1b2c20; --chart-legend:#8fbf9f;
+    --chart-weight:rgb(232,255,107); --chart-waist:rgb(79,216,255);
+    --chart-norm:rgba(232,255,107,.75); --chart-over:rgba(255,107,107,.75);
+    --chart-ok:rgba(43,255,136,.75);
+    --shadow:0 1px 2px rgba(var(--shadow-rgb),.4);
+    --shadow-lg:0 18px 44px rgba(var(--shadow-rgb),.6);
+  }
+  /* Космос: глубокий синий и звёздная пыль. */
+  [data-theme="space"] {
+    color-scheme:dark;
+    --bg:#050a1c; --surface:#0b1430;
+    --surface2:#101c3e; --surface3:#16264e;
+    --border:#1e3260; --border-light:#152448;
+    --border-hover:#33508a;
+    --text:#e9eeff; --text2:#a3b3dd;
+    --text3:#7e8cb8;
+    --accent:#7aa2ff; --accent2:#c9a6ff;
+    --accent-rgb:122,162,255; --accent-bg:rgba(122,162,255,.14);
+    --accent-grad:linear-gradient(135deg,#4f6bff 0%,#a06bff 60%,#c9a6ff 100%);
+    --accent-glow:0 0 20px rgba(122,162,255,.4);
+    --on-accent:#050a1c; --sel-fg:#ffffff;
+    --green:#4fe0b0; --green-rgb:79,224,176; --green-bg:rgba(79,224,176,.12);
+    --red:#ff6b8a; --red-rgb:255,107,138; --red-bg:rgba(255,107,138,.13);
+    --blue:#6fd0ff; --blue-rgb:111,208,255; --blue-bg:rgba(111,208,255,.13);
+    --purple:#c9a6ff; --yellow:#ffd76b; --yellow-rgb:255,215,107;
+    --track:#16264e; --bar-idle:#33508a;
+    --scroll:#1e3260; --scroll-hover:#33508a;
+    --shadow-rgb:0,0,0; --hair-rgb:255,255,255;
+    --overlay:rgba(3,6,16,.72); --overlay-strong:rgba(3,6,16,.86); --scrim-soft:rgba(3,6,16,.64);
+    --dome1:#1b2f60; --dome2:#0c1533; --dome3:#050a1c;
+    --menu-bg:rgba(14,22,48,.98); --menu-bg2:rgba(7,12,28,.99);
+    --chart-tick:#7e8cb8; --chart-grid:#1e3260; --chart-legend:#a3b3dd;
+    --chart-weight:rgb(255,215,107); --chart-waist:rgb(111,208,255);
+    --chart-norm:rgba(255,215,107,.75); --chart-over:rgba(255,107,138,.75);
+    --chart-ok:rgba(79,224,176,.75);
+    --shadow:0 1px 2px rgba(var(--shadow-rgb),.4);
+    --shadow-lg:0 18px 44px rgba(var(--shadow-rgb),.6);
+  }
+  /* Вулкан: уголь и раскалённый оранжевый. */
+  [data-theme="volcano"] {
+    color-scheme:dark;
+    --bg:#100a08; --surface:#1c1210;
+    --surface2:#241714; --surface3:#301d18;
+    --border:#3d251d; --border-light:#2b1a15;
+    --border-hover:#5c372a;
+    --text:#ffeee6; --text2:#c69f92;
+    --text3:#9c7a6e;
+    --accent:#ff6b2c; --accent2:#ffb02e;
+    --accent-rgb:255,107,44; --accent-bg:rgba(255,107,44,.14);
+    --accent-grad:linear-gradient(135deg,#ff3d1f 0%,#ff6b2c 50%,#ffb02e 100%);
+    --accent-glow:0 0 20px rgba(255,107,44,.45);
+    --on-accent:#210800; --sel-fg:#ffffff;
+    --green:#4fe08a; --green-rgb:79,224,138; --green-bg:rgba(79,224,138,.12);
+    --red:#ff5252; --red-rgb:255,82,82; --red-bg:rgba(255,82,82,.14);
+    --blue:#5fc8ff; --blue-rgb:95,200,255; --blue-bg:rgba(95,200,255,.12);
+    --purple:#c98aff; --yellow:#ffcf4a; --yellow-rgb:255,207,74;
+    --track:#301d18; --bar-idle:#5c372a;
+    --scroll:#3d251d; --scroll-hover:#5c372a;
+    --shadow-rgb:0,0,0; --hair-rgb:255,255,255;
+    --overlay:rgba(10,4,3,.72); --overlay-strong:rgba(10,4,3,.87); --scrim-soft:rgba(10,4,3,.64);
+    --dome1:#4a2418; --dome2:#22120d; --dome3:#100a08;
+    --menu-bg:rgba(32,19,15,.98); --menu-bg2:rgba(18,10,8,.99);
+    --chart-tick:#9c7a6e; --chart-grid:#3d251d; --chart-legend:#c69f92;
+    --chart-weight:rgb(255,207,74); --chart-waist:rgb(95,200,255);
+    --chart-norm:rgba(255,207,74,.75); --chart-over:rgba(255,82,82,.75);
+    --chart-ok:rgba(79,224,138,.75);
+    --shadow:0 1px 2px rgba(var(--shadow-rgb),.4);
+    --shadow-lg:0 18px 44px rgba(var(--shadow-rgb),.6);
+  }
+  /* Сталь: серый металл и предупреждающий жёлтый. */
+  [data-theme="steel"] {
+    color-scheme:dark;
+    --bg:#0e1013; --surface:#191d22;
+    --surface2:#20262c; --surface3:#283037;
+    --border:#333c45; --border-light:#242b32;
+    --border-hover:#4b5763;
+    --text:#eef2f5; --text2:#a3aeb9;
+    --text3:#7d8892;
+    --accent:#ffd23f; --accent2:#ffe27a;
+    --accent-rgb:255,210,63; --accent-bg:rgba(255,210,63,.13);
+    --accent-grad:none;
+    --accent-glow:0 0 16px rgba(255,210,63,.3);
+    --on-accent:#1c1503; --sel-fg:#ffffff;
+    --green:#5fd97a; --green-rgb:95,217,122; --green-bg:rgba(95,217,122,.12);
+    --red:#ff6b6b; --red-rgb:255,107,107; --red-bg:rgba(255,107,107,.13);
+    --blue:#6db5ff; --blue-rgb:109,181,255; --blue-bg:rgba(109,181,255,.12);
+    --purple:#b39cff; --yellow:#ffd23f; --yellow-rgb:255,210,63;
+    --track:#283037; --bar-idle:#4b5763;
+    --scroll:#333c45; --scroll-hover:#4b5763;
+    --shadow-rgb:0,0,0; --hair-rgb:255,255,255;
+    --overlay:rgba(6,8,10,.72); --overlay-strong:rgba(6,8,10,.86); --scrim-soft:rgba(6,8,10,.64);
+    --dome1:#3a444d; --dome2:#1c2126; --dome3:#0e1013;
+    --menu-bg:rgba(30,36,42,.98); --menu-bg2:rgba(16,19,23,.99);
+    --chart-tick:#7d8892; --chart-grid:#333c45; --chart-legend:#a3aeb9;
+    --chart-weight:rgb(255,210,63); --chart-waist:rgb(109,181,255);
+    --chart-norm:rgba(255,210,63,.75); --chart-over:rgba(255,107,107,.75);
+    --chart-ok:rgba(95,217,122,.75);
+    --shadow:0 1px 2px rgba(var(--shadow-rgb),.45);
+    --shadow-lg:0 18px 44px rgba(var(--shadow-rgb),.62);
+  }
+  /* Золото: чёрный бархат и золото. */
+  [data-theme="gold"] {
+    color-scheme:dark;
+    --bg:#0c0a05; --surface:#17130a;
+    --surface2:#1f1a0e; --surface3:#2a2314;
+    --border:#3a3018; --border-light:#241d0f;
+    --border-hover:#5c4b24;
+    --text:#fff6e2; --text2:#c4ac7c;
+    --text3:#9a8659;
+    --accent:#ffc94a; --accent2:#ffe08a;
+    --accent-rgb:255,201,74; --accent-bg:rgba(255,201,74,.14);
+    --accent-grad:linear-gradient(135deg,#c98f1f 0%,#ffc94a 55%,#ffe9b0 100%);
+    --accent-glow:0 0 20px rgba(255,201,74,.4);
+    --on-accent:#1f1503; --sel-fg:#ffffff;
+    --green:#6fd98a; --green-rgb:111,217,138; --green-bg:rgba(111,217,138,.12);
+    --red:#ff6d5a; --red-rgb:255,109,90; --red-bg:rgba(255,109,90,.13);
+    --blue:#6fbcff; --blue-rgb:111,188,255; --blue-bg:rgba(111,188,255,.12);
+    --purple:#c39cff; --yellow:#ffd76b; --yellow-rgb:255,215,107;
+    --track:#2a2314; --bar-idle:#5c4b24;
+    --scroll:#3a3018; --scroll-hover:#5c4b24;
+    --shadow-rgb:0,0,0; --hair-rgb:255,255,255;
+    --overlay:rgba(8,6,2,.72); --overlay-strong:rgba(8,6,2,.87); --scrim-soft:rgba(8,6,2,.64);
+    --dome1:#4a3a16; --dome2:#1d1809; --dome3:#0c0a05;
+    --menu-bg:rgba(26,21,10,.98); --menu-bg2:rgba(14,11,5,.99);
+    --chart-tick:#9a8659; --chart-grid:#3a3018; --chart-legend:#c4ac7c;
+    --chart-weight:rgb(255,215,107); --chart-waist:rgb(111,188,255);
+    --chart-norm:rgba(255,215,107,.75); --chart-over:rgba(255,109,90,.75);
+    --chart-ok:rgba(111,217,138,.75);
+    --shadow:0 1px 2px rgba(var(--shadow-rgb),.4);
+    --shadow-lg:0 18px 44px rgba(var(--shadow-rgb),.6);
+  }
+  /* Аркада: фиолетовый зал с лаймовым табло. */
+  [data-theme="arcade"] {
+    color-scheme:dark;
+    --bg:#0a0616; --surface:#150e2a;
+    --surface2:#1d1438; --surface3:#271c48;
+    --border:#352763; --border-light:#251a47;
+    --border-hover:#4d3a86;
+    --text:#f4ecff; --text2:#b4a3dd;
+    --text3:#8c7cb5;
+    --accent:#a855f7; --accent2:#a3e635;
+    --accent-rgb:168,85,247; --accent-bg:rgba(168,85,247,.15);
+    --accent-grad:linear-gradient(135deg,#7c3aed 0%,#a855f7 55%,#a3e635 100%);
+    --accent-glow:0 0 20px rgba(168,85,247,.45);
+    --on-accent:#16021f; --sel-fg:#ffffff;
+    --green:#7ce04a; --green-rgb:124,224,74; --green-bg:rgba(124,224,74,.12);
+    --red:#ff4d6d; --red-rgb:255,77,109; --red-bg:rgba(255,77,109,.13);
+    --blue:#4fd8ff; --blue-rgb:79,216,255; --blue-bg:rgba(79,216,255,.12);
+    --purple:#c084fc; --yellow:#ffe14a; --yellow-rgb:255,225,74;
+    --track:#271c48; --bar-idle:#4d3a86;
+    --scroll:#352763; --scroll-hover:#4d3a86;
+    --shadow-rgb:0,0,0; --hair-rgb:255,255,255;
+    --overlay:rgba(5,2,12,.72); --overlay-strong:rgba(5,2,12,.87); --scrim-soft:rgba(5,2,12,.64);
+    --dome1:#3a2470; --dome2:#180f33; --dome3:#0a0616;
+    --menu-bg:rgba(23,15,46,.98); --menu-bg2:rgba(12,7,26,.99);
+    --chart-tick:#8c7cb5; --chart-grid:#352763; --chart-legend:#b4a3dd;
+    --chart-weight:rgb(255,225,74); --chart-waist:rgb(79,216,255);
+    --chart-norm:rgba(255,225,74,.75); --chart-over:rgba(255,77,109,.75);
+    --chart-ok:rgba(124,224,74,.75);
+    --shadow:0 1px 2px rgba(var(--shadow-rgb),.4);
+    --shadow-lg:0 18px 44px rgba(var(--shadow-rgb),.6);
+  }
+  /* Кофе: тёплый тёмно-коричневый с карамелью. */
+  [data-theme="coffee"] {
+    color-scheme:dark;
+    --bg:#14100c; --surface:#1f1813;
+    --surface2:#281f18; --surface3:#33281f;
+    --border:#403126; --border-light:#2c221a;
+    --border-hover:#634a37;
+    --text:#f8efe4; --text2:#c3a892;
+    --text3:#9b836f;
+    --accent:#d9a066; --accent2:#f0d9b5;
+    --accent-rgb:217,160,102; --accent-bg:rgba(217,160,102,.14);
+    --accent-grad:linear-gradient(135deg,#a9713c 0%,#d9a066 55%,#f0d9b5 100%);
+    --accent-glow:0 0 18px rgba(217,160,102,.32);
+    --on-accent:#241708; --sel-fg:#ffffff;
+    --green:#8ecf7a; --green-rgb:142,207,122; --green-bg:rgba(142,207,122,.12);
+    --red:#e87a5c; --red-rgb:232,122,92; --red-bg:rgba(232,122,92,.13);
+    --blue:#8fb8d8; --blue-rgb:143,184,216; --blue-bg:rgba(143,184,216,.12);
+    --purple:#c39cc0; --yellow:#e8c46a; --yellow-rgb:232,196,106;
+    --track:#33281f; --bar-idle:#634a37;
+    --scroll:#403126; --scroll-hover:#634a37;
+    --shadow-rgb:0,0,0; --hair-rgb:255,255,255;
+    --overlay:rgba(10,7,5,.72); --overlay-strong:rgba(10,7,5,.87); --scrim-soft:rgba(10,7,5,.64);
+    --dome1:#4a382a; --dome2:#221a13; --dome3:#14100c;
+    --menu-bg:rgba(34,27,21,.98); --menu-bg2:rgba(20,16,12,.99);
+    --chart-tick:#9b836f; --chart-grid:#403126; --chart-legend:#c3a892;
+    --chart-weight:rgb(232,196,106); --chart-waist:rgb(143,184,216);
+    --chart-norm:rgba(232,196,106,.75); --chart-over:rgba(232,122,92,.75);
+    --chart-ok:rgba(142,207,122,.75);
+    --shadow:0 1px 2px rgba(var(--shadow-rgb),.4);
+    --shadow-lg:0 18px 44px rgba(var(--shadow-rgb),.6);
+  }
+  /* Тыква: октябрьская — оранжевая мякоть и тыквенная зелень на фиолетовой
+     ночи. От вулкана отличается вторым цветом, чтобы темы не путались. */
+  [data-theme="pumpkin"] {
+    color-scheme:dark;
+    --bg:#150c18; --surface:#221426;
+    --surface2:#2c1a31; --surface3:#38213e;
+    --border:#472a4e; --border-light:#331d38;
+    --border-hover:#6a3d72;
+    --text:#fdeee2; --text2:#c6a6bd;
+    --text3:#9e7f97;
+    --accent:#ff9a2e; --accent2:#8a4fd8;
+    --accent-rgb:255,154,46; --accent-bg:rgba(255,154,46,.15);
+    --accent-grad:linear-gradient(135deg,#e2631a 0%,#ff9a2e 55%,#ffd36b 100%);
+    --accent-glow:0 0 20px rgba(255,154,46,.42);
+    --on-accent:#2a1002; --sel-fg:#ffffff;
+    --green:#8ad14a; --green-rgb:138,209,74; --green-bg:rgba(138,209,74,.12);
+    --red:#ff5f5f; --red-rgb:255,95,95; --red-bg:rgba(255,95,95,.14);
+    --blue:#6fc8ff; --blue-rgb:111,200,255; --blue-bg:rgba(111,200,255,.12);
+    --purple:#b47cff; --yellow:#ffd36b; --yellow-rgb:255,211,107;
+    --track:#38213e; --bar-idle:#6a3d72;
+    --scroll:#472a4e; --scroll-hover:#6a3d72;
+    --shadow-rgb:0,0,0; --hair-rgb:255,255,255;
+    --overlay:rgba(9,4,10,.72); --overlay-strong:rgba(9,4,10,.87); --scrim-soft:rgba(9,4,10,.64);
+    --dome1:#4d2a52; --dome2:#20122a; --dome3:#150c18;
+    --menu-bg:rgba(38,22,42,.98); --menu-bg2:rgba(21,13,24,.99);
+    --chart-tick:#9e7f97; --chart-grid:#472a4e; --chart-legend:#c6a6bd;
+    --chart-weight:rgb(255,211,107); --chart-waist:rgb(111,200,255);
+    --chart-norm:rgba(255,211,107,.75); --chart-over:rgba(255,95,95,.75);
+    --chart-ok:rgba(138,209,74,.75);
+    --shadow:0 1px 2px rgba(var(--shadow-rgb),.4);
+    --shadow-lg:0 18px 44px rgba(var(--shadow-rgb),.6);
+  }
+  /* Мороз: зимняя синева и ледяной свет. */
+  [data-theme="frost"] {
+    color-scheme:dark;
+    --bg:#071019; --surface:#0e1c2a;
+    --surface2:#132436; --surface3:#1a2f45;
+    --border:#22405c; --border-light:#17304a;
+    --border-hover:#356890;
+    --text:#ecf8ff; --text2:#a8c6dc;
+    --text3:#81a2ba;
+    --accent:#7fd8ff; --accent2:#cfefff;
+    --accent-rgb:127,216,255; --accent-bg:rgba(127,216,255,.15);
+    --accent-grad:linear-gradient(135deg,#2f9fd8 0%,#7fd8ff 55%,#e8fbff 100%);
+    --accent-glow:0 0 20px rgba(127,216,255,.42);
+    --on-accent:#04161f; --sel-fg:#ffffff;
+    --green:#5fe0b8; --green-rgb:95,224,184; --green-bg:rgba(95,224,184,.12);
+    --red:#ff7285; --red-rgb:255,114,133; --red-bg:rgba(255,114,133,.13);
+    --blue:#8fc4ff; --blue-rgb:143,196,255; --blue-bg:rgba(143,196,255,.13);
+    --purple:#b3a6ff; --yellow:#ffe08a; --yellow-rgb:255,224,138;
+    --track:#1a2f45; --bar-idle:#356890;
+    --scroll:#22405c; --scroll-hover:#356890;
+    --shadow-rgb:0,0,0; --hair-rgb:255,255,255;
+    --overlay:rgba(3,8,13,.72); --overlay-strong:rgba(3,8,13,.87); --scrim-soft:rgba(3,8,13,.64);
+    --dome1:#1f4a6b; --dome2:#0c1b28; --dome3:#071019;
+    --menu-bg:rgba(16,34,50,.98); --menu-bg2:rgba(8,17,26,.99);
+    --chart-tick:#81a2ba; --chart-grid:#22405c; --chart-legend:#a8c6dc;
+    --chart-weight:rgb(255,224,138); --chart-waist:rgb(143,196,255);
+    --chart-norm:rgba(255,224,138,.75); --chart-over:rgba(255,114,133,.75);
+    --chart-ok:rgba(95,224,184,.75);
+    --shadow:0 1px 2px rgba(var(--shadow-rgb),.4);
+    --shadow-lg:0 18px 44px rgba(var(--shadow-rgb),.6);
+  }
   *{margin:0;padding:0;box-sizing:border-box}
   html{font-size:16px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
   body{font-family:var(--font);font-size:14px;background:var(--bg);color:var(--text);
@@ -266,14 +551,18 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .section.active{display:block;animation:section-in .2s ease-out}
   @keyframes section-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
   .page-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
-  .page-date{white-space:nowrap;color:var(--text2);font-size:12.5px;font-weight:600;
-    background:var(--surface);border:1px solid var(--border);padding:7px 12px;border-radius:999px}
+  /* Спокойная подпись, а не заголовок: не должна спорить с «Осталось сегодня». */
+  .page-date{white-space:nowrap;color:var(--text3);font-size:11.5px;font-weight:600;
+    letter-spacing:.2px}
   .today-pill{display:inline-block;font-size:10px;letter-spacing:1px;color:var(--accent);
     font-weight:700;margin-bottom:5px}
 
   /* ---------- Сводка дня: кольцо и факты ---------- */
   .diary-summary{display:flex;align-items:center;gap:22px;background:var(--surface);
     border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin-bottom:14px}
+  /* Кольцо вместе с подписью. Высоту карточки задают факты справа — они выше,
+     поэтому подпись не сдвигает ни карточку, ни кнопку выбора дня под ней. */
+  .ring-col{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:9px}
   .ring{width:132px;height:132px;flex:0 0 132px;border-radius:50%;display:grid;place-items:center;
     background:conic-gradient(var(--accent) var(--p,0%),var(--track) 0);transition:background .4s}
   .ring-hole{width:104px;height:104px;border-radius:50%;background:var(--surface);
@@ -677,13 +966,8 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .modal .close:hover{color:var(--red)}
 
   /* ---------- Настройки и первый запуск ---------- */
-  .heading-side{display:flex;align-items:center;gap:10px;flex:0 0 auto}
-  .gear{width:34px;height:34px;flex:0 0 34px;border-radius:10px;border:1px solid var(--border);
-    background:var(--surface2);color:var(--text2);display:grid;place-items:center;cursor:pointer;
-    transition:.16s;padding:0}
-  .gear:hover{color:var(--accent);border-color:rgba(var(--accent-rgb),.4);background:var(--accent-bg)}
-  .gear svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;
-    stroke-linecap:round;stroke-linejoin:round}
+  /* Шестерёнка жила здесь до переезда в меню с молнией — правила убраны вместе
+     с кнопкой, чтобы не осталось стилей для того, чего на странице нет. */
   .onb{display:flex;gap:14px;background:var(--surface);border:1px solid var(--border);
     border-radius:var(--radius);padding:16px;margin-bottom:16px}
   .onb[hidden]{display:none}
@@ -694,7 +978,38 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .onb-row{display:flex;gap:8px}
   .onb-row .set-in{flex:1;min-width:0}
   .th-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;
-    vertical-align:middle;box-shadow:inset 0 0 0 1px rgba(var(--hair-rgb),.25)}
+    vertical-align:middle;box-shadow:inset 0 0 0 1px rgba(var(--hair-rgb),.25);flex:0 0 auto}
+  /* Список тем: строки вместо полоски кнопок — у закрытой темы должно быть видно
+     условие и прогресс, а не только название. */
+  .th-list{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+  .th-row{display:flex;align-items:flex-start;gap:9px;width:100%;text-align:left;cursor:pointer;
+    background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);
+    padding:9px 11px;color:var(--text);font:inherit;transition:.16s}
+  .th-row:hover{border-color:var(--border-hover);background:var(--surface3)}
+  .th-row.active{border-color:var(--accent);background:var(--accent-bg)}
+  .th-row.locked{opacity:.72;cursor:pointer}
+  .th-row.locked .th-dot{box-shadow:inset 0 0 0 1px rgba(var(--hair-rgb),.35);filter:grayscale(.35)}
+  .th-row .th-dot{margin-top:3px}
+  .th-body{display:flex;flex-direction:column;min-width:0;gap:2px}
+  .th-name{font-size:13px;font-weight:650;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .th-note{font-size:11.5px;color:var(--text3);line-height:1.45}
+  .th-row.active .th-note{color:var(--text2)}
+  .th-new,.th-lock{font-style:normal;font-size:9.5px;font-weight:700;letter-spacing:.04em;
+    text-transform:uppercase;padding:1.5px 6px;border-radius:20px;white-space:nowrap}
+  .th-new{background:var(--accent);color:var(--on-accent)}
+  .th-lock{background:var(--surface3);color:var(--text3);
+    box-shadow:inset 0 0 0 1px rgba(var(--hair-rgb),.08)}
+  /* Панель разработчика. Её видит только профиль с devMode: обычному человеку
+     здесь нечего делать, и в разметке её просто нет. */
+  .dev-panel{margin-top:12px;border:1px dashed var(--border-hover);border-radius:var(--radius-sm);
+    padding:11px 12px;background:var(--surface2)}
+  .dev-head{font-size:11.5px;font-weight:700;color:var(--text2);letter-spacing:.03em;
+    text-transform:uppercase;margin-bottom:8px}
+  .dev-rows{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+  .dev-row{display:flex;justify-content:space-between;gap:10px;font-size:11.5px;color:var(--text2)}
+  .dev-state{color:var(--text3);white-space:nowrap}
+  .dev-state.done{color:var(--green)}
+  .dev-panel .set-btns{margin-top:0;flex-wrap:wrap}
   .set-lead{font-size:12.5px;color:var(--text2);line-height:1.55;margin-bottom:18px}
   .set-group{margin-bottom:14px}
   .set-lbl{display:block;font-size:12px;color:var(--text2);margin-bottom:6px}
@@ -858,6 +1173,13 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     box-shadow:inset 0 0 0 1px rgba(var(--red-rgb),.35)}
   .sync-indicator.ok .si-ring::after,.sync-indicator.error .si-ring::after,
   .sync-indicator.offline .si-ring::after{opacity:1}
+  /* Точка «вышло обновление». Живёт слева сверху, чтобы не спорить с точкой
+     состояния синхронизации справа, и горит только пока новую версию не
+     открывали: посмотрел — погасла. */
+  .si-ring::before{content:'';position:absolute;top:-1px;left:-1px;width:9px;height:9px;
+    border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--surface);
+    opacity:0;transform:scale(.6);transition:.2s}
+  .sync-indicator.has-update .si-ring::before{opacity:1;transform:none}
   @keyframes si-spin{to{transform:rotate(360deg)}}
   @keyframes si-pulse{0%,100%{box-shadow:inset 0 0 0 1px rgba(var(--green-rgb),.2)}
     50%{box-shadow:inset 0 0 0 1px rgba(var(--green-rgb),.5)}}
@@ -951,6 +1273,36 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .install-banner .ib-close:hover{color:var(--text);background:var(--surface3)}
   .install-banner .btn{flex:none}
 
+  /* Баннер обновления. Похож на баннер установки, но это отдельный элемент:
+     баннер установки в полноэкранном режиме прячется, а обновление нужно как
+     раз там — внутри приложения. */
+  .update-banner{position:fixed;left:50%;bottom:26px;z-index:410;width:min(560px,calc(100% - 32px));
+    transform:translateX(-50%) translateY(150%);opacity:0;pointer-events:none;
+    display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--surface2);
+    border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);
+    transition:transform .4s cubic-bezier(.22,1,.36,1),opacity .3s}
+  .update-banner.show{transform:translateX(-50%) translateY(0);opacity:1;pointer-events:auto}
+  .update-banner .ib-icon{flex:none;width:44px;height:44px;border-radius:13px;overflow:hidden}
+  .update-banner .ib-icon img{width:100%;height:100%;display:block}
+  .update-banner .ib-text{flex:1;min-width:0}
+  .update-banner .ib-text strong{display:block;font-size:14px;color:var(--text);margin-bottom:3px}
+  .update-banner .ib-text span{font-size:12px;color:var(--text2);line-height:1.45}
+  .update-banner .ib-close{flex:none;cursor:pointer;color:var(--text3);font-size:18px;line-height:1;
+    padding:3px 6px;border-radius:8px;transition:.16s}
+  .update-banner .ib-close:hover{color:var(--text);background:var(--surface3)}
+  .update-banner .btn{flex:none}
+
+  /* Список изменений в окне обновления: ровные отступы, маркеры цветом темы,
+     прокрутка на длинном списке и перенос длинных строк без обрезки. */
+  .upd-notes{margin-top:16px}
+  .upd-list{margin:8px 0 0;padding:0;list-style:none;max-height:210px;overflow-y:auto;
+    -webkit-overflow-scrolling:touch}
+  .upd-list li{position:relative;padding:0 2px 0 16px;margin-bottom:7px;font-size:12.5px;
+    color:var(--text2);line-height:1.5;overflow-wrap:anywhere}
+  .upd-list li:last-child{margin-bottom:0}
+  .upd-list li::before{content:'';position:absolute;left:2px;top:7px;width:5px;height:5px;
+    border-radius:50%;background:var(--accent)}
+
   .offline-badge{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;z-index:420;
     transform:translateX(-50%) translateY(-190%);opacity:0;display:flex;align-items:center;gap:7px;
     padding:7px 14px;border-radius:100px;background:rgba(var(--yellow-rgb),.15);
@@ -1017,7 +1369,9 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     .subtitle{font-size:12.5px;margin-bottom:18px}
     h2{font-size:16px}
     .page-heading{display:block}
-    .page-date{display:inline-flex;margin:6px 0 0;padding:6px 10px;font-size:11px}
+    /* Дата теперь подпись внутри карточки, поэтому отдельных отступов и рамки
+       на узком экране ей не нужно — только чуть плотнее отступ до кольца. */
+    .ring-col{gap:7px}
 
     .diary-summary{gap:14px;padding:14px;border-radius:14px}
     .ring{width:104px;height:104px;flex-basis:104px}
@@ -1073,6 +1427,10 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     .install-banner .ib-icon{width:40px;height:40px;border-radius:11px}
     .install-banner .ib-text{flex:1 1 calc(100% - 90px)}
     .install-banner .btn{flex:1 1 100%;justify-content:center}
+    .update-banner{bottom:calc(84px + env(safe-area-inset-bottom));flex-wrap:wrap;padding:13px 14px;gap:11px}
+    .update-banner .ib-icon{width:40px;height:40px;border-radius:11px}
+    .update-banner .ib-text{flex:1 1 calc(100% - 90px)}
+    .update-banner .btn{flex:1 1 100%;justify-content:center}
     .toast{bottom:calc(88px + env(safe-area-inset-bottom));padding:12px 20px;font-size:13px;max-width:calc(100% - 28px);text-align:center}
   }
   @media(max-width:640px){
@@ -1090,6 +1448,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     .ring{width:92px;height:92px;flex-basis:92px}
     .ring-hole{width:72px;height:72px}
     .ring-hole b{font-size:20px}
+    .page-date{font-size:10.5px}
     .card-value{font-size:22px}
   }
 
@@ -1136,6 +1495,17 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   <button class="btn btn-primary btn-sm" id="install-btn">Установить</button>
 </div>
 
+<!-- Обновление приложения: показывается только внутри APK и только когда
+     вышла версия новее этой. Скачать — значит открыть ссылку в браузере:
+     тихо поставить новую версию Android не разрешает. -->
+<div class="update-banner" id="update-banner">
+  <div class="ib-icon"><img src="icons/icon-192.png" alt="PrimeFit"></div>
+  <div class="ib-text"><strong id="update-title">Вышла новая версия</strong>
+    <span>Данные и вход сохранятся: новая версия ставится поверх этой.</span></div>
+  <span class="ib-close" id="update-close" title="Позже">✕</span>
+  <button class="btn btn-primary btn-sm" id="update-btn">Скачать</button>
+</div>
+
 <nav aria-label="Основная навигация">
   <div class="logo"><div class="mark">⚡</div><div class="brand">Prime<span>Fit</span></div></div>
   <label class="search" id="nav-search-wrap" aria-label="Поиск по разделам"><svg class="ic s" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="nav-search" type="search" placeholder="Поиск разделов…" autocomplete="off"><kbd>/</kbd></label>
@@ -1148,7 +1518,10 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     </button>
   </div>
   <div class="nav-item" data-page="training"><span class="icon"><svg viewBox="0 0 24 24"><path d="M4 9.5v5M7 7v10M17 7v10M20 9.5v5M7 12h10"/></svg></span><span>Тренировки</span><span class="badge" id="nav-training-dot" style="display:none">!</span></div>
-  <button class="sync-indicator off" id="sync-indicator" type="button" role="status" title="Состояние синхронизации" aria-label="Состояние синхронизации"></button>
+  <!-- Кнопка синхронизации стала кнопкой обновления: обмен с облаком идёт сам,
+       а руками нужно ставить новую версию. Цвет и подпись внутри по-прежнему
+       показывают состояние синхронизации — это видно и без нажатий. -->
+  <button class="sync-indicator off" id="sync-indicator" type="button" title="Обновление приложения" aria-label="Обновление приложения"></button>
 </nav>
 
 <!-- Меню-полукруг: повторяет выпуклую часть кнопки-логотипа -->
@@ -1161,13 +1534,14 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   <!-- ============ DASHBOARD ============ -->
   <div class="section active" id="page-dashboard">
     <div class="page-heading"><div><span class="today-pill">● МОЙ ПЛАН НА СЕГОДНЯ</span><h1 id="dash-greeting">Привет! 👋</h1>
-    <p class="subtitle" id="dash-subtitle">Заполни профиль — и приложение начнёт считать твои цифры.</p></div>
-    <div class="heading-side"><span class="page-date" id="dashboard-date"></span>
-      <button class="gear" id="dash-settings" type="button" title="Настройки" aria-label="Настройки" onclick="showSettings()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.11A1.7 1.7 0 0 0 8.98 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.11A1.7 1.7 0 0 0 4.7 8.94a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.11A1.7 1.7 0 0 0 15.06 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.11a1.7 1.7 0 0 0-1.49 1.03z"/></svg></button></div></div>
+    <p class="subtitle" id="dash-subtitle">Заполни профиль — и приложение начнёт считать твои цифры.</p></div></div>
     <!-- Первого запуска здесь больше нет: знакомство переехало в отдельное окно
          на четыре шага (#onb-card, ниже основного содержимого). -->
     <div class="diary-summary">
-      <div class="ring" id="dash-ring" style="--p:0%"><div class="ring-hole"><b id="dash-cal">—</b><span id="dash-norm-note">—</span></div></div>
+      <!-- Дата — подпись над кольцом, внутри карточки: отдельная верхняя строка
+           с рамкой и шестерёнкой убрана, настройки переехали в меню с молнией. -->
+      <div class="ring-col"><span class="page-date" id="dashboard-date"></span>
+        <div class="ring" id="dash-ring" style="--p:0%"><div class="ring-hole"><b id="dash-cal">—</b><span id="dash-norm-note">—</span></div></div></div>
       <div class="facts">
         <div class="fact hero">
           <div class="row"><span class="fact-k" id="dash-left-label">Осталось сегодня</span><span class="fact-v" id="dash-cal-delta">—</span></div>
@@ -1513,7 +1887,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
       <div class="guide-row"><span class="mark">🍽️</span><span class="txt"><b>Дневник питания</b> — «Питание» или кнопка «＋ Записать еду» на главной: калории и белок за день.</span></div>
       <div class="guide-row"><span class="mark">📏</span><span class="txt"><b>Замеры и фото</b> — раздел «Прогресс»: вес, талия, процент жира и фото «до и после».</span></div>
       <div class="guide-row"><span class="mark">📈</span><span class="txt"><b>Графики прогресса</b> — там же: видно, как вес и талия идут к цели, а не только сегодняшнее число.</span></div>
-      <div class="guide-row"><span class="mark">🎨</span><span class="txt"><b>Темы</b> — шестерёнка на главной: ночная, светлая и «Вайс-Сити».</span></div>
+      <div class="guide-row"><span class="mark">🎨</span><span class="txt"><b>Темы</b> — в настройках, по кнопке с молнией внизу. Ночная и светлая открыты сразу, остальные — за достижения: у закрытой темы видно условие и сколько осталось.</span></div>
       <div class="guide-row"><span class="mark">☁️</span><span class="txt"><b>Аккаунт и синхронизация</b> — в настройках: войти, выйти и отправить данные в облако вручную.</span></div>
       <div class="guide-row"><span class="mark">🔔</span><span class="txt"><b>Напоминания</b> — в настройках: приложение напомнит о тренировке в дни занятий, когда разрешишь уведомления.</span></div>
       <div class="wiz-foot">
@@ -1577,7 +1951,11 @@ function ruDayMonth(key){
 const defaultProfile = {
   name:'', sex:'m', age:0, height:0, goalWeight:0, waistGoal:0, neck:0, hips:0, activity:'light',
   goalKind:'lose', equipment:'home',
-  kcalNorm:0, proteinNorm:0, onboarded:false
+  kcalNorm:0, proteinNorm:0, onboarded:false,
+  // Открытые темы и отметки о показанных достижениях едут в облако вместе с
+  // профилем: переустановка не должна отбирать заработанное. devMode — служебный
+  // флаг: его выставляет владелец в облаке, в приложении такой кнопки нет.
+  themes: [], themeSeen: [], devMode: false
 };
 const defaultData = {
   profile: {...defaultProfile},
@@ -1590,11 +1968,236 @@ const defaultData = {
 };
 
 // Тема — это набор переменных в стилях, поэтому переключение не трогает разметку.
+// Часть тем открыта сразу, часть — за достижение: тогда у темы есть условие, и
+// оно считается по данным, которые уже лежат в дневнике.
 const THEMES = {
-  night:{ label:'Ночная', hint:'как сейчас — тёмно-зелёная', swatch:'#4ade80' },
-  light:{ label:'Светлая', hint:'дневная, для яркого солнца', swatch:'#127a3a' },
-  gta6:{ label:'GTA6', hint:'Вайс-Сити: неон и закат', swatch:'linear-gradient(135deg,#ff2d95,#22e0ff)' }
+  night:{ label:'Ночная', hint:'как сейчас — тёмно-зелёная', swatch:'#4ade80', open:true },
+  light:{ label:'Светлая', hint:'дневная, для яркого солнца', swatch:'#127a3a', open:true },
+  gta6:{ label:'Вайс-Сити', hint:'неон, закат и циан', swatch:'linear-gradient(135deg,#ff2d95,#22e0ff)', open:true },
+  matrix:{ label:'Матрица', hint:'чёрный код и зелёное свечение', swatch:'#2bff88', need:'food5' },
+  volcano:{ label:'Вулкан', hint:'уголь и раскалённый оранжевый', swatch:'linear-gradient(135deg,#ff3d1f,#ffb02e)', need:'train10' },
+  space:{ label:'Космос', hint:'глубокий синий со звёздами', swatch:'linear-gradient(135deg,#4f6bff,#c9a6ff)', need:'food30' },
+  steel:{ label:'Сталь', hint:'серый металл и жёлтый', swatch:'#ffd23f', need:'meas4w' },
+  gold:{ label:'Золото', hint:'чёрный бархат и золото', swatch:'linear-gradient(135deg,#c98f1f,#ffe9b0)', need:'minus5' },
+  arcade:{ label:'Аркада', hint:'фиолетовый зал и лаймовое табло', swatch:'linear-gradient(135deg,#a855f7,#a3e635)', need:'norm3' },
+  coffee:{ label:'Кофе', hint:'тёплый коричневый с карамелью', swatch:'#d9a066', need:'food7row' },
+  pumpkin:{ label:'Тыква', hint:'октябрьская: оранжевая и фиолетовая', swatch:'linear-gradient(135deg,#ff9a2e,#8a4fd8)', need:'october' },
+  frost:{ label:'Мороз', hint:'зимняя синева и лёд', swatch:'linear-gradient(135deg,#7fd8ff,#cfefff)', need:'winter' }
 };
+// Условия открытия. Правила простые и проверяемые — все считаются по дневнику
+// еды, отметкам тренировок и замерам. Сезонные темы ни за что не выдаются: у них
+// условие — календарь, и оно не сохраняется, иначе сезонная тема стала бы вечной.
+const THEME_NEEDS = {
+  food5:    { text:'Записать еду в 5 разных днях',           unit:'дн',  need:5,  have:d => mealDays(d).length },
+  food7row: { text:'Записывать еду 7 дней подряд',           unit:'дн',  need:7,  have:d => longestRun(mealDays(d), 1) },
+  food30:   { text:'Записать еду в 30 разных днях',          unit:'дн',  need:30, have:d => mealDays(d).length },
+  norm3:    { text:'Уложиться в норму калорий 3 дня подряд', unit:'дн',  need:3,  have:d => longestRun(normDays(d), 1) },
+  train10:  { text:'Отметить 10 тренировок',                 unit:'тр',  need:10, have:d => doneTrainings(d) },
+  meas4w:   { text:'Делать замер 4 недели подряд',           unit:'нед', need:4,  have:d => longestRun(measWeeks(d), 7) },
+  minus5:   { text:'Сбросить 5 кг от первого замера',        unit:'кг',  need:5,  have:d => lostKg(d) },
+  october:  { text:'Тема октября',  season:'октябрь',            have:d => new Date().getMonth() === 9 ? 1 : 0 },
+  winter:   { text:'Тема зимы',     season:'декабрь–февраль',    have:d => [11,0,1].indexOf(new Date().getMonth()) >= 0 ? 1 : 0 }
+};
+// Дни с записями о еде. Ключ дневника — дата, поэтому сортируем их сами: от
+// порядка зависит и серия подряд, и «сколько всего дней».
+function mealDays(d){
+  const log = (d && d.calorieLog) || {};
+  return Object.keys(log).filter(k => {
+    const day = log[k];
+    return !!(day && Array.isArray(day.meals) && day.meals.length);
+  }).sort();
+}
+// Дни, когда человек уложился в личную норму калорий (±10%). Общую норму не
+// считаем: она не его, и награждать за неё нечестно.
+function normDays(d){
+  const p = profileOf(d || data);
+  const norm = normIsPersonal(p, d || data) ? Number(p.kcalNorm) || 0 : 0;
+  if(!norm) return [];
+  const log = (d && d.calorieLog) || {};
+  return Object.keys(log).filter(k => {
+    const total = Number((log[k] || {}).total) || 0;
+    return total > 0 && Math.abs(total - norm) <= norm * 0.1;
+  }).sort();
+}
+function doneTrainings(d){
+  const log = (d && d.trainingLog) || {};
+  return Object.keys(log).filter(k => {
+    const t = log[k];
+    return !!(t && (t.done === true || (Array.isArray(t) && t.length)));
+  }).length;
+}
+// Понедельники недель, в которых был замер. «Четыре недели подряд» не должно
+// зависеть от того, в какой день человек вспомнил про весы.
+function measWeeks(d){
+  const seen = {};
+  (((d || {}).measurements) || []).forEach(m => {
+    const date = m && String(m.date || '');
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    const monday = localDateKey(getMonday(new Date(date + 'T00:00:00')));
+    if(monday) seen[monday] = 1;
+  });
+  return Object.keys(seen).sort();
+}
+function lostKg(d){
+  const m = (((d || {}).measurements) || []).filter(x => x && Number(x.weight) > 0);
+  if(m.length < 2) return 0;
+  const first = Number(m[0].weight);
+  const low = Math.min(...m.map(x => Number(x.weight)));
+  return Math.max(0, Math.round((first - low) * 10) / 10);
+}
+function dayTime(key){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key || ''));
+  if(!m) return null;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
+}
+// Самая длинная серия подряд: step — через сколько дней считается «следующий»
+// (дни подряд — 1, недели подряд — 7).
+function longestRun(keys, step){
+  const gap = (step || 1) * 86400000;
+  let best = 0, cur = 0, prev = null;
+  (keys || []).forEach(k => {
+    const t = dayTime(k);
+    if(t === null) return;
+    cur = (prev !== null && t - prev === gap) ? cur + 1 : 1;
+    prev = t;
+    if(cur > best) best = cur;
+  });
+  return best;
+}
+function themeNeedState(key){
+  const def = THEME_NEEDS[key];
+  if(!def) return null;
+  if(def.season) return { def, have: 0, need: 0, done: !!def.have(data) };
+  const raw = Number(def.have(data)) || 0;
+  const have = Math.min(def.need, Math.max(0, Math.round(raw * 10) / 10));
+  return { def, have, need: def.need, done: have >= def.need };
+}
+// Текст прогресса: «2 из 3 дней». Ничего не обещаем, пока условие не выполнено.
+function themeProgressText(key){
+  const st = themeNeedState(key);
+  if(!st) return '';
+  if(st.def.season) return 'Сезонная тема: ' + st.def.season;
+  return String(st.have).replace('.', ',') + ' из ' + st.need + ' ' + st.def.unit;
+}
+function unlockedThemes(){
+  const list = data && data.profile && data.profile.themes;
+  return Array.isArray(list) ? list.filter(x => typeof x === 'string') : [];
+}
+function themeSeenList(){
+  const list = data && data.profile && data.profile.themeSeen;
+  return Array.isArray(list) ? list.filter(x => typeof x === 'string') : [];
+}
+function themeDevMode(){ return !!(data && data.profile && data.profile.devMode); }
+// Тема доступна, если открыта сразу, уже заработана, выполнена прямо сейчас или
+// просто выбрана. Последнее важно: выбранную тему приложение не отбирает даже
+// после сезона — иначе человек остался бы с темой, которую нельзя вернуть.
+function themeUnlocked(key){
+  const def = THEMES[key];
+  if(!def) return false;
+  if(def.open) return true;
+  if(unlockedThemes().indexOf(key) >= 0) return true;
+  const st = themeNeedState(def.need);
+  if(st && st.done) return true;
+  return key === ((data && data.theme) || '');
+}
+// «Новое» — про уже открытую тему, которую человек ещё не видел в списке.
+function themeIsNew(key){
+  return themeUnlocked(key) && !THEMES[key].open && themeSeenList().indexOf(key) < 0;
+}
+// Отмечаем всё видимое просмотренным: отметка про открытие показывается один раз
+// и не возвращается ни при следующем запуске, ни на другом устройстве.
+function themeMarkSeen(keys){
+  if(!data.profile || typeof data.profile !== 'object') data.profile = {};
+  const seen = themeSeenList();
+  let added = false;
+  (keys || []).forEach(k => { if(THEMES[k] && seen.indexOf(k) < 0){ seen.push(k); added = true; } });
+  if(added){ data.profile.themeSeen = seen; saveData(data); }
+}
+// Проверка достижений. Открытое сохраняем в профиль: список уезжает в облако и
+// объединяется, поэтому переустановка и второе устройство ничего не отбирают.
+function checkThemes(){
+  if(!data.profile || typeof data.profile !== 'object') data.profile = {};
+  const have = unlockedThemes();
+  const fresh = [];
+  Object.keys(THEMES).forEach(key => {
+    const def = THEMES[key];
+    if(!def.need || have.indexOf(key) >= 0) return;
+    const st = themeNeedState(def.need);
+    if(!st || st.def.season || !st.done) return;
+    have.push(key); fresh.push(key);
+  });
+  if(fresh.length){
+    data.profile.themes = have;
+    saveData(data);
+    fresh.forEach(k => { if(typeof showToast === 'function') showToast('Новая тема: ' + THEMES[k].label); });
+  }
+  return fresh;
+}
+// Панель разработчика: только для профиля с devMode. Она открывает и закрывает
+// темы и показывает прогресс — к данным человека не притрагивается вообще.
+function devThemeRow(key){
+  const need = THEMES[key] && THEMES[key].need;
+  const st = themeNeedState(need);
+  if(!st) return '';
+  const done = st.done;
+  return '<div class="dev-row"><span class="dev-name">' + THEMES[key].label + '</span>' +
+    '<span class="dev-state' + (done ? ' done' : '') + '">' +
+    (st.def.season ? (done ? 'сезон идёт' : 'не сезон') : themeProgressText(need)) + '</span></div>';
+}
+function themeDevPanel(){
+  if(!themeDevMode()) return '';
+  const keys = Object.keys(THEMES).filter(k => THEMES[k].need);
+  return '<div class="dev-panel" id="theme-dev">' +
+    '<div class="dev-head">Панель разработчика</div>' +
+    '<div class="dev-rows">' + keys.map(devThemeRow).join('') + '</div>' +
+    '<div class="set-btns">' +
+      '<button class="btn btn-outline btn-sm" type="button" onclick="themeDevOpenAll()">Открыть все</button>' +
+      '<button class="btn btn-outline btn-sm" type="button" onclick="themeDevCloseAll()">Закрыть все</button>' +
+      '<button class="btn btn-outline btn-sm" type="button" onclick="themeDevReset()">Сбросить достижения</button>' +
+    '</div></div>';
+}
+function themeDevSave(){
+  data.profile = data.profile || {};
+  saveData(data);
+  renderThemeList();
+}
+function themeDevOpenAll(){
+  if(!themeDevMode()) return;
+  data.profile.themes = Object.keys(THEMES).filter(k => THEMES[k].need);
+  themeDevSave();
+  showToast('Панель разработчика: все темы открыты');
+}
+function themeDevCloseAll(){
+  if(!themeDevMode()) return;
+  data.profile.themes = [];
+  themeDevSave();
+  showToast('Панель разработчика: темы снова закрыты');
+}
+function themeDevReset(){
+  if(!themeDevMode()) return;
+  data.profile.themes = [];
+  data.profile.themeSeen = [];
+  themeDevSave();
+  showToast('Панель разработчика: достижения сброшены');
+}
+// Строка темы: цвет, название, подпись и — для закрытой — условие с прогрессом.
+function themeRowHTML(key){
+  const def = THEMES[key];
+  const open = themeUnlocked(key);
+  const st = themeNeedState(def.need);
+  const active = currentTheme() === key;
+  let note = def.hint;
+  if(!open && st) note = st.def.season ? themeProgressText(def.need) : 'Закрыто: ' + st.def.text + ' — ' + themeProgressText(def.need);
+  else if(!def.open && def.need) note = def.hint + ' · открыта: ' + (st && st.def.text ? st.def.text.toLowerCase() : 'за достижение');
+  return '<button type="button" class="th-row' + (active ? ' active' : '') + (open ? '' : ' locked') +
+    '" data-theme="' + key + '"' + (open ? '' : ' data-locked="1"') +
+    ' onclick="setTheme(\'' + key + '\')">' +
+    '<i class="th-dot" style="background:' + def.swatch + '"></i>' +
+    '<span class="th-body"><span class="th-name">' + def.label +
+      (themeIsNew(key) ? '<em class="th-new">новая</em>' : '') +
+      (open ? '' : '<em class="th-lock">закрыта</em>') + '</span>' +
+    '<span class="th-note">' + note + '</span></span></button>';
+}
 // Canvas не понимает var(), поэтому цвет графика читается из темы в момент отрисовки.
 function themeColor(name){
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -1619,13 +2222,23 @@ function rerenderCurrentPage(){
   }catch(e){}
 }
 function setTheme(name){
-  if(!THEMES[name]) return;
+  const def = THEMES[name];
+  if(!def) return false;
+  // Закрытую тему не выбираем: сначала условие. Говорим, чего не хватает.
+  if(!themeUnlocked(name)){
+    const st = themeNeedState(def.need);
+    showToast(st && st.def.season
+      ? 'Это сезонная тема: ' + st.def.season
+      : 'Тема откроется, когда: ' + (st ? st.def.text.toLowerCase() : 'выполнится условие'), 'warn');
+    return false;
+  }
   data = loadData();
   data.theme = name;
   saveData(data);
   applyTheme(name);
   rerenderCurrentPage();
   if(typeof renderThemePicker === 'function') renderThemePicker();
+  return true;
 }
 
 // Уровень активности: во сколько раз траты выше базового обмена.
@@ -1830,6 +2443,12 @@ function normalizeData(d){
     if(!out.plan[k] || typeof out.plan[k] !== 'object' || Array.isArray(out.plan[k])) out.plan[k] = {};
   });
   if(!THEMES[out.theme]) out.theme = 'night';
+  // Открытые темы и отметки о показанном — списки строк. Копию берём свою, чтобы
+  // правка на устройстве не трогала общий образец профиля.
+  ['themes','themeSeen'].forEach(k => {
+    out.profile[k] = Array.isArray(out.profile[k]) ? out.profile[k].filter(x => typeof x === 'string') : [];
+  });
+  out.profile.devMode = !!out.profile.devMode;
   return out;
 }
 // ---- учёт изменений: какие разделы правились и когда (нужно для слияния при синхронизации) ----
@@ -2497,6 +3116,10 @@ const HUB_ITEMS = [
   { page:'progress', label:'Прогресс', icon:'<path d="M4 19V5M4 19h16M8 15.5l3.5-4.5 3 2.5L20 7"/>' },
   { page:'photos',   label:'Фото',     icon:'<rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5"/>' },
   { action:'showGroceryList', label:'Покупки', icon:'<path d="M5.6 8h12.8l-1.2 11.2H6.8z"/><path d="M9 8V6.4a3 3 0 0 1 6 0V8"/>' },
+  // Настройки переехали сюда из верхней строки: там они терялись, а тут лежат
+  // рядом с остальными разделами и находятся поиском по полоске.
+  { action:'showSettings', label:'Настройки', search:'имя рост вес возраст цель нормы тема аккаунт напоминания версия',
+    icon:'<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.11A1.7 1.7 0 0 0 8.98 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.11A1.7 1.7 0 0 0 4.7 8.94a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.11A1.7 1.7 0 0 0 15.06 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.11a1.7 1.7 0 0 0-1.49 1.03z"/>' },
   { action:'showMoreMenu', label:'Другое', search:'заметки памятка экспорт',
     icon:'<rect x="3.6" y="3.6" width="7" height="7" rx="2.2"/><rect x="13.4" y="3.6" width="7" height="7" rx="2.2"/><rect x="3.6" y="13.4" width="7" height="7" rx="2.2"/><rect x="13.4" y="13.4" width="7" height="7" rx="2.2"/>' }
 ];
@@ -2507,9 +3130,7 @@ const MORE_ITEMS = [
   { key:'guide',  label:'Памятка', sub:'Как пройти праздники без ущерба плану',
     icon:'<path d="M12 3.6l2.1 6.1 6.1 2.1-6.1 2.1L12 20l-2.1-6.1L3.8 11.8l6.1-2.1z"/>' },
   { key:'export', label:'Экспорт', sub:'Скачать список покупок файлом CSV',
-    icon:'<path d="M12 4v10"/><path d="m8 10.5 4 4 4-4"/><path d="M5 19h14"/>' },
-  { key:'settings', label:'Настройки', sub:'Имя, рост, вес, цель, нормы и тема',
-    icon:'<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.11A1.7 1.7 0 0 0 8.98 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.11A1.7 1.7 0 0 0 4.7 8.94a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.11A1.7 1.7 0 0 0 15.06 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.11a1.7 1.7 0 0 0-1.49 1.03z"/>' }
+    icon:'<path d="M12 4v10"/><path d="m8 10.5 4 4 4-4"/><path d="M5 19h14"/>' }
 ];
 let hubOpen = false;
 
@@ -2593,6 +3214,7 @@ function initHub(){
   window.addEventListener('resize',()=>{ if(hubOpen) layoutHub(); });
 }
 // Отдельное окно с тремя подразделами: заметки, памятка и экспорт.
+// Настройки здесь больше не живут — они в самом меню с молнией.
 function showMoreMenu(){
   closeHub();
   const rows=MORE_ITEMS.map(it=>
@@ -2615,7 +3237,6 @@ function moreAction(key){
   if(key==='notes'){ closeHub(); goToPage('notes'); }
   else if(key==='guide') showHolidayGuide();
   else if(key==='export') exportGroceryCSV();
-  else if(key==='settings') showSettings();
 }
 
 // ==================== ПРОФИЛЬ И НАСТРОЙКИ ====================
@@ -3115,12 +3736,27 @@ async function onbPasswordReset(){
     onbMsg(/адреса нет/i.test(m) ? 'Такого адреса нет — проверь написание или создай аккаунт.' : m, true);
   }
 }
-// Подсветка выбранной темы без пересборки всего окна.
-function renderThemePicker(){
-  const seg = document.getElementById('set-theme'); if(!seg) return;
-  seg.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.theme === currentTheme()));
+// Список тем: полная пересборка — после сброса достижений или если разметка
+// отстала. Отметку «новая» показываем один раз и только после показа.
+function renderThemeList(){
+  const box = document.getElementById('set-theme'); if(!box) return;
+  box.innerHTML = Object.keys(THEMES).map(themeRowHTML).join('');
+  const dev = document.getElementById('set-theme-dev');
+  if(dev) dev.innerHTML = themeDevPanel();
   const hint = document.getElementById('set-theme-hint');
   if(hint) hint.textContent = THEMES[currentTheme()].hint;
+}
+// Подсветка выбранной темы без пересборки всего окна. Здесь же отмечаем
+// показанное: отметка «новая» должна гореть один раз, а не при каждом открытии.
+function renderThemePicker(){
+  const box = document.getElementById('set-theme'); if(!box) return;
+  const rows = [...box.querySelectorAll('button[data-theme]')];
+  if(rows.length !== Object.keys(THEMES).length){ renderThemeList(); }
+  else rows.forEach(b => b.classList.toggle('active', b.dataset.theme === currentTheme()));
+  const hint = document.getElementById('set-theme-hint');
+  if(hint) hint.textContent = THEMES[currentTheme()].hint;
+  const shown = Object.keys(THEMES).filter(themeIsNew);
+  if(shown.length) setTimeout(() => themeMarkSeen(shown), 1500);
 }
 function settingsForm(){
   const val = id => { const e = document.getElementById(id); return e ? e.value : ''; };
@@ -3306,13 +3942,13 @@ function showSettings(firstRun){
     '</div>'+
     '<div class="set-calc" id="set-calc">—</div>'+
     '<div class="set-group" style="margin-top:18px"><span class="set-lbl">Тема</span>'+
-      '<div class="set-seg" id="set-theme">'+
-        Object.keys(THEMES).map(k => '<button type="button" data-theme="'+k+'" class="'+
-          (currentTheme()===k?'active':'')+'" onclick="setTheme(\''+k+'\')">'+
-          '<i class="th-dot" style="background:'+THEMES[k].swatch+'"></i>'+THEMES[k].label+'</button>').join('')+
+      '<div class="th-list" id="set-theme">'+
+        Object.keys(THEMES).map(themeRowHTML).join('')+
       '</div>'+
-      '<span class="set-hint" id="set-theme-hint">'+THEMES[currentTheme()].hint+'</span></div>'+
+      '<span class="set-hint" id="set-theme-hint">'+THEMES[currentTheme()].hint+'</span>'+
+      '<div id="set-theme-dev">'+themeDevPanel()+'</div></div>'+
     notifyBox()+
+    updateBox()+
     (firstRun ? '' : accountBlock())+
     (firstRun ? '' : '<div class="set-group" style="margin-top:18px"><span class="set-lbl">Знакомство</span>'+
       '<div class="set-btns" style="margin-top:0"><button class="btn btn-outline" type="button" '+
@@ -3349,6 +3985,8 @@ function showSettings(firstRun){
   document.body.appendChild(modal);
   renderGoalPickers();
   initNotifyBox();
+  renderUpdateBox();
+  renderThemePicker();
   if(firstRun){ const n = document.getElementById('set-name'); if(n && !n.value) n.focus(); }
 }
 function saveSettings(){
@@ -4481,6 +5119,17 @@ function mergeData(base,incoming){
   out.photos=Object.assign({},out.photos||{},incoming.photos||{});
   out.photoDates=Object.assign({},out.photoDates||{},incoming.photoDates||{});
   if(incoming.notifyEnabled) out.notifyEnabled=true;
+  // Открытые темы при объединении копий складываем: в файле могли быть темы,
+  // заработанные на другом устройстве, и терять их при объединении нельзя.
+  const lp = (out.profile && Array.isArray(out.profile.themes)) ? out.profile.themes : [];
+  const ip = (incoming.profile && Array.isArray(incoming.profile.themes)) ? incoming.profile.themes : [];
+  if(lp.length || ip.length || (incoming.profile && incoming.profile.devMode)){
+    out.profile = Object.assign({}, out.profile || {});
+    const themes = [];
+    lp.concat(ip).forEach(v => { if(typeof v === 'string' && themes.indexOf(v) < 0) themes.push(v); });
+    out.profile.themes = themes;
+    if(incoming.profile && incoming.profile.devMode) out.profile.devMode = true;
+  }
   return out;
 }
 function importBackup(input){
@@ -4856,7 +5505,8 @@ function notifyBox(){
     '</div>'+
     '<span class="set-hint" id="set-notify-hint"></span>'+
     '<div class="set-btns" id="set-notify-btns" style="margin-top:8px" hidden>'+
-      '<button class="btn btn-outline btn-sm" type="button" onclick="notifyOpenExactSettings()">Разрешить точное время</button>'+
+      '<button class="btn btn-outline btn-sm" type="button" id="notify-ask-perm" onclick="notifyAskPermission()">Разрешить уведомления</button>'+
+      '<button class="btn btn-outline btn-sm" type="button" id="notify-ask-exact" onclick="notifyOpenExactSettings()">Разрешить точное время</button>'+
     '</div></div>';
 }
 function notifyHintText(){
@@ -4867,8 +5517,13 @@ function notifyHintText(){
       return 'Напомним о тренировке около ' + NOTIFY_HOUR + ':00 в дни занятий. Точное время система не разрешает — уведомление может прийти позже.';
     return 'Напомним о тренировке в ' + NOTIFY_HOUR + ':00 в дни занятий — даже если приложение закрыто.';
   }
-  if(data.notifyEnabled)
-    return 'Разрешение системы не выдано — напоминания не придут. Разреши уведомления в настройках телефона.';
+  if(data.notifyEnabled){
+    if(notifyPerm === 'denied')
+      return 'Разрешение не выдано — напоминания не придут. Разреши уведомления в настройках телефона, и они встанут сами.';
+    if(notifyPerm === 'unsupported')
+      return 'Система не поддерживает уведомления — напоминания не придут.';
+    return 'Разрешение не выдано — напоминания не придут. Нажми «Разрешить уведомления», и они встанут.';
+  }
   return 'Напоминание о тренировке в дни занятий. Выключено по умолчанию: приложение не спрашивает разрешение само.';
 }
 function renderNotifyBox(){
@@ -4878,13 +5533,79 @@ function renderNotifyBox(){
   if(seg) seg.querySelectorAll('button').forEach(b =>
     b.classList.toggle('active', (b.dataset.v === 'on') === !!data.notifyEnabled));
   const btns = document.getElementById('set-notify-btns');
-  if(btns) btns.hidden = !(notifyIsNative() && data.notifyEnabled && notifyPerm === 'granted' && notifyExact === 'denied');
+  const askPerm  = document.getElementById('notify-ask-perm');
+  const askExact = document.getElementById('notify-ask-exact');
+  const native = notifyIsNative();
+  const want = native && !!data.notifyEnabled;
+  // Кнопку запроса показываем, только когда она правда может помочь: разрешение
+  // ещё не спрашивали. Если система уже отказала, поможет только сам телефон,
+  // и врать кнопкой, что она это исправит, нельзя.
+  if(askPerm) askPerm.hidden = !(want && notifyPerm !== 'granted'
+    && notifyPerm !== 'denied' && notifyPerm !== 'unsupported');
+  if(askExact) askExact.hidden = !(want && notifyPerm === 'granted' && notifyExact === 'denied');
+  if(btns) btns.hidden = !((askPerm && !askPerm.hidden) || (askExact && !askExact.hidden));
 }
 async function initNotifyBox(){
   if(!document.getElementById('set-notify')) return;
   await notifyCheckPermission();
   await notifyCheckExact();
   renderNotifyBox();
+}
+
+// Разрешение спрашиваем кнопкой, а не сами: приложение не показывает системное
+// окно без просьбы. После выдачи напоминания встают сразу — второй раз дёргать
+// тумблер не нужно.
+async function notifyAskPermission(){
+  await notifyRequestPermission();
+  renderNotifyBox();
+  if(notifyPerm === 'granted'){
+    await notifyCheckExact();
+    const n = await notifyPlanTraining();
+    renderNotifyBox();
+    showToast(n ? 'Напомним о тренировках в ' + NOTIFY_HOUR + ':00'
+                : 'Разрешение выдано — напоминания встанут в дни занятий');
+  } else {
+    renderNotifyBox();
+    showToast(notifyPerm === 'denied'
+      ? 'Разрешение не выдано — включи уведомления в настройках телефона'
+      : 'Разрешение не выдано', 'warn');
+  }
+  return notifyPerm;
+}
+
+// Разрешение могли выдать в настройках телефона, пока приложение было свёрнуто:
+// тогда ставим напоминания сразу, не дожидаясь пятиминутного тормоза, и говорим
+// об этом. Молчать в этот момент нельзя — иначе «включено» остаётся на словах.
+async function notifyCatchPermChange(){
+  const before = notifyPerm;
+  await notifyCheckPermission();
+  if(before === notifyPerm) return false;
+  if(notifyPerm === 'granted'){
+    notifyLastRefresh = 0;
+    if(data.notifyEnabled){
+      await notifyCheckExact();
+      const n = await notifyPlanTraining();
+      renderNotifyBox();
+      showToast(n ? 'Разрешение выдано — напомним о тренировках в ' + NOTIFY_HOUR + ':00'
+                  : 'Разрешение выдано — напоминания встанут в дни занятий');
+    }
+  } else if(notifyPerm === 'denied' || notifyPerm === 'unsupported'){
+    renderNotifyBox();
+    showToast('Разрешение не выдано — напоминания не придут', 'warn');
+  }
+  return true;
+}
+
+// Один тихий показ за запуск: «хочу есть, а разрешения нет» должно быть видно
+// и без открытия настроек, но приставать на каждом возврате приложение не должно.
+let notifyWarned = false;
+function notifyWarnIfSilent(){
+  if(notifyWarned) return false;
+  if(!notifyIsNative() || !data.notifyEnabled) return false;
+  if(notifyPerm === 'granted' || notifyPerm === 'unknown') return false;
+  notifyWarned = true;
+  showToast('Напоминания не придут: разрешение не выдано — открой настройки', 'warn');
+  return true;
 }
 
 // Расписание пересобираем при запуске и при возврате в приложение: программу
@@ -4900,6 +5621,9 @@ async function notifyRefresh(){
 async function notifyOnVisible(){
   if(document.visibilityState !== 'visible') return;
   if(!data.notifyEnabled) return;
+  // Сначала смотрим, не выдали ли разрешение, пока приложение было свёрнуто:
+  // это важнее пятиминутного тормоза.
+  await notifyCatchPermChange();
   if(Date.now() - notifyLastRefresh < 5 * 60000) return;   // не чаще раза в пять минут
   await notifyRefresh();
 }
@@ -5144,7 +5868,18 @@ function deepMergeFilled(older, newer){
 // Профиль сливается по полям, а не целиком: незаполненное поле на устройстве больше
 // не вытесняет облачную копию с ростом, возрастом и обхватами.
 function mergeProfile(local, remote, remoteNewer){
-  return mergeFilled(remoteNewer ? local : remote, remoteNewer ? remote : local);
+  const out = mergeFilled(remoteNewer ? local : remote, remoteNewer ? remote : local);
+  // Открытые темы — список, и он объединяется, а не заменяется: иначе второе
+  // устройство стирало бы то, что человек заработал на первом, а переустановка
+  // отбирала бы темы назад. Отметки «уже показали» — тоже список.
+  ['themes','themeSeen'].forEach(key => {
+    const a = (local && Array.isArray(local[key])) ? local[key] : [];
+    const b = (remote && Array.isArray(remote[key])) ? remote[key] : [];
+    const un = [];
+    a.concat(b).forEach(v => { if(typeof v === 'string' && un.indexOf(v) < 0) un.push(v); });
+    out[key] = un;
+  });
+  return out;
 }
 // Ключ замера — дата. Замер без даты не выбрасываем: ключ строим по содержимому,
 // иначе такая запись исчезала бы при каждом обмене.
@@ -5378,8 +6113,19 @@ function setSyncStatus(s, detail){
   el.innerHTML = '<span class="si-ring">'+SI_GLYPH+'</span><span class="si-body">'+
                  '<span class="si-title">'+row[0]+'</span>'+
                  (sub ? '<span class="si-sub">'+pfEsc(sub)+'</span>' : '')+'</span>';
-  el.title = 'Синхронизация: ' + row[0] + (detail ? ' — '+detail : '') +
+  // Подсказка честно говорит, что делает нажатие, и не молчит про обновление.
+  // inShell() объявлен в блоке ниже, а сюда управление приходит раньше — на
+  // этом уже спотыкались падением на запуске, поэтому спрашиваем осторожно.
+  const native = (typeof inShell === 'function') && inShell();
+  const upd = (native && updateReady)
+    ? 'вышла версия ' + updateReady.version + ' — нажми, чтобы обновить'
+    : 'проверю при нажатии';
+  el.title = 'Обновление: ' + upd + ' · Синхронизация: ' + row[0] +
+             (detail ? ' — '+detail : '') +
              (signedIn() ? ' (' + (auth.email||'') + ')' : '');
+  // Точку рисует код обновлений из блока ниже — здесь он может быть ещё не
+  // объявлен, поэтому спрашиваем осторожно.
+  if(typeof updateMarkDot === 'function') updateMarkDot();
 }
 function initSync(){
   syncMeta(data);
@@ -5387,10 +6133,11 @@ function initSync(){
   // Знакомство ждёт именно этого места: без сессии состояние профиля известно сразу
   // (по локальным данным), и окно можно показывать, не дожидаясь облака.
   if(!signedIn()) onbStateKnown();
-  if(!syncConfigured()){ setSyncStatus('off'); return; }
   const el = document.getElementById('sync-indicator');
-  // Без входа нажатие ведёт в настройки: там и почта, и пароль.
-  if(el) el.addEventListener('click', () => { if(signedIn()) syncNow(); else { showSettings(); accountFocus(); } });
+  // Кнопка теперь про обновление, и она нужна всегда — даже когда облако не
+  // настроено. Поэтому подписываемся до проверки настроек синхронизации.
+  if(el) el.addEventListener('click', () => showUpdateModal());
+  if(!syncConfigured()){ setSyncStatus('off'); return; }
   window.addEventListener('online',  () => { if(signedIn()) syncNow(); });
   window.addEventListener('offline', () => setSyncStatus('offline'));
   window.addEventListener('focus',   () => { if(signedIn()) syncNow(); });
@@ -5502,6 +6249,296 @@ function handleShortcut(){
   else if (action === 'progress') goToPage('progress');
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
 }
+// ==================== ПРОВЕРКА ОБНОВЛЕНИЙ ====================
+// Работает только внутри приложения: в браузере обновляться нечему — страница
+// всегда свежая. Своя версия лежит рядом со страницей (version.json), и её
+// кладёт та же сборка, что пишет versionName приложения.
+//
+// Версию снаружи даёт GitHub Releases, а не version.json с сайта: у файла на
+// сайте нет разрешения на чтение с чужого адреса, а страница внутри приложения
+// живёт на своём — обычный запрос браузер заблокирует. У GitHub это разрешение
+// есть, и он знает настоящий файл сборки, а не только номер страницы.
+const UPDATE_API = 'https://api.github.com/repos/4uxHyJl/PrimeFit/releases/latest';
+const UPDATE_PAGE = 'https://github.com/4uxHyJl/PrimeFit/releases/latest';
+const UPDATE_DAY = 24 * 60 * 60 * 1000;      // обычный интервал проверки
+const UPDATE_RETRY = 60 * 60 * 1000;         // повтор после неудачи — через час
+const UPDATE_SNOOZE_KEY = 'pf_update_snooze';
+const UPDATE_SEEN_KEY = 'pf_update_seen';   // какую версию уже видели в окне
+let updateReady = null;   // { version, url } — что нашли, если нашли
+let updateMine = '';      // своя версия, читается один раз
+let updateBusy = false;
+
+// «v1.16.10» должен быть больше «v1.16.9» — по строкам это неверно.
+function pfVersionParts(v){
+  const m = String(v || '').trim().match(/^v?(\d+)\.(\d+)(?:\.(\d+))?/);
+  if(!m) return null;
+  return [Number(m[1]), Number(m[2]), Number(m[3] || 0)];
+}
+function pfVersionNewer(remote, mine){
+  const a = pfVersionParts(remote), b = pfVersionParts(mine);
+  if(!a || !b) return false;              // непонятный формат — лучше промолчать
+  for(let i = 0; i < 3; i++){ if(a[i] !== b[i]) return a[i] > b[i]; }
+  return false;                           // ровно та же версия — не обновление
+}
+function pfUpdateGet(k){ try{ return localStorage.getItem(k) || ''; }catch(e){ return ''; } }
+function pfUpdateSet(k, v){ try{ localStorage.setItem(k, String(v)); }catch(e){} }
+function pfUpdateDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+
+// Своя версия: файл рядом со страницей, сеть не нужна.
+async function updateMyVersion(){
+  if(updateMine) return updateMine;
+  try{
+    const r = await fetch('version.json', { cache: 'no-store' });
+    if(r && r.ok){ const j = await r.json(); if(j && j.version) updateMine = String(j.version); }
+  }catch(e){}
+  return updateMine;
+}
+
+// Спрашиваем не чаще раза в сутки. Неудача суточную отметку не сдвигает —
+// иначе одна пропавшая сеть отложила бы проверку на целый день, — но ставит
+// свой час, чтобы не дёргать сеть на каждом запуске.
+async function updateCheck(force){
+  if(!inShell()) return null;                              // в браузере нечего проверять
+  if(updateBusy) return updateReady;
+  if(!navigator.onLine) return null;                       // без сети — молча
+  const ok = pfUpdateGet('pf_update_failed') !== '1';
+  const last = Number((ok ? pfUpdateGet('pf_update_last') : pfUpdateGet('pf_update_try')) || 0);
+  if(!force && Date.now() - last < (ok ? UPDATE_DAY : UPDATE_RETRY)) return updateReady;
+  updateBusy = true;
+  pfUpdateSet('pf_update_try', Date.now());
+  try{
+    await updateMyVersion();
+    // Своей версии нет — сравнивать не с чем. Молчим и, главное, не тратим
+    // суточную проверку на запрос, который всё равно ничего не даст.
+    if(!updateMine) return null;
+    const r = await fetch(UPDATE_API, { cache: 'no-store',
+      headers: { 'Accept': 'application/vnd.github+json' } });
+    if(!r || !r.ok) throw new Error('ответ ' + (r ? r.status : 'без ответа'));
+    const j = await r.json();
+    pfUpdateSet('pf_update_last', Date.now());
+    pfUpdateDel('pf_update_failed');
+    const tag = j && j.tag_name;
+    const asset = ((j && j.assets) || []).find(a => /\.apk$/i.test((a && a.name) || '')) || {};
+    const url = asset.browser_download_url || UPDATE_PAGE;
+    if(tag && updateMine && pfVersionNewer(tag, updateMine)){
+      updateReady = { version: String(tag), url: String(url),
+                      notes: updateChangelog(j && j.body) };
+      return updateReady;
+    }
+    updateReady = null;                                    // равно или старее — тишина
+    return null;
+  }catch(e){
+    pfUpdateSet('pf_update_failed', '1');
+    return null;
+  }finally{
+    updateBusy = false;
+    updateMarkDot();
+  }
+}
+
+// Список изменений из описания выпуска. Берём только строки-пункты: заголовки,
+// «Full Changelog» и ссылки на коммиты человеку не нужны. Разметку снимаем —
+// в окне это обычный текст, а не markdown.
+function updateChangelog(body){
+  if(!body || typeof body !== 'string') return [];
+  const out = [];
+  String(body).split(/\r?\n/).forEach(function(line){
+    let s = String(line).trim();
+    if(!/^[-*]\s+/.test(s)) return;
+    s = s.replace(/^[-*]\s+/, '');
+    if(/^full changelog/i.test(s)) return;
+    if(/^https?:\/\/\S+$/i.test(s)) return;                // голая ссылка на сравнение
+    s = s.replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')           // ссылки → их текст
+         .replace(/[*_`]{1,3}/g, '')                        // жирный, курсив, код
+         .replace(/<[^>]*>/g, '')                           // случайная разметка
+         .replace(/\s+/g, ' ')
+         .trim();
+    if(!s || /^full changelog/i.test(s)) return;
+    out.push(s);
+  });
+  return out;
+}
+
+// Точка над кнопкой: горит, только если есть версия новее и её ещё не открывали.
+// Проверка не удалась — гореть нечему: updateReady тогда пуст.
+function updateMarkDot(){
+  const el = document.getElementById('sync-indicator');
+  if(!el) return;
+  el.classList.toggle('has-update',
+    !!updateReady && updateReady.version !== pfUpdateGet(UPDATE_SEEN_KEY));
+}
+
+function updateHide(){
+  const b = document.getElementById('update-banner');
+  if(b) b.classList.remove('show');
+}
+function updateShow(){
+  if(!updateReady) return;
+  // «Позже» помним по конкретной версии: с той же самой не пристаём, а про
+  // следующую сообщим. Уже открытое окно тоже считается — человек в курсе,
+  // напоминает про это точка над кнопкой.
+  if(pfUpdateGet(UPDATE_SEEN_KEY) === updateReady.version) return;
+  if(pfUpdateGet(UPDATE_SNOOZE_KEY) === updateReady.version) return;
+  const b = document.getElementById('update-banner');
+  if(!b) return;
+  const t = document.getElementById('update-title');
+  if(t) t.textContent = 'Вышла версия ' + updateReady.version;
+  b.classList.add('show');
+}
+function updateLater(){
+  if(updateReady) pfUpdateSet(UPDATE_SNOOZE_KEY, updateReady.version);
+  updateHide();
+}
+function updateDownload(){
+  if(!updateReady) return;
+  // Именно location.href, а не window.open: попапы в оболочке не открываются,
+  // а переход на чужой адрес Capacitor перехватывает и открывает браузер.
+  // Тихо поставить обновление Android не даёт — человек сам подтвердит установку.
+  const url = updateReady.url;
+  updateLater();
+  try{ location.href = url; }catch(e){}
+}
+// Кнопка в настройках: спрашиваем сразу, не дожидаясь суток.
+async function updateCheckNow(){
+  if(!inShell()){ showToast('Обновления проверяются в приложении для Android','warn'); return null; }
+  showToast('Проверяю обновления…');
+  const v = await updateCheck(true);
+  if(v){ updateShow(); showToast('Вышла версия ' + v.version); return v; }
+  showToast(navigator.onLine ? 'Обновлений нет' : 'Нет связи — проверю позже','warn');
+  return null;
+}
+function updateBox(){
+  const native = inShell();
+  return '<div class="set-group" style="margin-top:18px"><span class="set-lbl">Версия приложения</span>'+
+    '<span class="set-hint" id="set-version">Читаю версию…</span>'+
+    (native ? '<div class="set-btns" style="margin-top:8px">'+
+      '<button class="btn btn-outline btn-sm" type="button" onclick="updateCheckNow()">Проверить обновление</button>'+
+      '</div>' : '')+
+    '</div>';
+}
+async function renderUpdateBox(){
+  const el = document.getElementById('set-version');
+  if(!el) return;
+  if(!inShell()){
+    el.textContent = 'Обновления проверяются в приложении для Android: страница в браузере всегда свежая.';
+    return;
+  }
+  const v = await updateMyVersion();
+  el.textContent = v
+    ? 'Установлена ' + v + '. Проверяю обновления сама — не чаще раза в сутки.'
+    : 'Не удалось прочитать версию приложения.';
+}
+
+// Список изменений: аккуратные пункты вместо markdown. Текст кладём через
+// textContent — описание выпуска приходит из сети, и доверять ему разметку
+// нельзя. Нет пунктов — нет и блока, без заглушек.
+function renderUpdateNotes(box, notes){
+  if(!box) return;
+  box.innerHTML = '';
+  if(!notes || !notes.length) return;
+  const wrap = document.createElement('div');
+  wrap.className = 'upd-notes';
+  const title = document.createElement('span');
+  title.className = 'set-lbl'; title.textContent = 'Что нового';
+  const list = document.createElement('ul');
+  list.className = 'upd-list';
+  notes.forEach(function(text){
+    const li = document.createElement('li');
+    li.textContent = text;
+    list.appendChild(li);
+  });
+  wrap.appendChild(title); wrap.appendChild(list);
+  box.appendChild(wrap);
+}
+
+// Окно проверки обновления. Открывается кнопкой с кольцом: раньше она досылала
+// данные в облако вручную, но обмен давно идёт сам, а руками нужно другое —
+// поставить новую версию.
+async function showUpdateModal(){
+  const old = document.getElementById('update-modal');
+  if(old) old.remove();
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay'; modal.id = 'update-modal';
+  modal.innerHTML =
+    '<div class="modal"><span class="close" id="update-modal-close">✕</span>'+
+    '<h3>Обновление приложения</h3>'+
+    '<p class="more-lead" id="update-modal-state">Проверяю обновления…</p>'+
+    '<div class="set-group" style="margin-top:14px"><span class="set-lbl">Установлено</span>'+
+    '<span class="set-hint" id="update-modal-mine">Читаю версию…</span></div>'+
+    '<div id="update-modal-notes"></div>'+
+    '<div class="set-btns" id="update-modal-btns"></div></div>';
+  modal.addEventListener('click', function(e){ if(e.target === modal) modal.remove(); });
+  document.body.appendChild(modal);
+  const x = document.getElementById('update-modal-close');
+  if(x) x.addEventListener('click', function(){ modal.remove(); });
+
+  const mine = await updateMyVersion();
+  const mineEl = document.getElementById('update-modal-mine');
+  if(mineEl) mineEl.textContent = mine || 'версия неизвестна';
+  const stateEl = document.getElementById('update-modal-state');
+  const notesEl = document.getElementById('update-modal-notes');
+  const btnsEl  = document.getElementById('update-modal-btns');
+  if(!stateEl || !btnsEl) return;
+
+  // Совсем недавно уже спрашивали — не тратим запрос к GitHub на любопытство.
+  const fresh = Date.now() - Number(pfUpdateGet('pf_update_try') || 0) < 60 * 1000;
+  let ready = updateReady;
+  if(!fresh) ready = await updateCheck(true);
+  const failed = !ready && pfUpdateGet('pf_update_failed') === '1';
+
+  // Открыли — значит видели: точка над кнопкой гаснет и про эту версию больше
+  // не загорается, даже если человек решил обновиться позже.
+  if(ready) pfUpdateSet(UPDATE_SEEN_KEY, ready.version);
+  updateMarkDot();
+
+  const closeBtn = function(text, primary, act){
+    const b = document.createElement('button');
+    b.className = 'btn ' + (primary ? 'btn-primary' : 'btn-outline');
+    b.type = 'button'; b.textContent = text;
+    b.addEventListener('click', act);
+    btnsEl.appendChild(b);
+  };
+
+  if(ready){
+    stateEl.textContent = 'Вышла версия ' + ready.version +
+      '. Ставится поверх этой — данные и вход сохранятся.';
+    renderUpdateNotes(notesEl, ready.notes);
+    closeBtn('Обновить', true, function(){ modal.remove(); updateDownload(); });
+    closeBtn('Позже', false, function(){ modal.remove(); updateLater(); });
+    return;
+  }
+  if(!inShell()){
+    stateEl.textContent = 'Здесь обновлять нечего: страница в браузере всегда свежая. '+
+      'Обновления проверяет приложение PrimeFit для Android.';
+  } else if(!navigator.onLine){
+    stateEl.textContent = 'Нет связи — проверю позже сама.';
+  } else if(failed){
+    stateEl.textContent = 'Не удалось проверить обновления. Попробуй позже.';
+  } else {
+    stateEl.textContent = 'Обновлений нет — установлена последняя версия.';
+  }
+  closeBtn('Закрыть', true, function(){ modal.remove(); });
+}
+function initUpdate(){
+  if(!inShell()) return;                 // в браузере проверять нечего
+  const btn = document.getElementById('update-btn');
+  const close = document.getElementById('update-close');
+  if(btn) btn.addEventListener('click', updateDownload);
+  if(close) close.addEventListener('click', updateLater);
+  updateCheck().then(v => {
+    // Подсказка кнопки зависит и от обновления: состояние синхронизации к этому
+    // моменту уже известно, поэтому просто перерисовываем подпись целиком.
+    if(typeof setSyncStatus === 'function') setSyncStatus(syncStatus || 'idle', syncDetail);
+    if(v) updateShow();
+  });
+  // Возврат в приложение — хороший момент проверить снова: суточный запрет
+  // внутри updateCheck сам решит, спрашивать ли.
+  document.addEventListener('visibilitychange', () => {
+    if(document.visibilityState !== 'visible') return;
+    updateCheck().then(v => { if(v) updateShow(); });
+  });
+}
+
 function initPWA(){
   initOfflineBadge();
   initInstallUI();
@@ -5520,8 +6557,15 @@ function initPWA(){
   // Расписание напоминаний пересобираем при запуске и при каждом возврате
   // в приложение: мог смениться день, программу могли поправить, тренировку —
   // отметить. В браузере это ничего не делает: там расписаний нет.
-  notifyRefresh();
+  notifyRefresh().then(notifyWarnIfSilent);
   document.addEventListener('visibilitychange', notifyOnVisible);
+
+  // Проверка обновлений — тоже только в оболочке, и со своим суточным сроком.
+  initUpdate();
+
+  // Достижения: смотрим, не открылось ли что-то новое. Список открытых тем едет
+  // в облако, поэтому здесь же он попадает в профиль и сохраняется.
+  checkThemes();
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPWA);
 else initPWA();

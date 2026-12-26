@@ -1,4 +1,5 @@
-/* Дописывает в сгенерированный Android-проект подпись и номер версии.
+/* Дописывает в сгенерированный Android-проект подпись, номер версии и
+   настройки безопасности.
 
    Платформа android/ не хранится в репозитории — её создаёт `cap add android`
    прямо на сборке. Значит, настройки подписи нужно вносить туда же, иначе
@@ -8,7 +9,24 @@
    переменных окружения, которые приходят из секретов GitHub.
 
    Номер версии берём из номера сборки GitHub: Android требует, чтобы у каждой
-   следующей версии он был больше прежнего, иначе обновление не встанет. */
+   следующей версии он был больше прежнего, иначе обновление не встанет.
+
+   Кроме подписи здесь закрываются дыры, которые шаблон Capacitor оставляет
+   открытыми по умолчанию:
+
+     android:allowBackup="false"            система не унесёт дневник в своё
+                                            хранилище и не восстановит его на
+                                            другом устройстве;
+     android:usesCleartextTraffic="false"   страница и синхронизация идут по
+                                            https, открытый http не нужен;
+     debuggable false                       выпуск не отладочный: отладчик к
+                                            нему не подключается;
+     отладка WebView выключена              к странице внутри приложения
+                                            нельзя подключиться отладчиком
+                                            (проверяется в capacitor.config.json).
+
+   Скрипт идемпотентный: сборка может запуститься повторно по тому же тегу.
+   В конце он сам проверяет, что всё нужное на месте, и падает, если нет. */
 const fs = require('fs');
 const path = require('path');
 
@@ -54,6 +72,22 @@ if (g.includes('PF_KEYSTORE_PATH')) {
   console.log('подпись прописана');
 }
 
+// Выпуск не должен быть отладочным: у отладочной сборки открыт отладчик и
+// отключена часть защиты, выкладывать её людям нельзя. Значение ставим явно,
+// а не полагаемся на поведение Gradle по умолчанию.
+if (/release\s*\{[^}]*debuggable\s+false/.test(g)) {
+  console.log('debuggable false уже стоит');
+} else if (/release\s*\{[^}]*debuggable\s+true/.test(g)) {
+  g = g.replace(/release\s*\{([^}]*?)debuggable\s+true/, 'release {$1debuggable false');
+  console.log('debuggable: true → false');
+} else {
+  const before = g;
+  g = g.replace(/buildTypes\s*\{(\s*)release\s*\{/, (m, ws) =>
+    'buildTypes {' + ws + 'release {' + ws + '    debuggable false');
+  if (g === before) fail('не нашёл блок release внутри buildTypes — версия Capacitor изменилась');
+  console.log('debuggable false прописан');
+}
+
 // Версия приложения: имя — из sw.js, номер — из номера сборки.
 const code = String(process.env.PF_VERSION_CODE || '').trim();
 if (code) {
@@ -77,7 +111,7 @@ if (name) {
 
 fs.writeFileSync(GRADLE, g);
 
-// ---- Разрешения и значок уведомлений ----
+// ---- Разрешения, значок уведомлений и жёсткость манифеста ----
 // Манифест и ресурсы Android тоже создаются только на сборке, поэтому правки
 // вносим здесь же. Без разрешения на точные будильники Android 12 и новее
 // ставит напоминание неточным, а без своего значка показывает серую заглушку.
@@ -91,6 +125,8 @@ if (!fs.existsSync(MANIFEST)) {
 }
 
 let man = fs.readFileSync(MANIFEST, 'utf8');
+let manChanged = false;
+
 if (man.includes('SCHEDULE_EXACT_ALARM')) {
   console.log('разрешение на точные будильники уже прописано — второй раз не нужно');
 } else {
@@ -102,9 +138,50 @@ if (man.includes('SCHEDULE_EXACT_ALARM')) {
     '         в любой момент: приложение в этом случае честно говорит об этом. -->\n' +
     '    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n\n' +
     man.slice(at);
-  fs.writeFileSync(MANIFEST, man);
+  manChanged = true;
   console.log('разрешение на точные будильники прописано');
 }
+
+// Запреты, которые обязаны стоять на <application> в выпуске. Шаблон Capacitor
+// приходит с allowBackup="true": система сама выгружает данные приложения в
+// облако и восстанавливает их на другом устройстве, а мы такого не обещали и
+// не хотим — в дневнике личные записи и фотографии.
+const HARDEN = [
+  { attr: 'allowBackup', value: 'false',
+    why: 'иначе система унесёт дневник в своё хранилище и восстановит его на другом устройстве' },
+  { attr: 'usesCleartextTraffic', value: 'false',
+    why: 'страница и синхронизация идут по https, открытый http не нужен' },
+];
+
+function setApplicationAttr(text, attr, value) {
+  const tag = (text.match(/<application\b[^>]*>/) || [])[0];
+  if (!tag) fail('в манифесте нет <application> — шаблон Capacitor изменился, правь скрипт');
+  const re = new RegExp('android:' + attr + '\\s*=\\s*"([^"]*)"');
+  const found = tag.match(re);
+  if (found) {
+    if (found[1] === value) return { text, changed: false, was: found[1] };
+    const next = tag.replace(re, 'android:' + attr + '="' + value + '"');
+    return { text: text.replace(tag, next), changed: true, was: found[1] };
+  }
+  // Атрибута нет вовсе — вставляем его первым в теге: так его точно увидит
+  // проверка в сборке, где бы он ни оказался в шаблоне Capacitor.
+  const next = tag.replace(/<application\b/, '<application android:' + attr + '="' + value + '"');
+  return { text: text.replace(tag, next), changed: true, was: null };
+}
+
+for (const h of HARDEN) {
+  const r = setApplicationAttr(man, h.attr, h.value);
+  man = r.text;
+  if (r.changed) {
+    manChanged = true;
+    console.log('android:' + h.attr + ': ' + (r.was === null ? 'не было → ' : r.was + ' → ') +
+                h.value + ' — ' + h.why);
+  } else {
+    console.log('android:' + h.attr + ' уже ' + h.value);
+  }
+}
+
+if (manChanged) fs.writeFileSync(MANIFEST, man);
 
 if (!fs.existsSync(ICON_SRC)) {
   fail('нет apk/assets/notification.png — запусти `python dev/make_apk_assets.py`');
@@ -113,18 +190,61 @@ fs.mkdirSync(DRAWABLE, { recursive: true });
 fs.copyFileSync(ICON_SRC, ICON_DST);
 console.log('значок уведомления скопирован: ic_stat_icon.png, ' + fs.statSync(ICON_DST).size + ' байт');
 
+// ---- Отладка WebView ----
+// Приложение читает эти настройки из capacitor.config.json. Проверяем исходный
+// файл (из него `cap sync` собирает тот, что попадёт внутрь приложения) и, если
+// проект уже синхронизирован, — его собственную копию тоже.
+function forbidDebugging(file, label) {
+  let cfg;
+  try {
+    cfg = JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (e) {
+    fail(label + ' не разбирается как JSON: ' + e.message);
+  }
+  const a = cfg.android || {};
+  if (a.webContentsDebuggingEnabled !== false) {
+    fail('в ' + label + ' отладка WebView не выключена (android.webContentsDebuggingEnabled = ' +
+         JSON.stringify(a.webContentsDebuggingEnabled) + '): в выпуске к странице внутри приложения ' +
+         'можно будет подключиться отладчиком. Поставь false.');
+  }
+  if (a.allowMixedContent !== false) {
+    fail('в ' + label + ' разрешено смешанное содержимое (android.allowMixedContent = ' +
+         JSON.stringify(a.allowMixedContent) + '): страница открыта по https, и http-вставки в неё не нужны. ' +
+         'Поставь false.');
+  }
+  console.log(label + ': отладка WebView выключена, смешанное содержимое запрещено');
+}
+
+const CAPCFG_SRC = path.join(__dirname, '..', 'capacitor.config.json');
+if (!fs.existsSync(CAPCFG_SRC)) fail('нет apk/capacitor.config.json — настройки оболочки неизвестны');
+forbidDebugging(CAPCFG_SRC, 'apk/capacitor.config.json');
+
+const CAPCFG_BUILT = path.join(__dirname, '..', 'android', 'app', 'src', 'main', 'assets', 'capacitor.config.json');
+if (fs.existsSync(CAPCFG_BUILT)) {
+  forbidDebugging(CAPCFG_BUILT, 'собранный capacitor.config.json');
+} else {
+  // Здесь это нормально: проект создаётся до `cap sync`, и своя копия настроек
+  // появится позже. Её наличие после синхронизации проверяет сама сборка.
+  console.log('собранного capacitor.config.json пока нет — это до синхронизации, проверю его в сборке');
+}
+
 // Проверяем, что получилось именно то, что нужно.
 const check = fs.readFileSync(GRADLE, 'utf8');
-const manOk = fs.readFileSync(MANIFEST, 'utf8').includes('SCHEDULE_EXACT_ALARM');
+const manOut = fs.readFileSync(MANIFEST, 'utf8');
+const manOk = manOut.includes('SCHEDULE_EXACT_ALARM')
+           && /android:allowBackup\s*=\s*"false"/.test(manOut)
+           && /android:usesCleartextTraffic\s*=\s*"false"/.test(manOut);
 const iconOk = fs.existsSync(ICON_DST) && fs.statSync(ICON_DST).size > 0;
 const gradleOk = check.includes('signingConfig signingConfigs.release')
               && check.includes('PF_KEYSTORE_PATH')
               && check.includes('storeType')
+              && /release\s*\{[^}]*debuggable\s+false/.test(check)
+              && !/debuggable\s+true/.test(check)
               && (!code || check.includes('versionCode ' + code));
-if (!gradleOk) console.error('ОШИБКА: build.gradle не получил подпись или номер версии');
-if (!manOk) console.error('ОШИБКА: в манифесте нет SCHEDULE_EXACT_ALARM');
+if (!gradleOk) console.error('ОШИБКА: build.gradle не получил подпись, номер версии или debuggable false');
+if (!manOk) console.error('ОШИБКА: в манифесте нет SCHEDULE_EXACT_ALARM, allowBackup=false или usesCleartextTraffic=false');
 if (!iconOk) console.error('ОШИБКА: значок уведомления не на месте');
 const ok = gradleOk && manOk && iconOk;
-console.log(ok ? 'проект готов к сборке: подпись, версия, разрешения, значок'
+console.log(ok ? 'проект готов к сборке: подпись, версия, разрешения, значок, запреты на месте'
                : 'ОШИБКА: правки не применились');
 process.exit(ok ? 0 : 1);

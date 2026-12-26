@@ -4,14 +4,27 @@
 #   1. страница из fitness-app копируется в apk/www;
 #   2. создаётся проект Android (в репозитории он не хранится — только исходники);
 #   3. в него прописывается ключ подписи из секретов и номер версии;
-#   4. gradle собирает APK, готовый файл появляется в артефактах сборки.
+#   4. gradle собирает APK, подпись и контрольная сумма проверяются;
+#   5. готовый файл появляется в артефактах сборки и прикладывается к релизу.
 #
 # Один раз нужно завести секреты (Settings → Secrets and variables → Actions):
 #   KEYSTORE_BASE64 — файл ключа подписи в base64
 #   STORE_PASSWORD  — пароль хранилища ключей
 #   KEY_ALIAS       — имя ключа (например, primefit)
 #   KEY_PASSWORD    — пароль ключа
-# Как их сделать — в apk/README.md.
+# Как их сделать — в apk/README.md. Их же можно положить в защищённую среду
+# release (см. environment ниже): тогда они выдаются только подтверждённому
+# выпуску, а не любой работе в репозитории.
+#
+# Сторонние действия берутся не по плавающей метке (v4, v5), а по отпечатку
+# коммита. Метку владелец чужого действия может переставить на любой код в любой
+# момент — и он немедленно попадёт в нашу сборку, у которой на руках ключ подписи.
+# Отпечаток так подменить нельзя. Строка «# v4» рядом — только для человека.
+#
+# ВАЖНО про права: раз это публичный репозиторий, ключи подписи — единственное,
+# что защищает выпуск. Поэтому у работы ровно одно разрешение (создать релиз),
+# а всё остальное запрещено: без этого шаг из чужого кода мог бы, например,
+# переписать содержимое репозитория.
 
 name: APK
 
@@ -20,6 +33,8 @@ on:
   push:
     tags: ['v*']
 
+# Перечислено только нужное. Всё, чего здесь нет, для работы запрещено:
+# указание блока permissions целиком снимает права по умолчанию.
 permissions:
   contents: write
 
@@ -32,6 +47,12 @@ jobs:
     name: Сборка приложения
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # Защищённая среда. Пока в ней не заведено правил, она ничего не меняет.
+    # Как только владелец включит в ней «Required reviewers», выпуск не
+    # начнётся без его ручного подтверждения — и только после подтверждения
+    # работе выдаются секреты подписи, если их перенести в эту среду.
+    environment:
+      name: release
     env:
       # Подпись нужна самому Gradle, а не только скрипту, который правит build.gradle.
       # Переменные шага до Gradle не доходят — он запускается в другом шаге, — поэтому
@@ -41,17 +62,23 @@ jobs:
       PF_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
       PF_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
       PF_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      # Отпечаток сертификата подписи (SHA-256, без двоеточий). Значение
+      # публичное: оно и так лежит в каждом выпущенном APK. Смысл проверки —
+      # не дать выпустить файл, подписанный другим ключом: такой файл телефон
+      # откажется ставить поверх уже установленного приложения.
+      # Если ключ когда-нибудь сменят, строку нужно обновить здесь же.
+      PF_CERT_SHA256: 2a5636fe616da68207bfd7de34f9cb9827b76e3f7762a41a81ae44338d870ec1
     steps:
       - name: Код
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
 
       - name: Java 21
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with:
           distribution: temurin
           java-version: '21'
@@ -79,6 +106,12 @@ jobs:
           fi
           if ! ls "$SDK/platforms" 2>/dev/null | grep -qE 'android-3[45]'; then
             echo "::error title=Нет платформы Android::сборке нужна платформа android-34 или android-35, а в SDK их нет. Что стоит: $(ls "$SDK/platforms" 2>/dev/null | tr '\n' ' ')"
+            exit 1
+          fi
+          # apksigner живёт в build-tools и нужен, чтобы проверить подпись готового
+          # файла. Без него проверка не имеет смысла — говорим об этом сразу.
+          if ! find "$SDK/build-tools" -maxdepth 2 -name apksigner -type f 2>/dev/null | head -1 | grep -q .; then
+            echo "::error title=Нет apksigner::в $SDK/build-tools нет apksigner — подпись готового файла проверить нечем"
             exit 1
           fi
           echo "что стоит в SDK:"
@@ -114,20 +147,24 @@ jobs:
       - name: Ключ подписи из секретов
         working-directory: apk
         env:
+          # Ключ нужен только этому шагу: он распаковывается в файл и дальше
+          # читается с диска. Держать его в переменных всей работы незачем.
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
             echo "::error title=Нет ключа подписи::Не заведён секрет KEYSTORE_BASE64. Как его сделать — в apk/README.md"
             exit 1
           fi
+          # Содержимое ключа на экран не выводим: печатаем только размер.
           echo "$KEYSTORE_BASE64" | base64 --decode > android/app/primefit.keystore
-          ls -l android/app/primefit.keystore
+          echo "ключ распакован, байт: $(wc -c < android/app/primefit.keystore)"
 
       - name: Проверить ключ подписи
         working-directory: apk
         run: |
           # Проверяем ключ и пароль до сборки: иначе Gradle упадёт невнятно,
           # а логи наружу не отдаются. Здесь причина видна сразу.
+          # keytool на экран пароль не печатает — только своё заключение.
           set +e
           OUT=$(keytool -list -keystore android/app/primefit.keystore -storetype PKCS12 \
                  -storepass "$PF_STORE_PASSWORD" -alias "$PF_KEY_ALIAS" 2>&1)
@@ -159,7 +196,9 @@ jobs:
           # значка система покажет серую заглушку.
           set -e
           MANIFEST=android/app/src/main/AndroidManifest.xml
+          GRADLE=android/app/build.gradle
           ICON=android/app/src/main/res/drawable/ic_stat_icon.png
+          CAPCFG=android/app/src/main/assets/capacitor.config.json
           if ! grep -q SCHEDULE_EXACT_ALARM "$MANIFEST"; then
             echo "::error title=Пропало разрешение::в манифесте нет SCHEDULE_EXACT_ALARM — патч не пережил синхронизацию проекта"
             exit 1
@@ -167,6 +206,39 @@ jobs:
           if [ ! -s "$ICON" ]; then
             echo "::error title=Пропал значок уведомления::нет android/app/src/main/res/drawable/ic_stat_icon.png — его кладёт node scripts/patch-android.js"
             exit 1
+          fi
+          # Резервное копирование данных приложения должно быть запрещено. Иначе
+          # система вправе выгрузить дневник в своё хранилище и восстановить его
+          # на другом устройстве — этого мы не обещали человеку.
+          if ! grep -q 'android:allowBackup="false"' "$MANIFEST"; then
+            echo "::error title=Разрешено резервное копирование::в манифесте нет android:allowBackup=\"false\" — правку снесло синхронизацией проекта"
+            exit 1
+          fi
+          # Сборка должна быть выпускной, а не отладочной: у отладочной
+          # открыт отладчик, и её нельзя выкладывать людям.
+          if grep -qE 'debuggable[[:space:]]+true' "$GRADLE"; then
+            echo "::error title=Отладочная сборка::в android/app/build.gradle стоит debuggable true"
+            exit 1
+          fi
+          if ! grep -qE 'debuggable[[:space:]]+false' "$GRADLE"; then
+            echo "::error title=Отладочная сборка::в android/app/build.gradle нет debuggable false"
+            exit 1
+          fi
+          # Отладку WebView приложение читает из собранного capacitor.config.json.
+          # Формат записи у разных версий Capacitor свой, поэтому ищем оба
+          # варианта и останавливаемся только на опасном значении: true.
+          if [ -f "$CAPCFG" ]; then
+            if grep -qE '"webContentsDebuggingEnabled"[[:space:]]*:[[:space:]]*true' "$CAPCFG"; then
+              echo "::error title=Отладка WebView включена::в собранном capacitor.config.json стоит webContentsDebuggingEnabled: true"
+              exit 1
+            fi
+            if grep -qE '"webContentsDebuggingEnabled"[[:space:]]*:[[:space:]]*false' "$CAPCFG"; then
+              echo "отладка WebView в сборке выключена"
+            else
+              echo "::warning title=Флаг отладки WebView не найден::в собранном capacitor.config.json нет ключа webContentsDebuggingEnabled — похоже, Capacitor перестал его писать, проверь вручную"
+            fi
+          else
+            echo "::warning title=Нет собранного capacitor.config.json::ожидался $CAPCFG — проверить настройки приложения вручную"
           fi
           echo "разрешения и значок на месте: ic_stat_icon.png $(wc -c < "$ICON") байт"
 
@@ -204,6 +276,50 @@ jobs:
           cp "$APK" "out/PrimeFit-${PF_VERSION}.apk"
           ls -lh out
 
+      - name: Проверить подпись готового файла
+        working-directory: apk
+        run: |
+          # Подпись — единственное, что связывает обновление с уже установленным
+          # приложением: файл, подписанный другим ключом, телефон не поставит.
+          # Здесь проверяем и то, что подпись вообще есть, и то, что она сделана
+          # именно нашим ключом. Заодно это доказывает, что сборка выпускная:
+          # отладочный ключ Android имеет другой отпечаток.
+          set -e
+          APK=$(ls out/*.apk | head -1)
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          APKSIGNER=$(find "$SDK/build-tools" -maxdepth 2 -name apksigner -type f 2>/dev/null | sort -V | tail -1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error title=Нет apksigner::в $SDK/build-tools не нашёлся apksigner"
+            exit 1
+          fi
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          GOT=$("$APKSIGNER" verify --print-certs "$APK" \
+                | sed -n 's/.*certificate SHA-256 digest: *//p' \
+                | head -1 | tr -d ':' | tr 'A-Z' 'a-z')
+          if [ -z "$GOT" ]; then
+            echo "::error title=Подписи нет::apksigner не нашёл в файле сертификат подписи"
+            exit 1
+          fi
+          echo "отпечаток ключа подписи: $GOT"
+          if [ "$GOT" != "$PF_CERT_SHA256" ]; then
+            echo "::error title=Чужой ключ подписи::файл подписан ключом $GOT, а ожидается $PF_CERT_SHA256. Такой файл не встанет обновлением"
+            exit 1
+          fi
+          echo "подпись на месте и сделана нашим ключом"
+
+      - name: Посчитать контрольную сумму
+        working-directory: apk
+        run: |
+          # Сумма нужна человеку: по ней видно, что скачанный файл — ровно тот,
+          # что мы собрали, и по дороге его не подменили. Печатаем её в описание
+          # релиза и кладём отдельным файлом рядом с APK.
+          set -e
+          APK=$(ls out/*.apk | head -1)
+          SHA=$(sha256sum "$APK" | awk '{print $1}')
+          printf '%s  %s\n' "$SHA" "$(basename "$APK")" > out/SHA256SUMS.txt
+          echo "PF_SHA256=$SHA" >> "$GITHUB_ENV"
+          cat out/SHA256SUMS.txt
+
       - name: Проверить готовый файл
         run: |
           # Файл нужен и артефакту, и релизу. Если его нет — говорим прямо, иначе
@@ -213,27 +329,103 @@ jobs:
             echo "::error title=APK не найден::в apk/out нет ни одного .apk — сборка не оставила файла"
             exit 1
           fi
+          if ! ls apk/out/SHA256SUMS.txt > /dev/null 2>&1; then
+            echo "::error title=Нет контрольной суммы::в apk/out нет SHA256SUMS.txt"
+            exit 1
+          fi
           echo "к выкладке: $(ls -1 apk/out/*.apk)"
 
+      - name: Собрать описание выпуска
+        working-directory: apk
+        run: |
+          # Описание релиза — короткая инструкция по установке плюс заметки из
+          # apk/release-notes.md, если их заполнили. Файла нет или он пуст —
+          # релиз всё равно выйдет, просто без списка изменений. Внутри
+          # приложения из описания берутся только строки-пункты, поэтому
+          # инструкция и контрольная сумма списку не мешают.
+          mkdir -p out
+          {
+            printf 'Приложение PrimeFit.\n\n'
+            printf 'Скачай файл на телефон и открой его. Android спросит разрешение\n'
+            printf 'на установку из неизвестных источников — разреши.\n\n'
+            printf 'Данные прежние: войди в аккаунт в настройках, если хочешь синхронизацию.\n'
+            if [ -s release-notes.md ]; then
+              printf '\n## Что нового\n\n'
+              cat release-notes.md
+            fi
+            if [ -n "${PF_SHA256:-}" ]; then
+              printf '\n## Контрольная сумма\n\n'
+              printf 'SHA-256 файла PrimeFit-%s.apk:\n\n' "$PF_VERSION"
+              printf '    %s\n\n' "$PF_SHA256"
+              printf 'Сверить на Windows: в папке с файлом открой командную строку и выполни\n'
+              printf '    certutil -hashfile PrimeFit-%s.apk SHA256\n' "$PF_VERSION"
+              printf 'Сумма должна совпасть посимвольно.\n'
+            fi
+          } > out/release-body.md
+          echo "описание выпуска: $(wc -c < out/release-body.md) байт"
+
+      - name: Проверить, что секреты не утекли
+        working-directory: apk
+        run: |
+          # Пароли подписи приходят из секретов и живут только в переменных
+          # окружения. Здесь убеждаемся, что они не попали туда, что уходит
+          # наружу: в описание релиза (его видит каждый) и в сам файл сборки.
+          # Ни при каком исходе значения на экран не выводятся.
+          set +e
+          APK=$(ls out/*.apk | head -1)
+          LEAK=0
+          for v in "$PF_STORE_PASSWORD" "$PF_KEY_PASSWORD"; do
+            [ -z "$v" ] && continue
+            if grep -qF -- "$v" out/release-body.md out/SHA256SUMS.txt 2>/dev/null; then
+              echo "::error title=Утечка секрета::пароль подписи найден в файлах, которые уходят наружу"
+              LEAK=1
+            fi
+            if unzip -p "$APK" 2>/dev/null | grep -a -qF -- "$v"; then
+              echo "::error title=Утечка секрета::пароль подписи найден внутри APK"
+              LEAK=1
+            fi
+          done
+          # Сам файл ключа в сборку попадать не должен ни под каким именем.
+          if unzip -l "$APK" 2>/dev/null | grep -qiE 'keystore|\.p12|\.jks|\.pem'; then
+            echo "::error title=Утечка ключа::внутри APK есть файл, похожий на ключ подписи"
+            unzip -l "$APK" | grep -iE 'keystore|\.p12|\.jks|\.pem' || true
+            LEAK=1
+          fi
+          if [ $LEAK -eq 0 ]; then
+            echo "секретов ни в описании, ни в файле сборки нет"
+          fi
+          exit $LEAK
+
+      - name: Убрать ключ подписи из рабочей папки
+        if: always()
+        working-directory: apk
+        run: |
+          # Ключ распакован на время сборки. Держать его дольше нечего: убираем,
+          # чтобы он не попал ни в артефакты, ни в кеш, ни в следующий шаг.
+          rm -f android/app/primefit.keystore
+          if [ -e android/app/primefit.keystore ]; then
+            echo "::error title=Ключ остался на диске::не удалось убрать android/app/primefit.keystore"
+            exit 1
+          fi
+          echo "ключ убран из рабочей папки"
+
       - name: Выложить артефакт
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: PrimeFit-APK-${{ env.PF_VERSION }}
-          path: apk/out/*.apk
+          path: |
+            apk/out/*.apk
+            apk/out/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30
 
       - name: Приложить файл к релизу
         if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
           name: PrimeFit ${{ env.PF_VERSION }}
-          files: apk/out/*.apk
+          files: |
+            apk/out/*.apk
+            apk/out/SHA256SUMS.txt
           fail_on_unmatched_files: true
-          body: |
-            Приложение PrimeFit.
-
-            Скачай файл на телефон и открой его. Android спросит разрешение
-            на установку из неизвестных источников — разреши.
-
-            Данные прежние: войди в аккаунт в настройках, если хочешь синхронизацию.
+          body_path: apk/out/release-body.md

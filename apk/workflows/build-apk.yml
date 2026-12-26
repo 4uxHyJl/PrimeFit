@@ -32,6 +32,15 @@ jobs:
     name: Сборка приложения
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      # Подпись нужна самому Gradle, а не только скрипту, который правит build.gradle.
+      # Переменные шага до Gradle не доходят — он запускается в другом шаге, — поэтому
+      # задаём их на всю работу. Иначе Gradle ругается: SigningConfig "release" is
+      # missing required property "storePassword".
+      PF_KEYSTORE_PATH: primefit.keystore
+      PF_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+      PF_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      PF_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
     steps:
       - name: Код
         uses: actions/checkout@v4
@@ -116,9 +125,6 @@ jobs:
 
       - name: Проверить ключ подписи
         working-directory: apk
-        env:
-          PF_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          PF_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         run: |
           # Проверяем ключ и пароль до сборки: иначе Gradle упадёт невнятно,
           # а логи наружу не отдаются. Здесь причина видна сразу.
@@ -138,10 +144,6 @@ jobs:
         env:
           PF_VERSION_CODE: ${{ github.run_number }}
           PF_VERSION_NAME: ${{ env.PF_VERSION }}
-          PF_KEYSTORE_PATH: primefit.keystore
-          PF_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          PF_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          PF_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: node scripts/patch-android.js
 
       - name: Синхронизировать веб-часть с проектом

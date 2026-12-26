@@ -766,6 +766,11 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .wiz-cmp li{margin-bottom:2px}
   .wiz-why .wiz-why-note{display:block;margin-top:7px;font-size:10.5px;color:var(--text3)}
   @media (min-width:560px){ .wiz-cmp{grid-template-columns:1fr 1fr;gap:14px} }
+  .wiz-checks{display:flex;flex-direction:column;gap:10px;margin:2px 0 14px}
+  .wiz-check{display:flex;align-items:flex-start;gap:9px;cursor:pointer}
+  .wiz-check input{flex:none;width:17px;height:17px;margin:1px 0 0;accent-color:var(--accent);cursor:pointer}
+  .wiz-check b{display:block;font-size:12.5px;font-weight:650;color:var(--text);margin-bottom:2px}
+  .wiz-check .wc-sub{display:block;font-size:11px;color:var(--text3);line-height:1.45}
   .wiz-foot{display:flex;gap:10px;margin-top:20px}
   .wiz-foot .btn{flex:1;justify-content:center}
   .wiz-quiet{display:block;width:100%;margin-top:12px;padding:8px;background:none;border:none;
@@ -1387,6 +1392,14 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
           <input class="set-in" id="onb-email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"></div>
         <div class="set-group"><label class="set-lbl" for="onb-pass">Пароль</label>
           <input class="set-in" id="onb-pass" type="password" autocomplete="current-password" placeholder="Минимум 6 знаков"></div>
+        <!-- Две галочки: одна про сессию, вторая про почту с паролем. Обе — выбор
+             человека, поэтому по умолчанию «Запомнить данные» снята. -->
+        <div class="wiz-checks">
+          <label class="wiz-check" for="onb-keep"><input type="checkbox" id="onb-keep" checked>
+            <span><b>Оставаться в системе</b><span class="wc-sub">Не придётся входить при каждом открытии приложения.</span></span></label>
+          <label class="wiz-check" for="onb-remember"><input type="checkbox" id="onb-remember">
+            <span><b>Запомнить данные</b><span class="wc-sub">Почта и пароль сохранятся на этом устройстве, чтобы поля были заполнены после выхода. Пароль лежит открытым текстом — удобно, но рискованно.</span></span></label>
+        </div>
         <div class="set-btns">
           <button class="btn btn-primary" type="button" onclick="onbAccount('up')">Создать аккаунт</button>
           <button class="btn btn-outline" type="button" onclick="onbAccount('in')">Войти</button>
@@ -2671,6 +2684,15 @@ function onbFill(){
   onbPick('onb-sex', p.sex === 'f' ? 'f' : 'm');
   onbPick('onb-goal', goalKind(p));
   onbPick('onb-equip', equipmentOf(p));
+  // Галочки и то, что они помнят: сессию — «Оставаться в системе», почту с паролем —
+  // «Запомнить данные». Пароль подставляем, только если его сохранили явно.
+  const keepBox = onbEl('onb-keep'), remBox = onbEl('onb-remember'), saved = savedLogin();
+  if(keepBox) keepBox.checked = keepPref();
+  if(remBox) remBox.checked = !!saved;
+  if(saved){
+    put('onb-email', saved.email || '');
+    const pass = onbEl('onb-pass'); if(pass) pass.value = saved.password || '';
+  }
   onbHips();
   onbHints();
 }
@@ -2726,6 +2748,11 @@ function onbWire(card){
       card.querySelectorAll('#onb-sex button').forEach(b => b.classList.toggle('active', b === sex));
       onbHips();
     }
+    // Снял «Запомнить данные» — сохранённые почта и пароль стираются сразу.
+    const remBox = e.target.closest('#onb-remember');
+    if(remBox){ if(!remBox.checked) forgetLogin(); return; }
+    const keepBox = e.target.closest('#onb-keep');
+    if(keepBox){ setKeepPref(keepBox.checked); return; }
     // По фону знакомство не закрывается: его нельзя пролистать мимо, не дойдя до «Начать».
   });
   // Enter в поле ведёт дальше — как в обычной форме. На шаге аккаунта молчим:
@@ -2747,10 +2774,19 @@ function onbOpen(){
   onbMsg('');
   onbRestoreShow(false);
   card.hidden = false;
+  // Пока знакомство открыто, страница под ним стоит на месте: тот же приём, что и
+  // у окна с видео, — прокручивается только само окно. Снимаем ровно в onbClose().
+  document.body.style.overflow = 'hidden';
   onbShow(1);
 }
 function onbIsOpen(){ const c = onbEl('onb-card'); return !!c && !c.hidden; }
-function onbClose(){ const c = onbEl('onb-card'); if(c) c.hidden = true; }
+function onbClose(){
+  const c = onbEl('onb-card'); if(c) c.hidden = true;
+  // Прокрутку возвращаем здесь, а не по месту: окно закрывается из нескольких
+  // путей (кнопка «Начать», вход в аккаунт, сохранение настроек), и забыть про
+  // одно из них означало бы залипшую страницу.
+  if(!onbIsOpen()) document.body.style.overflow = '';
+}
 function onbShow(n){
   const card = onbEl('onb-card'); if(!card) return;
   onbStepNow = n;
@@ -2771,16 +2807,61 @@ function onbGo(n){
 // Знакомство видно ровно тогда, когда оно не пройдено. Пока окно открыто, повторные
 // вызовы его не трогают: renderDashboard идёт каждые полминуты, и сброс на первый
 // шаг посреди заполнения был бы худшим, что может случиться.
+//
+// Отдельная забота — не показать окно раньше времени. Профиль мог быть заполнен на
+// другом устройстве, и тогда знакомство спрашивать не нужно; но облако приезжает не
+// мгновенно, а первый renderDashboard случается ещё до чтения сессии. Поэтому окно
+// ждёт, пока состояние профиля выяснится, — и только потом решает.
+let onbWaitCloud = true, onbCloudTimer = null, onbResetThisSession = false;
+let syncProfileOnboarded = false;   // облако знает, что знакомство пройдено
+function onbAwaitProfile(){
+  if(onbCloudTimer || !onbWaitCloud) return;
+  // Сеть может не ответить вовсе: тогда через несколько секунд решаем по тому, что
+  // есть на устройстве. Человек не должен остаться без приложения из-за ожидания.
+  onbCloudTimer = setTimeout(onbStateKnown, 3500);
+}
+// Состояние профиля выяснено: локально — всегда, в облаке — если сессия жива.
+function onbStateKnown(){
+  if(onbCloudTimer){ clearTimeout(onbCloudTimer); onbCloudTimer = null; }
+  onbWaitCloud = false;
+  refreshOnboard();
+}
 function refreshOnboard(){
   const card = onbEl('onb-card'); if(!card) return;
-  if((data.profile||{}).onboarded){ card.hidden = true; return; }
+  if((data.profile||{}).onboarded){ onbClose(); return; }
+  if(onbWaitCloud){ onbAwaitProfile(); return; }
   if(card.hidden) onbOpen();
 }
 // Вернувшийся человек вошёл на новом устройстве: знакомство там уже пройдено, и
-// окно закрывается само, а не спрашивает всё заново.
+// окно закрывается само, а не спрашивает всё заново. Если облако говорит, что
+// знакомство пройдено, отметку ставим и локально — иначе при следующем запуске
+// вопрос вернулся бы снова (ровно это и случилось после повторного входа).
 function onbAfterSync(){
-  if(!onbIsOpen()) return;
-  if((data.profile||{}).onboarded){ onbClose(); showToast('С возвращением'); }
+  if(syncProfileOnboarded && !onbResetThisSession && !(data.profile||{}).onboarded){
+    data = loadData();
+    data.profile = {...(data.profile||{}), onboarded:true};
+    saveLocal(data);
+    renderDashboard();
+  }
+  if(onbIsOpen() && (data.profile||{}).onboarded){ onbClose(); showToast('С возвращением'); }
+  onbStateKnown();
+}
+// Сразу после входа читаем профиль из облака сами, не дожидаясь общего цикла
+// синхронизации: иначе окно оставалось на экране до следующего обмена.
+async function onbReadCloud(){
+  if(!signedIn() || onbResetThisSession) return false;
+  try{
+    const remote = await fsReadDoc(0);
+    // Документ хранит разделы вместе: профиль лежит в payload.sections.profile.
+    const rp = remote && remote.payload && remote.payload.sections && remote.payload.sections.profile;
+    if(!rp || rp.onboarded !== true) return false;
+    data = loadData();
+    data.profile = {...(data.profile||{}), ...rp, onboarded:true};
+    saveLocal(data);
+    onbClose();
+    renderDashboard();
+    return true;
+  }catch(e){ return false; }
 }
 // «Заполнить всё сразу» — знакомство уступает окну настроек: там те же поля плюс
 // тема, цель по талии и ручные нормы. Имя переносим, чтобы не вводить дважды.
@@ -2797,9 +2878,14 @@ function restartOnboarding(){
   data = loadData();
   data.profile = {...(data.profile||{}), onboarded:false};
   saveData(data);
+  // Человек сам попросил пройти знакомство заново: облачная отметка перестаёт быть
+  // главной в этом сеансе, иначе окно закрылось бы на первой же синхронизации.
+  onbResetThisSession = true;
+  onbWaitCloud = false;
   const m = onbEl('settings-modal'); if(m) m.remove();
   onbOpen();
   showToast('Пройдём знакомство заново');
+  scheduleSyncPush();
 }
 
 // ---- Третий шаг: числа и объяснения к ним ----
@@ -2807,8 +2893,11 @@ function restartOnboarding(){
 function onbCalc(){
   const box = onbEl('onb-num'); if(!box) return;
   const f = onbFields();
-  const p = {...profileOf(data), ...onbProfileFrom(f)};
-  const w = f.weight || latestWeight(data);
+  // Считаем строго из того, что сейчас в полях, и ничего не берём из профиля: он уже
+  // хранит нормы прошлого прохода, и после очистки полей те числа выглядели бы как
+  // настоящие. Нет обязательного значения — прочерк, как у ИМТ и процента жира.
+  const p = onbProfileFrom(f);
+  const w = f.weight;
   const comp = bodyComp(p, w, f.waist, f.neck, f.hips);
   const goal = goalOf(p);
   const rows = [];
@@ -2818,12 +2907,14 @@ function onbCalc(){
   const n1 = v => String(v).replace('.',',');
 
   // Калории: показываем, из чего сложилось, иначе числу нельзя верить.
-  const kcal = calcKcalNorm(p, w);
-  const prot = calcProteinNorm(w, p);
+  const needBase = !!(w && p.height && p.age);   // без них норма не твоя, а общая
+  const kcal = needBase ? calcKcalNorm(p, w) : 0;
+  const prot = w ? calcProteinNorm(w, p) : 0;
   let kcalText;
-  if(!w || !p.height || !p.age){
-    kcalText = 'Рост, вес и возраст известны не все, поэтому взята общая норма. '+
-      'Впишешь их — норма станет твоей.';
+  if(!w){
+    kcalText = 'Появится, когда будет вес.';
+  } else if(!needBase){
+    kcalText = 'Нужны рост, вес и возраст — тогда норма станет твоей, а не общей.';
   } else {
     const bmr = 10*w + 6.25*p.height - 5*p.age + (p.sex === 'f' ? -161 : 5);
     const act = ACTIVITY[p.activity] || ACTIVITY.light;
@@ -2831,7 +2922,7 @@ function onbCalc(){
       'С активностью «'+ACTIVITY_LABELS[p.activity]+'» это '+Math.round(bmr*act)+' ккал, '+
       goal.phrase+' — итог. Ешь столько, и вес пойдёт '+(isGain(p) ? 'вверх' : 'вниз')+'.';
   }
-  push(kcal+' <small>ккал</small>', 'Норма калорий', kcalText);
+  push(kcal ? kcal+' <small>ккал</small>' : '—', 'Норма калорий', kcalText, !kcal);
 
   push(prot ? prot+' <small>г</small>' : '—', 'Белок',
     prot ? n1(goal.protein)+' г на килограмм веса. Белок сохраняет мышцы, пока уходит жир: '+
@@ -2839,7 +2930,7 @@ function onbCalc(){
       'Появится, когда будет вес: '+n1(goal.protein)+' г на килограмм веса.',
     !prot);
 
-  const water = waterNorm(w, p.activity);
+  const water = w ? waterNorm(w, p.activity) : 0;
   push(water ? n1(water)+' <small>л</small>' : '—', 'Вода',
     water ? 'Около 30 мл на килограмм'+(p.activity === 'low' ? '' : ' плюс добавка за активность')+
       '. Вода не сжигает жир, но без неё хуже самочувствие и заметнее отёки.' :
@@ -2885,6 +2976,32 @@ function onbFinish(){
 }
 
 // ---- Аккаунт на первом шаге ----
+// «Оставаться в системе» решает, хранить ли сессию (refreshToken) между запусками,
+// «Запомнить данные» — помнить ли почту с паролем. Это два разных ключа, и оба
+// лежат в localStorage этого устройства:
+//   primefit_auth       — сессия: uid, почта, токены. Токен обновляется по refreshToken.
+//   primefit_auth_keep  — '1'/'0': помнить ли сессию вообще (галочка).
+//   primefit_login      — {email, password}: только если человек сам поставил галочку.
+// Пароль в primefit_login лежит открытым текстом: кто получил доступ к устройству
+// или к его резервной копии, увидит и пароль. Это осознанный выбор ради удобства.
+const LOGIN_KEY = 'primefit_login';
+const KEEP_KEY  = 'primefit_auth_keep';
+function keepPref(){
+  try{ return localStorage.getItem(KEEP_KEY) !== '0'; }catch(e){ return true; }
+}
+function setKeepPref(on){
+  try{ localStorage.setItem(KEEP_KEY, on ? '1' : '0'); }catch(e){}
+}
+function savedLogin(){
+  try{ return JSON.parse(localStorage.getItem(LOGIN_KEY) || 'null') || null; }catch(e){ return null; }
+}
+function saveLogin(email, password){
+  try{ localStorage.setItem(LOGIN_KEY, JSON.stringify({email:String(email||''), password:String(password||'')})); }catch(e){}
+}
+function forgetLogin(){ try{ localStorage.removeItem(LOGIN_KEY); }catch(e){} }
+function onbKeepWanted(){ const c = onbEl('onb-keep'); return !c || c.checked; }
+function onbRememberWanted(){ const c = onbEl('onb-remember'); return !!c && c.checked; }
+
 function onbMsg(text, isErr){
   const el = onbEl('onb-acc-msg'); if(!el) return;
   el.className = 'acc-msg' + (isErr ? ' err' : '');
@@ -2912,16 +3029,25 @@ function onbCreds(){
 async function onbAccount(kind){
   const c = onbCreds(); if(!c) return;
   const creating = kind === 'up';
+  // Галочки читаем до входа: сохранять ли сессию, решает authSave() в самый момент
+  // входа, а «Запомнить данные» — уже наше дело, до сети.
+  setKeepPref(onbKeepWanted());
+  if(onbRememberWanted()) saveLogin(c.email, c.password); else forgetLogin();
   onbMsg(creating ? 'Создание аккаунта…' : 'Вход…');
   try{
     if(creating) await authSignUp(c.email, c.password);
     else await authSignIn(c.email, c.password);
-    onbMsg('');
     showToast(creating ? 'Аккаунт создан' : 'Вход выполнен');
-    // Дальше данные едут в облако. Если знакомство уже проходили на другом
-    // устройстве, профиль придёт из облака и окно закроется само.
+    onbStateKnown();
+    // Дальше данные едут в облако сами. Но знакомство могло быть пройдено на другом
+    // устройстве — тогда профиль читаем прямо сейчас и окно закрываем, не дожидаясь
+    // следующего обмена: иначе оно оставалось на экране после повторного входа.
+    onbMsg('Смотрю профиль в аккаунте…');
+    const fromCloud = await onbReadCloud();
+    if(fromCloud || !onbIsOpen()){ onbMsg(''); return; }
     syncNow();
-    if(onbIsOpen()) onbGo(2);
+    onbMsg('');
+    onbGo(2);
   }catch(e){ onbMsg(onbErrText(e), true); }
 }
 function onbRestoreShow(show){
@@ -4434,7 +4560,10 @@ function authLoad(){
 }
 function authSave(){
   try{
-    if(auth.refreshToken) localStorage.setItem(AUTH_KEY, JSON.stringify(auth));
+    // Сессию храним только если человек не снял галочку «Оставаться в системе».
+    // Снята — в памяти вход остаётся до закрытия приложения, а на диск не попадает,
+    // поэтому при следующем запуске человек снова окажется вышедшим.
+    if(auth.refreshToken && keepPref()) localStorage.setItem(AUTH_KEY, JSON.stringify(auth));
     else localStorage.removeItem(AUTH_KEY);
   }catch(e){}
 }
@@ -4714,7 +4843,7 @@ async function pushDoc(i){
 async function syncNow(){
   if(!syncConfigured() || syncBusy) return;
   if(!signedIn()){ setSyncStatus('needAuth', 'войди в аккаунт — и данные поедут на другие устройства'); return; }
-  if(!navigator.onLine){ setSyncStatus('offline'); return; }
+  if(!navigator.onLine){ setSyncStatus('offline'); onbStateKnown(); return; }
   syncBusy = true; setSyncStatus('busy');
   try{
     syncMeta(data);
@@ -4728,6 +4857,9 @@ async function syncNow(){
         if(!remote || !remote.payload){ await pushDoc(i); continue; }
         const rk = (remote.payload && remote.payload.keys) || {};
         const rs = (remote.payload && remote.payload.sections) || {};
+        // Знакомство могло быть пройдено на другом устройстве: запоминаем это и
+        // после слияния закроем окно знакомства (см. onbAfterSync).
+        if(rs.profile && rs.profile.onboarded === true) syncProfileOnboarded = true;
         let serverNeedsUpdate = false;
         // Каждый раздел объединяем всегда — «взять с сервера» и «отдать на сервер»
         // одновременно верны для разных разделов одного документа.
@@ -4741,6 +4873,10 @@ async function syncNow(){
           mk[s] = Math.max(lt, rt);   // метки не поднимаем — иначе устройства зациклятся
         });
         if(serverNeedsUpdate) await pushDoc(i);
+        // Профиль лежит в первом документе. Как только он прочитан, знакомство уже
+        // знает своё состояние и не ждёт второй документ с фотографиями: иначе окно
+        // висело бы лишний круг по сети.
+        if(i === 0) onbStateKnown();
       } catch(err){ if(!docError) docError = err; }
     }
     if(uiDirty){
@@ -4813,6 +4949,9 @@ function setSyncStatus(s, detail){
 function initSync(){
   syncMeta(data);
   authLoad();
+  // Знакомство ждёт именно этого места: без сессии состояние профиля известно сразу
+  // (по локальным данным), и окно можно показывать, не дожидаясь облака.
+  if(!signedIn()) onbStateKnown();
   if(!syncConfigured()){ setSyncStatus('off'); return; }
   const el = document.getElementById('sync-indicator');
   // Без входа нажатие ведёт в настройки: там и почта, и пароль.

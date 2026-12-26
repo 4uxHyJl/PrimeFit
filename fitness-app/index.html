@@ -1102,6 +1102,38 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .set-btns{display:flex;gap:10px;margin-top:20px}
   .set-btns .btn{flex:1;justify-content:center}
 
+  /* ---------- Меню недели и список покупок ---------- */
+  .mn-week{margin:0 0 10px;font-size:12.5px;color:var(--text2);line-height:1.6}
+  .mn-week b{color:var(--accent)}
+  .mn-note{font-size:11.5px;color:var(--text3);margin:8px 0 0;line-height:1.55}
+  .mn-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .mn-del{color:var(--red);border-color:var(--border-light);padding:2px 7px;line-height:1.2}
+  .mn-ing{font-size:12.5px;color:var(--text2);line-height:1.5}
+  .mn-old{font-style:normal;font-size:11px;color:var(--red)}
+  .me-comps{display:flex;flex-direction:column;gap:6px;margin:4px 0}
+  .pe-comp{display:grid;grid-template-columns:1fr 78px auto;gap:6px;align-items:center}
+  .pe-comp .pe-name{font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .pe-comp .pe-name em{font-style:normal;color:var(--text3);font-size:11px}
+  .pe-comp .pe-g{width:78px;text-align:center}
+  .me-sum{font-size:12px;color:var(--text2)}
+  .mp-list{display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:46vh;overflow-y:auto}
+  .mp-item{justify-content:flex-start;text-align:left;gap:6px}
+  .mp-item em{font-style:normal;color:var(--text3);font-size:11px}
+  .gr-bar{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+  .gr-sum{font-size:12.5px;color:var(--text2)}
+  .gr-cat{margin-top:14px;font-size:12.5px;font-weight:700;color:var(--accent)}
+  .gr-list{list-style:none;padding:0;margin:4px 0 0}
+  .gr-item{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border-light)}
+  .gr-item:last-child{border-bottom:none}
+  .gr-item label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer}
+  .gr-item input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+  .gr-name{font-size:13.5px;flex:1;min-width:0;line-height:1.4}
+  .gr-qty{font-size:12px;color:var(--text2);white-space:nowrap}
+  .gr-item.done .gr-name{text-decoration:line-through;color:var(--text3)}
+  .gr-item.done .gr-qty{color:var(--text3)}
+  .gr-add{display:flex;gap:8px;margin-top:12px}
+  .gr-add .set-in{flex:1;min-width:0}
+
   /* ---------- Первое знакомство: окно на четыре шага ---------- */
   /* Цвета берутся только из переменных тем: ниже нет ни одного зашитого значения,
      поэтому все три темы перекрашивают знакомство вместе с остальным приложением. */
@@ -1668,7 +1700,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   <!-- ============ NUTRITION ============ -->
   <div class="section" id="page-nutrition">
     <h1>🍽️ Питание</h1>
-    <p class="subtitle">2 приёма + рабочий перекус | 1900–2000 ккал | Белок 140–160 г</p>
+    <p class="subtitle" id="nutrition-sub">Меню недели собирается под вашу норму</p>
     <div class="tabs" id="nutrition-week-tabs"></div>
     <div id="nutrition-content"></div>
     <h2 style="margin-top:28px">➕ <span data-day-form>Сегодня</span>: посчитать и записать</h2>
@@ -2547,6 +2579,35 @@ function normalizeData(d){
   ['training','meals'].forEach(k => {
     if(!out.plan[k] || typeof out.plan[k] !== 'object' || Array.isArray(out.plan[k])) out.plan[k] = {};
   });
+  // Меню недели: дни, правки человека и отметки «куплено». Кривой день из чужой копии
+  // не должен ронять отрисовку — такую запись просто выбрасываем, и меню пересоберётся.
+  if(!out.menu || typeof out.menu !== 'object' || Array.isArray(out.menu)) out.menu = {};
+  const menu = out.menu;
+  menu.week = typeof menu.week === 'string' ? menu.week : '';
+  menu.norm = Number(menu.norm)||0;
+  if(!menu.days || typeof menu.days !== 'object' || Array.isArray(menu.days)) menu.days = {};
+  Object.keys(menu.days).forEach(k => {
+    const day = menu.days[k];
+    if(!day || typeof day !== 'object' || Array.isArray(day)){ delete menu.days[k]; return; }
+    if(!Array.isArray(day.meals)) day.meals = [];
+    day.meals = day.meals.filter(m => m && typeof m === 'object').map(m => ({
+      meal: String(m.meal || 'Приём'), food: String(m.food || ''),
+      kcal: Number(m.kcal)||0, protein: Number(m.protein)||0,
+      // custom — блюдо из прежней версии с неразобранным составом: у него есть текст
+      // и цифры человека, но нет продуктов, и терять его нельзя. Поле появляется
+      // только у таких блюд, чтобы форма меню не менялась от одного лишь чтения.
+      ...(m.custom ? { custom:true } : {}),
+      items: (Array.isArray(m.items) ? m.items : []).filter(it => it && typeof it === 'object' && it.n)
+        .map(it => ({ n:String(it.n), g:Number(it.g)||0 }))
+    })).filter(m => m.items.length || m.custom);
+    day.total = Number(day.total)||0;
+    day.protein = Number(day.protein)||0;
+  });
+  if(!menu.edited || typeof menu.edited !== 'object' || Array.isArray(menu.edited)) menu.edited = {};
+  if(!menu.bought || typeof menu.bought !== 'object' || Array.isArray(menu.bought)) menu.bought = {};
+  if(!Array.isArray(menu.manual)) menu.manual = [];
+  menu.manual = menu.manual.filter(m => m && typeof m === 'object' && m.n)
+    .map(m => ({ n:String(m.n).slice(0,60), bought: !!m.bought }));
   if(!THEMES[out.theme]) out.theme = 'night';
   // Открытые темы и отметки о показанном — списки строк. Копию берём свою, чтобы
   // правка на устройстве не трогала общий образец профиля.
@@ -2557,7 +2618,7 @@ function normalizeData(d){
   return out;
 }
 // ---- учёт изменений: какие разделы правились и когда (нужно для слияния при синхронизации) ----
-const SYNCED_KEYS = ['profile','theme','measurements','calorieLog','trainingLog','photoDates','weekStart','notifyEnabled','notes','plan'];
+const SYNCED_KEYS = ['profile','theme','measurements','calorieLog','trainingLog','photoDates','weekStart','notifyEnabled','notes','plan','menu'];
 let _prevSnap = null;
 function snapOf(d){
   const s = {};
@@ -2988,12 +3049,16 @@ const STARTER_MEALS_GAIN = {
 // Стартовая программа плюс правки человека. Правки хранятся по дням, поэтому
 // изменённый понедельник не тянет за собой остальные дни, а «Вернуть как было»
 // стирает только один день.
-let trainingPlan = STARTER_TRAINING, mealPlan = STARTER_MEALS;
+// mealPlan заполняется меню текущей недели в refreshPlans(): статичной таблицы
+// «меню для всех» в приложении больше нет, и показывать её как запасной вариант
+// нельзя — человек увидел бы чужое меню вместо своего.
+let trainingPlan = STARTER_TRAINING, mealPlan = {};
 // Стартовая программа зависит от цели: на наборе — своя, и своя под каждый набор
 // снарядов. Правки человека лежат в data.plan и накладываются поверх любой из них.
 function planBase(kind, d){
   const p = profileOf(d || data);
-  if(kind !== 'training') return isGain(p) ? STARTER_MEALS_GAIN : STARTER_MEALS;
+  // В data.plan теперь живёт только программа тренировок: меню переехало в data.menu
+  // и собирается на неделю под личную норму (см. «МЕНЮ НЕДЕЛИ»).
   if(!isGain(p)) return STARTER_TRAINING;
   return STARTER_TRAINING_GAIN[equipmentOf(p)] || STARTER_TRAINING_GAIN.home;
 }
@@ -3016,12 +3081,18 @@ function planOf(d, kind){
 }
 function refreshPlans(){
   trainingPlan = planOf(data, 'training');
-  mealPlan = planOf(data, 'meals');
+  // Меню больше не одна и та же таблица для всех: mealPlan — это меню текущей недели,
+  // собранное под личную норму. Имя и форма прежние, чтобы меню недели читали те же
+  // места, что и раньше, и в приложении не завелось два разных меню.
+  mealPlan = menuEnsure().days;
 }
 function planEdited(kind, day){ return !!(data.plan && data.plan[kind] && data.plan[kind][day]); }
 const DAY_NAMES = {mon:'Понедельник',tue:'Вторник',wed:'Среда',thu:'Четверг',fri:'Пятница',sat:'Суббота',sun:'Воскресенье'};
 
 // ---- Редактор программы ----
+// Редактор ровно один и он про тренировки: меню правится своим редактором
+// (openMenuEditor), который считает калории по базе. Двух разных «правок меню»
+// в приложении не осталось — иначе человек правил бы одно, а видел другое.
 // Правим только то, что человек и правда меняет: название, подходы, описание.
 // Ссылка на видео и прочие поля дня сохраняются сами, иначе правка одного
 // упражнения незаметно ломала бы видео техники.
@@ -3039,50 +3110,36 @@ function planRowTraining(ex, i){
     '<input class="set-in pe-detail" type="text" value="'+pfEsc(ex.detail||'')+'" placeholder="Как делать">'+
     '<button class="btn btn-outline btn-xs pe-del" type="button" onclick="this.closest(\'.pe-row\').remove()">Убрать</button></div>';
 }
-function planRowMeal(m, i){
-  return '<div class="pe-row" data-i="'+i+'">'+
-    '<input class="set-in pe-meal" type="text" value="'+pfEsc(m.meal||'')+'" placeholder="Приём">'+
-    '<input class="set-in pe-food" type="text" value="'+pfEsc(m.food||'')+'" placeholder="Блюдо">'+
-    '<div class="pe-grid">'+
-      '<input class="set-in pe-kcal" type="number" inputmode="numeric" value="'+(Number(m.kcal)||'')+'" placeholder="ккал">'+
-      '<input class="set-in pe-protein" type="number" inputmode="numeric" value="'+(Number(m.protein)||'')+'" placeholder="белок, г">'+
-    '</div>'+
-    '<button class="btn btn-outline btn-xs pe-del" type="button" onclick="this.closest(\'.pe-row\').remove()">Убрать</button></div>';
-}
 function planBlankRow(kind, i){
-  return kind === 'training' ? planRowTraining({}, i) : planRowMeal({}, i);
+  return planRowTraining({}, i);
 }
 function openPlanEditor(kind, day){
+  if(kind !== 'training') return;
   refreshPlans();
-  const isTr = kind === 'training';
-  const cur = isTr ? trainingPlan[day] : mealPlan[day];
+  const cur = trainingPlan[day];
   if(!cur) return;
   const old = document.getElementById('plan-modal'); if(old) old.remove();
-  const rows = isTr ? (cur.exercises||[]).map(planRowTraining) : (cur.meals||[]).map(planRowMeal);
+  const rows = (cur.exercises||[]).map(planRowTraining);
   const modal = document.createElement('div');
   modal.className = 'modal-overlay'; modal.id = 'plan-modal';
   modal.innerHTML = '<div class="modal">'+
     '<span class="close" onclick="this.parentElement.parentElement.remove()">✕</span>'+
-    '<h3>'+(isTr ? '✏ Тренировка' : '✏ Меню')+' — '+DAY_NAMES[day]+'</h3>'+
-    '<p class="set-lead">'+(isTr
-      ? 'Правь под себя: название, подходы, описание. Стартовая программа остаётся образцом — вернуться можно кнопкой внизу.'
-      : 'Правь блюда под себя. Итог по калориям и белку посчитается сам.')+'</p>'+
-    (isTr
-      ? '<div class="set-group"><label class="set-lbl" for="pe-title">Название дня</label>'+
-          '<input class="set-in" id="pe-title" type="text" value="'+pfEsc(cur.title||'')+'"></div>'+
-        '<div class="set-group"><label class="set-lbl" for="pe-type">Тип нагрузки</label>'+
-          '<select class="set-in" id="pe-type">'+
-            [['strength','Сила'],['cardio','Кардио'],['rest','Отдых']].map(t =>
-              '<option value="'+t[0]+'"'+(cur.type===t[0]?' selected':'')+'>'+t[1]+'</option>').join('')+
-          '</select></div>'
-      : '')+
+    '<h3>✏ Тренировка — '+DAY_NAMES[day]+'</h3>'+
+    '<p class="set-lead">Правь под себя: название, подходы, описание. Стартовая программа остаётся образцом — вернуться можно кнопкой внизу.</p>'+
+    '<div class="set-group"><label class="set-lbl" for="pe-title">Название дня</label>'+
+      '<input class="set-in" id="pe-title" type="text" value="'+pfEsc(cur.title||'')+'"></div>'+
+    '<div class="set-group"><label class="set-lbl" for="pe-type">Тип нагрузки</label>'+
+      '<select class="set-in" id="pe-type">'+
+        [['strength','Сила'],['cardio','Кардио'],['rest','Отдых']].map(t =>
+          '<option value="'+t[0]+'"'+(cur.type===t[0]?' selected':'')+'>'+t[1]+'</option>').join('')+
+      '</select></div>'+
     '<div class="pe-rows" id="pe-rows">'+rows.join('')+'</div>'+
     '<div class="set-btns" style="margin-top:12px">'+
-      '<button class="btn btn-outline" type="button" onclick="planAddRow(\''+kind+'\')">+ Добавить</button>'+
-      '<button class="btn btn-primary" type="button" onclick="savePlanEditor(\''+kind+'\',\''+day+'\')">Сохранить</button>'+
+      '<button class="btn btn-outline" type="button" onclick="planAddRow(\'training\')">+ Добавить</button>'+
+      '<button class="btn btn-primary" type="button" onclick="savePlanEditor(\'training\',\''+day+'\')">Сохранить</button>'+
     '</div>'+
-    (planEdited(kind, day)
-      ? '<div class="pe-foot"><button class="btn btn-outline btn-xs" type="button" onclick="resetPlanDay(\''+kind+'\',\''+day+'\')">↺ Вернуть стартовую программу</button></div>'
+    (planEdited('training', day)
+      ? '<div class="pe-foot"><button class="btn btn-outline btn-xs" type="button" onclick="resetPlanDay(\'training\',\''+day+'\')">↺ Вернуть стартовую программу</button></div>'
       : '')+
     '</div>';
   modal.addEventListener('click', e => { if(e.target === modal) modal.remove(); });
@@ -3099,42 +3156,34 @@ function planAddRow(kind){
   const first = row.querySelector('input'); if(first) first.focus();
 }
 function savePlanEditor(kind, day){
+  // Редактор программы — только для тренировок: меню правится в openMenuEditor.
+  if(kind !== 'training') return;
   const box = document.getElementById('plan-modal');
   if(!box) return;
-  const isTr = kind === 'training';
   const rows = [...box.querySelectorAll('.pe-row')];
   const val = (r, sel) => { const el = r.querySelector(sel); return el ? el.value.trim() : ''; };
-  if(isTr){
-    const exercises = rows.map(r => ({
-      name: val(r,'.pe-name'), sets: val(r,'.pe-sets'), target: val(r,'.pe-target'),
-      detail: val(r,'.pe-detail'), videoFile: planVideo(day, r.dataset.i)
-    })).filter(ex => ex.name);
-    const title = ((box.querySelector('#pe-title')||{}).value||'').trim() || trainingPlan[day].title;
-    const type = (box.querySelector('#pe-type')||{}).value || trainingPlan[day].type;
-    data.plan = data.plan || {}; data.plan.training = data.plan.training || {};
-    data.plan.training[day] = { title, type, exercises };
-  } else {
-    const meals = rows.map(r => ({
-      meal: val(r,'.pe-meal'), food: val(r,'.pe-food'),
-      kcal: Number(val(r,'.pe-kcal'))||0, protein: Number(val(r,'.pe-protein'))||0
-    })).filter(m => m.food);
-    data.plan = data.plan || {}; data.plan.meals = data.plan.meals || {};
-    data.plan.meals[day] = { meals, total: meals.reduce((s,m)=>s+m.kcal,0),
-                             protein: meals.reduce((s,m)=>s+m.protein,0) };
-  }
+  const exercises = rows.map(r => ({
+    name: val(r,'.pe-name'), sets: val(r,'.pe-sets'), target: val(r,'.pe-target'),
+    detail: val(r,'.pe-detail'), videoFile: planVideo(day, r.dataset.i)
+  })).filter(ex => ex.name);
+  const title = ((box.querySelector('#pe-title')||{}).value||'').trim() || trainingPlan[day].title;
+  const type = (box.querySelector('#pe-type')||{}).value || trainingPlan[day].type;
+  data.plan = data.plan || {}; data.plan.training = data.plan.training || {};
+  data.plan.training[day] = { title, type, exercises };
   saveData(data); refreshPlans(); box.remove();
-  if(isTr) renderTraining(); else renderNutrition();
+  renderTraining();
   renderDashboard();
-  showToast(isTr ? 'Тренировка обновлена' : 'Меню обновлено');
+  showToast('Тренировка обновлена');
 }
 function resetPlanDay(kind, day){
-  if(data.plan && data.plan[kind]){
-    delete data.plan[kind][day];
-    if(!Object.keys(data.plan[kind]).length) delete data.plan[kind];
+  if(kind !== 'training') return;
+  if(data.plan && data.plan.training){
+    delete data.plan.training[day];
+    if(!Object.keys(data.plan.training).length) delete data.plan.training;
   }
   saveData(data); refreshPlans();
   const m = document.getElementById('plan-modal'); if(m) m.remove();
-  if(kind === 'training') renderTraining(); else renderNutrition();
+  renderTraining();
   renderDashboard();
   showToast('Вернул стартовую программу');
 }
@@ -4591,15 +4640,472 @@ function closeVideo(){
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeVideo();});
 startTimer(60);
 
+// ==================== МЕНЮ НЕДЕЛИ ====================
+// Меню собирается на текущую календарную неделю (понедельник — первый день) из базы
+// FOOD_DB. Калории и белок не выдумываются: они считаются по базе — k и p на 100 г,
+// умноженные на граммы порции. Внутри недели меню одно и то же: оно лежит в
+// data.menu и не пересобирается. В понедельник неделя меняется — и меню другое.
+// Ручные правки человека живут в том же data.menu и сбрасываются вместе с неделей.
+const MENU_DAYS = ['mon','tue','wed','thu','fri','sat','sun'];
+// Пул — это и набор блюд для сборки, и категория для списка покупок. Названия взяты
+// буквально из FOOD_DB: если продукт переименуют в базе, он честно выпадет из меню,
+// а не превратится в выдуманную строку.
+const MENU_POOLS = {
+  milk:   { cat:'Молочное и яйца',       names:['Молоко 2,5%','Кефир 1%','Кефир 2,5%','Йогурт натуральный 2%','Йогурт греческий 5%'] },
+  curd:   { cat:'Молочное и яйца',       names:['Творог 5%','Творог 2%','Творожный сыр','Сыр твёрдый 45%','Сметана 10%'] },
+  egg:    { cat:'Молочное и яйца',       names:['Яйцо сырое','Яйцо варёное'] },
+  meat:   { cat:'Мясо, рыба и птица',    names:['Куриная грудка (сырая)','Куриные бёдра без кожи','Филе индейки','Говядина',
+                                                'Свинина нежирная','Куриный фарш','Минтай','Треска','Горбуша','Лосось',
+                                                'Скумбрия','Креветки','Кальмар','Тунец консервированный'] },
+  grain:  { cat:'Крупы, макароны, хлеб', names:['Гречка (сухая)','Рис (сухой)','Булгур (сухой)','Перловка (сухая)','Киноа (сухая)',
+                                                'Макароны твёрдых сортов (сухие)','Овсянка (сухая)'] },
+  potato: { cat:'Крупы, макароны, хлеб', names:['Картофель','Батат','Картофель варёный'] },
+  bread:  { cat:'Крупы, макароны, хлеб', names:['Хлеб чёрный','Хлеб цельнозерновой','Хлеб белый','Лаваш'] },
+  legume: { cat:'Бобовые',               names:['Фасоль варёная','Горох варёный','Чечевица варёная','Нут варёный'] },
+  veg:    { cat:'Овощи и зелень',        names:['Огурец','Помидор','Перец болгарский','Капуста белая','Капуста квашеная','Брокколи',
+                                                'Цветная капуста','Морковь','Свёкла','Кабачок','Баклажан','Шпинат','Салат листовой',
+                                                'Редис','Шампиньоны','Кукуруза консервированная','Горошек зелёный','Авокадо'] },
+  fruit:  { cat:'Фрукты и ягоды',        names:['Яблоко','Банан','Апельсин','Мандарин','Груша','Киви','Клубника','Черника'] },
+  fat:    { cat:'Масла и соусы',         names:['Оливковое масло','Сливочное масло'] },
+  nut:    { cat:'Орехи и семечки',       names:['Грецкий орех','Миндаль','Фундук','Арахис','Кешью','Семечки подсолнечника','Семена льна'] },
+  protein:{ cat:'Спортпит',              names:['Протеин (1 скуп)','Гейнер'] },
+  sweet:  { cat:'Бакалея',               names:['Мёд','Шоколад тёмный 70%'] }
+};
+// Из чего состоит приём: пул и граммы порции (минимум–максимум). Граммы — только
+// стартовая догадка: ниже они подгоняются под личную норму калорий.
+const MENU_SLOTS = {
+  breakfast: [['grain',50,80],['milk',150,250],['egg',55,110],['fruit',100,180]],
+  lunch:     [['meat',150,220],['grain',50,80],['veg',150,250],['fat',5,12]],
+  dinner:    [['meat',130,200],['veg',150,250],['fat',5,12],['bread',30,60]],
+  snack:     [['fruit',100,180],['curd',100,180]],
+  snack2:    [['milk',200,250],['nut',10,25]],
+  shake:     [['protein',30,100],['milk',200,250]],
+  soupmeal:  [['legume',150,250],['veg',150,250],['fat',5,12]]
+};
+// Раскладка приёмов на день зависит от нормы: растягивать одни и те же порции на
+// 3000 ккал нечестно — на такой норме приёмов больше.
+function menuMealSpec(norm){
+  const spec = [['Завтрак','breakfast'],['Обед','lunch'],['Перекус','snack'],['Ужин','dinner']];
+  if(norm >= 2300) spec.push(['Полдник','snack2']);
+  if(norm >= 2700) spec.push(['Второй обед','soupmeal']);
+  if(norm >= 3200) spec.push(['Поздний перекус','snack2']);
+  // На наборе веса обычной едой норму не добрать: в меню появляется коктейль.
+  if(isGain(profileOf(data)) && norm >= 2400) spec.push(['Коктейль','shake']);
+  return spec;
+}
+function menuSeed(str){
+  let h = 2166136261 >>> 0;
+  for(let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return h >>> 0;
+}
+// Свой маленький генератор: одно и то же зерно даёт один и тот же набор блюд.
+// Зерно — неделя плюс день, поэтому внутри недели меню стабильно, а на новой неделе
+// (и у другого человека с другой нормой) — другое.
+function menuRng(seed){
+  let a = seed >>> 0;
+  return function(){
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function menuFood(name){ return FOOD_DB.find(f => f.n === name) || null; }
+// Точное совпадение названия без учёта регистра и «ё»: нужен там, где догадываться
+// нельзя (перенос прежних правок) — чужое блюдо не должно стать другим продуктом.
+let _menuFoodIndex = null;
+function menuFoodLoose(name){
+  if(!_menuFoodIndex){
+    _menuFoodIndex = {};
+    FOOD_DB.forEach(f => { _menuFoodIndex[fdNorm(f.n)] = f; });
+  }
+  return _menuFoodIndex[fdNorm(name)] || null;
+}
+function menuItemKcal(it){ const f = menuFood(it.n); return f ? Math.round(f.k * (Number(it.g)||0) / 100) : 0; }
+function menuItemProt(it){ const f = menuFood(it.n); return f ? (Number(f.p)||0) * (Number(it.g)||0) / 100 : 0; }
+function menuTitle(items){ return (items||[]).map(it => it.n + ' ' + it.g + ' г').join(' + '); }
+function menuRound5(v){ return Math.max(1, Math.round(v/5)*5); }
+// Приём пищи превращается в строку меню: калории и белок считаются по базе, поэтому
+// в данных не появляется ни одного числа, взятого с потолка.
+function menuDayPack(meals){
+  const out = (meals||[]).map(m => {
+    const items = (m.items||[]).filter(it => it && menuFood(it.n) && Number(it.g) > 0)
+      .map(it => ({ n:String(it.n), g:Math.max(1, Math.round(Number(it.g))) }));
+    // Блюдо, перенесённое из прежней версии, состав которого не разобрался: текст и
+    // цифры человека сохраняются как есть и помечаются, а не подменяются нашими.
+    if(!items.length && m.custom && m.food)
+      return { meal:String(m.meal||'Приём'), food:String(m.food), kcal:Math.round(Number(m.kcal)||0),
+               protein:Math.round((Number(m.protein)||0)*10)/10, items:[], custom:true };
+    const kcal = items.reduce((s,it) => s + menuItemKcal(it), 0);
+    const protein = items.reduce((s,it) => s + menuItemProt(it), 0);
+    return { meal:String(m.meal||'Приём'), food:items.length ? menuTitle(items) : String(m.food||''),
+             kcal:kcal, protein:Math.round(protein*10)/10, items:items };
+  }).filter(m => (m.items.length || m.custom) && m.food);
+  return { meals:out, total:out.reduce((s,m) => s + m.kcal, 0),
+           protein:Math.round(out.reduce((s,m) => s + m.protein, 0)*10)/10 };
+}
+function menuDraftKcal(draft){
+  return draft.reduce((s,m) => s + m.items.reduce((t,it) => t + menuItemKcal(it), 0), 0);
+}
+// Самый весомый продукт, которым удобно дотянуть день до нормы: крупа, картофель,
+// фрукт или бобовые. Мясо и масло для этого не трогаем — порция станет неаппетитной.
+const MENU_FLEX = { grain:1, potato:1, fruit:1, legume:1, bread:1 };
+function menuFlexItem(draft){
+  let best = null, bestKcal = -1;
+  draft.forEach(m => m.items.forEach(it => {
+    if(!MENU_FLEX[it.role]) return;
+    const kcal = menuItemKcal(it);
+    if(kcal > bestKcal){ bestKcal = kcal; best = it; }
+  }));
+  return best;
+}
+// Подгонка дня под норму: сначала общий множитель порций, потом граммы гибкого
+// продукта шагом 5 г. Допуск — 1% нормы, дальше округление уже не помогает.
+function menuFitToNorm(draft, norm){
+  const base = menuDraftKcal(draft);
+  if(base > 0 && norm > 0){
+    const k = Math.min(2.0, Math.max(0.55, norm/base));
+    draft.forEach(m => m.items.forEach(it => { it.g = menuRound5(it.g * k); }));
+  }
+  for(let pass=0; pass<5; pass++){
+    const total = menuDraftKcal(draft);
+    const diff = norm - total;
+    if(!norm || Math.abs(diff) <= Math.max(20, norm*0.01)) return;
+    const flex = menuFlexItem(draft); if(!flex) return;
+    const f = menuFood(flex.n); if(!f || !f.k) return;
+    let g = flex.g + Math.round((diff/(f.k/100))/5)*5;
+    if(g < 5) g = 5;
+    if(g > 400) g = 400;
+    if(g === flex.g) return;
+    flex.g = g;
+  }
+}
+function menuDayBuild(seedStr, norm){
+  const rng = menuRng(menuSeed(seedStr));
+  const spec = menuMealSpec(norm);
+  const draft = spec.map(pair => ({
+    meal: pair[0],
+    items: MENU_SLOTS[pair[1]].map(slot => {
+      const pool = MENU_POOLS[slot[0]];
+      const name = pool.names[Math.floor(rng()*pool.names.length)] || pool.names[0];
+      const min = slot[1], max = slot[2];
+      return { n:name, g:menuRound5(min + rng()*(max-min)), role:slot[0] };
+    })
+  }));
+  menuFitToNorm(draft, norm);
+  // Если после подгонки день всё ещё далеко от нормы (очень большая или очень
+  // маленькая цель), день добирается или урезается приёмом — а не порцией на 400 г.
+  let day = menuDayPack(draft);
+  for(let guard=0; guard<3 && norm > 0; guard++){
+    const diff = norm - day.total;
+    if(Math.abs(diff) <= norm*0.1) break;
+    if(diff > 0){
+      draft.push({ meal:'Дополнительный перекус', items: MENU_SLOTS.snack2.map(slot => {
+        const pool = MENU_POOLS[slot[0]];
+        const name = pool.names[Math.floor(rng()*pool.names.length)] || pool.names[0];
+        return { n:name, g:menuRound5(slot[1] + rng()*(slot[2]-slot[1])), role:slot[0] };
+      })});
+    } else {
+      if(draft.length <= 3) break;
+      draft.pop();
+    }
+    menuFitToNorm(draft, norm);
+    day = menuDayPack(draft);
+  }
+  return day;
+}
+// Норма — та же, что на главной и в прогрессе: своя формула не заводится.
+function menuNorm(){ return Number(profileOf(data).kcalNorm) || 0; }
+function menuWeekKey(){ return getWeekId(new Date()); }
+function menuHasDays(m){
+  return !!(m && m.days && MENU_DAYS.every(d => m.days[d] && Array.isArray(m.days[d].meals)));
+}
+function menuWeekRange(weekKey){
+  const mon = new Date(String(weekKey||'') + 'T12:00:00');
+  if(isNaN(mon.getTime())) return '';
+  const sun = new Date(mon.getTime()); sun.setDate(mon.getDate()+6);
+  return ruDayMonth(localDateKey(mon)) + ' — ' + ruDayMonth(localDateKey(sun));
+}
+// Меню недели в localStorage. Пока неделя та же и норма та же, оно не пересобирается:
+// закрыл и открыл приложение — увидишь то же самое.
+// ---- Перенос правок из прежних версий ----
+// Раньше меню правили в data.plan.meals свободным текстом («Творог 5% 300 г + яблоко»)
+// и с вписанными руками калориями. Такие правки переносятся в меню недели один раз:
+// что точно нашлось в базе — становится обычным блюдом с честными цифрами, что не
+// нашлось — остаётся строкой человека с его числами и пометкой «состав уточнить».
+// Старое место после переноса очищается: второго меню в приложении быть не должно.
+function menuLegacyParts(food){
+  const parts = String(food||'').split('+').map(s => s.trim()).filter(Boolean);
+  const items = [], unknown = [];
+  // Кириллица для \b — не «слово», поэтому границу проверяем сами: после единицы
+  // измерения не должно идти ещё одной буквы («300 г» — да, «300 грамм» — нет).
+  const NO_LETTER = '(?![\\u0400-\\u04FFa-zA-Z])';
+  const qRe = new RegExp('(\\d+(?:[.,]\\d+)?)\\s*(г|гр|мл|шт)' + NO_LETTER, 'i');
+  const stripRe = new RegExp('\\d+(?:[.,]\\d+)?\\s*(г|гр|мл|шт|ст\\.?\\s*л\\.?|ч\\.?\\s*л\\.?)' + NO_LETTER, 'gi');
+  parts.forEach(p => {
+    const q = p.match(qRe);
+    const grams = q ? Number(String(q[1]).replace(',','.')) : 0;
+    const unit = q ? q[2].toLowerCase() : '';
+    const name = p.replace(/\(.*?\)/g,' ').replace(stripRe,' ').replace(/\s+/g,' ').trim();
+    const f = menuFoodLoose(name);
+    if(f && (grams > 0 || f.pw)){
+      const g = grams > 0 ? grams * (unit === 'шт' && !f.pw ? 50 : 1) : (f.pw || 100);
+      items.push({ n:f.n, g:Math.max(1, Math.round(g)) });
+    } else {
+      unknown.push(p);
+    }
+  });
+  return { items:items, unknown:unknown };
+}
+function menuImportLegacy(m){
+  const legacy = (data.plan && data.plan.meals && typeof data.plan.meals === 'object' && !Array.isArray(data.plan.meals))
+    ? data.plan.meals : null;
+  if(!legacy || !m) return false;
+  const days = MENU_DAYS.filter(d => legacy[d] && Array.isArray(legacy[d].meals) && legacy[d].meals.length);
+  if(!days.length) return false;
+  let moved = 0;
+  days.forEach(day => {
+    // День, который человек уже правил в новом меню, не трогаем: там работа свежее.
+    if(m.edited && m.edited[day]) return;
+    const meals = [];
+    legacy[day].meals.forEach(old => {
+      if(!old || !old.food) return;
+      const parsed = menuLegacyParts(old.food);
+      // Разобрали полностью — цифры пересчитываются по базе; иначе сохраняем текст
+      // и прежние цифры человека, чтобы его работа не пропала.
+      if(parsed.items.length && !parsed.unknown.length){
+        meals.push({ meal:String(old.meal||'Приём'), items:parsed.items });
+      } else {
+        meals.push({ meal:String(old.meal||'Приём'), food:String(old.food), custom:true,
+                     kcal:Number(old.kcal)||0, protein:Number(old.protein)||0, items:[] });
+      }
+    });
+    if(!meals.length) return;
+    m.days[day] = menuDayPack(meals);
+    if(!m.edited || typeof m.edited !== 'object') m.edited = {};
+    m.edited[day] = true;
+    delete legacy[day];
+    moved++;
+  });
+  if(!Object.keys(legacy).length) data.plan.meals = {};
+  if(moved) showToast('Меню из прежней версии перенесено — проверь состав', 'warn');
+  return moved > 0;
+}
+// Блюда, пришедшие из прежней версии с неразобранным составом: их показываем и в
+// меню, и в списке покупок отдельной строкой — молча потерять их нельзя.
+function menuCustomMeals(){
+  const menu = menuEnsure(), out = [];
+  MENU_DAYS.forEach(day => {
+    const d = menu.days[day]; if(!d) return;
+    (d.meals||[]).forEach(m => { if(m && m.custom) out.push({ day:day, meal:m.meal, food:m.food, kcal:m.kcal }); });
+  });
+  return out;
+}
+function menuEnsure(){
+  const wk = menuWeekKey(), norm = menuNorm();
+  const m = (data.menu && typeof data.menu === 'object' && !Array.isArray(data.menu)) ? data.menu : null;
+  let out;
+  if(m && m.week === wk && Number(m.norm) === norm && menuHasDays(m)) out = m;
+  else out = menuRebuild(wk, norm);
+  if(menuImportLegacy(out)) menuSave();
+  return out;
+}
+function menuRebuild(wk, norm){
+  const days = {};
+  MENU_DAYS.forEach(d => { days[d] = menuDayBuild(wk + '#' + d, norm); });
+  // Отметки «куплено» и добавленное руками живут ровно одну неделю: на новой неделе
+  // и меню другое, и список другой.
+  data.menu = { week:wk, norm:norm, days:days, edited:{}, bought:{}, manual:[] };
+  menuSave();
+  return data.menu;
+}
+function menuSave(){ try { saveData(data); } catch(e){} }
+function menuDayOf(day){ const m = menuEnsure(); return m.days[day] || null; }
+function menuEdited(day){ return !!(data.menu && data.menu.edited && data.menu.edited[day]); }
+function menuSaveDay(day, packed, edited){
+  const m = menuEnsure();
+  m.days[day] = packed;
+  if(!m.edited || typeof m.edited !== 'object') m.edited = {};
+  if(edited) m.edited[day] = true; else delete m.edited[day];
+  menuSave();
+}
+function menuRemoveMeal(day, idx){
+  const m = menuEnsure(), d = m.days[day];
+  if(!d || !d.meals[idx]) return;
+  const rest = d.meals.slice(); rest.splice(idx,1);
+  menuSaveDay(day, menuDayPack(rest), true);
+  renderNutrition();
+  showToast('Приём убран из меню');
+}
+// Вернуть день меню недели: он собирается тем же зерном, что и в начале недели.
+function menuResetDay(day){
+  const m = menuEnsure();
+  m.days[day] = menuDayBuild(m.week + '#' + day, Number(m.norm) || menuNorm());
+  if(m.edited) delete m.edited[day];
+  menuSave();
+  renderNutrition();
+  showToast('Вернул меню этой недели');
+}
+// ---- Редактор меню ----
+// Меняется состав, а не цифры: продукты берутся из базы, граммы — руками. Калории и
+// белок после этого считаются заново по FOOD_DB, поэтому «своё число» в меню попасть
+// не может даже случайно.
+let menuPickTarget = null;
+function menuEditorCompRow(it){
+  const f = menuFood(it.n), pw = f && f.pw;
+  return '<div class="pe-comp" data-name="'+pfEsc(it.n)+'">'+
+    '<span class="pe-name">'+pfEsc(it.n)+(pw?' <em>'+pw+' г/шт</em>':'')+'</span>'+
+    '<input class="set-in pe-g" type="number" inputmode="numeric" min="1" max="600" value="'+(Number(it.g)||0)+'" aria-label="граммы">'+
+    '<button class="btn btn-outline btn-xs mn-del" type="button" title="Убрать продукт" '+
+      'onclick="this.closest(\'.pe-comp\').remove(); menuEditorRecalc()">✕</button></div>';
+}
+function menuEditorMealRow(i, m){
+  // Приём из прежней версии: состав не разобран, но текст и цифры человека на месте —
+  // их сохраняем, пока он не заменит блюдо продуктами из базы.
+  const custom = m.custom ? ' data-custom="'+pfEsc(m.food||'')+'" data-kcal="'+(Number(m.kcal)||0)+
+    '" data-protein="'+(Number(m.protein)||0)+'"' : '';
+  const note = m.custom ? '<p class="mn-note" style="margin:0">Прежняя версия: «'+pfEsc(m.food||'')+
+    '» ≈'+m.kcal+' ккал. Состав не разобран: добавь продукты из базы — цифры посчитаются по ней.</p>' : '';
+  return '<div class="pe-row" data-i="'+i+'"'+custom+'>'+
+    '<input class="set-in me-meal" type="text" value="'+pfEsc(m.meal||'')+'" placeholder="Приём">'+
+    '<div class="me-comps">'+(m.items||[]).map(menuEditorCompRow).join('')+'</div>'+
+    note+
+    '<div class="me-sum"></div>'+
+    '<div class="mn-actions" style="margin-top:4px">'+
+      '<button class="btn btn-outline btn-xs" type="button" onclick="menuEditorAddProduct(this)">+ продукт</button>'+
+      '<button class="btn btn-outline btn-xs mn-del" type="button" '+
+        'onclick="this.closest(\'.pe-row\').remove(); menuEditorRecalc()">Убрать приём</button>'+
+    '</div></div>';
+}
+function menuEditorRecalc(){
+  const box = document.getElementById('menu-modal'); if(!box) return;
+  let day = 0;
+  box.querySelectorAll('#me-rows > .pe-row').forEach(row => {
+    let kcal = 0, prot = 0;
+    row.querySelectorAll('.pe-comp').forEach(c => {
+      const f = menuFood(c.dataset.name);
+      const g = Number(String((c.querySelector('.pe-g')||{}).value||'').replace(',','.'))||0;
+      if(f && g > 0){ kcal += Math.round(f.k*(g||0)/100); prot += (Number(f.p)||0)*g/100; }
+    });
+    // Приём с неразобранным составом считается по прежним цифрам человека.
+    if(!row.querySelectorAll('.pe-comp').length && row.dataset.custom){
+      kcal += Number(row.dataset.kcal)||0;
+      prot += Number(row.dataset.protein)||0;
+    }
+    const sum = row.querySelector('.me-sum');
+    if(sum) sum.textContent = '≈'+kcal+' ккал · '+fdNum(Math.round(prot*10)/10)+' г белка';
+    day += kcal;
+  });
+  const tot = box.querySelector('#me-day');
+  if(tot) tot.textContent = '≈'+day+' ккал';
+}
+function openMenuEditor(day){
+  const m = menuEnsure(), d = m.days[day];
+  if(!d) return;
+  const old = document.getElementById('menu-modal'); if(old) old.remove();
+  const norm = Number(m.norm)||0;
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay'; modal.id = 'menu-modal';
+  modal.innerHTML = '<div class="modal">'+
+    '<span class="close" onclick="this.parentElement.parentElement.remove()">✕</span>'+
+    '<h3>✏ Меню — '+DAY_NAMES[day]+'</h3>'+
+    '<p class="set-lead">Стартовое меню недели можно править: заменяй продукты, меняй граммы, '+
+      'убирай и добавляй приёмы. Калории и белок считаются по базе продуктов — вручную их не вводят. '+
+      'Правки живут до конца недели ('+menuWeekRange(m.week)+').</p>'+
+    '<div class="pe-rows" id="me-rows">'+d.meals.map((x,i) => menuEditorMealRow(i,x)).join('')+'</div>'+
+    '<div class="set-btns" style="margin-top:12px">'+
+      '<button class="btn btn-outline" type="button" onclick="menuEditorAddMeal()">+ Приём</button>'+
+      '<button class="btn btn-primary" type="button" onclick="menuSaveEditor(\''+day+'\')">Сохранить</button>'+
+    '</div>'+
+    '<p class="mn-note" style="margin-top:12px">Итого за день: <b id="me-day">≈0 ккал</b>'+
+      (norm?' · норма '+norm+' ккал':'')+'</p>'+
+    (menuEdited(day)
+      ? '<div class="pe-foot"><button class="btn btn-outline btn-xs" type="button" onclick="'+
+          'document.getElementById(\'menu-modal\').remove(); menuResetDay(\''+day+'\')">↺ Вернуть меню недели</button></div>'
+      : '')+
+    '</div>';
+  modal.addEventListener('click', e => { if(e.target === modal) modal.remove(); });
+  modal.addEventListener('input', menuEditorRecalc);
+  document.body.appendChild(modal);
+  menuEditorRecalc();
+}
+function menuEditorAddMeal(){
+  const box = document.getElementById('me-rows'); if(!box) return;
+  const div = document.createElement('div');
+  div.innerHTML = menuEditorMealRow(box.children.length + 1000, { meal:'Приём', items:[] });
+  box.appendChild(div.firstElementChild);
+  menuEditorRecalc();
+}
+function menuEditorAddProduct(btn){
+  const row = btn.closest('.pe-row'); if(!row || !row.querySelector('.me-comps')) return;
+  menuPickTarget = row;
+  const old = document.getElementById('menu-pick'); if(old) old.remove();
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay'; modal.id = 'menu-pick';
+  modal.innerHTML = '<div class="modal" style="max-width:430px">'+
+    '<span class="close" onclick="this.parentElement.parentElement.remove()">✕</span>'+
+    '<h3>Что добавить</h3>'+
+    '<p class="set-lead">Продукты и готовые блюда из базы приложения: калории берутся из неё.</p>'+
+    '<input class="set-in" id="mp-q" type="text" placeholder="творог, гречка, оливье…" autocomplete="off" spellcheck="false">'+
+    '<div class="mp-list" id="mp-list"></div></div>';
+  modal.addEventListener('click', e => { if(e.target === modal) modal.remove(); });
+  document.body.appendChild(modal);
+  const q = document.getElementById('mp-q');
+  q.addEventListener('input', () => menuPickerRender(q.value));
+  menuPickerRender('');
+  q.focus();
+}
+function menuPickerRender(q){
+  const box = document.getElementById('mp-list'); if(!box) return;
+  const list = String(q||'').trim() ? fdFind(q).slice(0,12)
+    : FD_CHIPS.map(n => menuFood(n)).filter(Boolean);
+  box.innerHTML = list.length
+    ? list.map(f => '<button class="btn btn-outline btn-xs mp-item" type="button" onclick="menuPickAdd(\''+attrEsc(f.n)+'\')">'+
+        pfEsc(f.n)+' <em>'+f.k+' ккал / 100 г</em></button>').join('')
+    : '<p class="set-hint">Ничего не нашлось. Попробуй другое слово.</p>';
+}
+function menuPickAdd(name){
+  const row = menuPickTarget, f = menuFood(name);
+  if(!row || !f || !document.body.contains(row)) return;
+  const holder = document.createElement('div');
+  holder.innerHTML = menuEditorCompRow({ n:f.n, g: f.pw ? f.pw : 100 });
+  row.querySelector('.me-comps').appendChild(holder.firstElementChild);
+  const pick = document.getElementById('menu-pick'); if(pick) pick.remove();
+  menuEditorRecalc();
+}
+function menuSaveEditor(day){
+  const box = document.getElementById('menu-modal'); if(!box) return;
+  const meals = [];
+  box.querySelectorAll('#me-rows > .pe-row').forEach(row => {
+    const label = ((row.querySelector('.me-meal')||{}).value||'').trim() || 'Приём';
+    const items = [];
+    row.querySelectorAll('.pe-comp').forEach(c => {
+      const n = c.dataset.name;
+      const g = Number(String((c.querySelector('.pe-g')||{}).value||'').replace(',','.'))||0;
+      if(n && menuFood(n) && g > 0) items.push({ n:n, g:Math.min(600, g) });
+    });
+    if(items.length) meals.push({ meal:label, items:items });
+    // Приём из прежней версии, который ещё не разобрали по продуктам, остаётся на
+    // месте со своими цифрами: правка меню не должна стирать чужую работу молча.
+    else if(row.dataset.custom) meals.push({ meal:label, food:row.dataset.custom, custom:true,
+      kcal:Number(row.dataset.kcal)||0, protein:Number(row.dataset.protein)||0, items:[] });
+  });
+  menuSaveDay(day, menuDayPack(meals), true);
+  box.remove();
+  renderNutrition();
+  showToast(meals.length ? 'Меню обновлено' : 'День очищен — добавь блюдо из базы');
+}
+
 // ==================== NUTRITION ====================
 let nutritionDay = null;
 function renderNutrition() {
   refreshPlans();
+  const menu = menuEnsure();
   const dn={'mon':'Пн','tue':'Вт','wed':'Ср','thu':'Чт','fri':'Пт','sat':'Сб','sun':'Вс'};
   // Открываем день недели по календарю — так же, как во вкладке «Тренировки».
   // Выбор запоминается на время сеанса, при новом запуске снова сегодняшний день.
-  if(!nutritionDay || !mealPlan[nutritionDay]) nutritionDay = mealPlan[todayDow()] ? todayDow() : 'mon';
-  let tabsHTML=''; Object.keys(mealPlan).forEach(day=>{ tabsHTML+='<div class="tab'+(day===nutritionDay?' active':'')+'" data-day="'+day+'">'+dn[day]+'</div>'; });
+  if(!nutritionDay || !menu.days[nutritionDay]) nutritionDay = menu.days[todayDow()] ? todayDow() : 'mon';
+  let tabsHTML=''; MENU_DAYS.forEach(day=>{ tabsHTML+='<div class="tab'+(day===nutritionDay?' active':'')+'" data-day="'+day+'">'+dn[day]+'</div>'; });
   document.getElementById('nutrition-week-tabs').innerHTML=tabsHTML;
   document.querySelectorAll('#nutrition-week-tabs .tab').forEach(tab=>{
     tab.addEventListener('click',()=>{
@@ -4608,20 +5114,58 @@ function renderNutrition() {
       tab.classList.add('active');renderMealDay(tab.dataset.day);
     });
   });
+  // Подзаголовок — не зашитая цифра, а личная норма: раньше здесь висели чужие
+  // «1900–2000 ккал» и это сбивало с толку.
+  const sub = document.getElementById('nutrition-sub');
+  if(sub){
+    const p = profileOf(data), personal = normIsPersonal(p, data);
+    sub.textContent = 'Меню на неделю '+menuWeekRange(menu.week)+' · '+
+      (personal ? 'ваша норма '+p.kcalNorm+' ккал, белок '+p.proteinNorm+' г'
+                : 'норма общая '+p.kcalNorm+' ккал: '+normMissingText(p, data)+' для личной');
+  }
   renderMealDay(nutritionDay); renderTodayCalLog();
 }
 function renderMealDay(day) {
-  const plan=mealPlan[day];
-  let html='<table><thead><tr><th>Приём</th><th>Блюдо</th><th>Ккал</th><th>Белок</th></tr></thead><tbody>';
-  plan.meals.forEach(m=>{
-    const hasRecipe = recipeDetails[m.food.split('(')[0].trim()];
-    const foodHtml = hasRecipe ? '<span style="cursor:pointer;text-decoration:underline;text-decoration-style:dotted" onclick="showRecipe(\''+m.food.split('(')[0].trim()+'\')">'+m.food+'</span>' : m.food;
-    html+='<tr><td>'+m.meal+'</td><td>'+foodHtml+'</td><td>'+m.kcal+'</td><td>'+m.protein+' г</td></tr>';
+  const box = document.getElementById('nutrition-content');
+  if(!box) return;
+  const d = menuDayOf(day);
+  if(!d){ box.innerHTML='<p class="set-hint">Меню не собралось. Обнови страницу.</p>'; return; }
+  const p = profileOf(data), norm = Number(p.kcalNorm)||0, personal = normIsPersonal(p, data);
+  if(!d.meals.length){
+    box.innerHTML = '<p class="set-hint">Этот день пуст: добавь блюдо из базы — калории посчитаются по ней.</p>'+
+      menuDayActions(day);
+    return;
+  }
+  let html='<table><thead><tr><th>Приём</th><th>Состав</th><th>Ккал</th><th>Белок</th></tr></thead><tbody>';
+  d.meals.forEach((m,i)=>{
+    // Блюдо из прежней версии помечаем честно: состав не разобран, цифры прежние.
+    const mark = m.custom ? ' <em class="mn-old">из прежнего меню, состав уточнить</em>' : '';
+    html+='<tr><td>'+pfEsc(m.meal)+'</td><td class="mn-ing">'+pfEsc(m.food)+mark+
+      ' <button class="btn btn-outline btn-xs mn-del" type="button" title="Убрать приём" '+
+      'onclick="menuRemoveMeal(\''+day+'\','+i+')">✕</button></td>'+
+      '<td>≈'+m.kcal+'</td><td>'+fdNum(m.protein)+' г</td></tr>';
   });
-  html+='<tr style="font-weight:700;background:var(--surface2)"><td>ИТОГО</td><td></td><td>'+plan.total+' ккал</td><td>'+plan.protein+' г</td></tr></tbody></table>';
-  html+='<p style="font-size:12px;color:var(--text2)">💡 Протеин — после вечерней тренировки (пн/ср/пт). Гейнер отложи до поддерживающей фазы.</p>';
-  html+='<div class="day-actions" style="border:none;padding-top:0"><button class="btn btn-outline btn-xs" onclick="openPlanEditor(\'meals\',\''+day+'\')">✏ '+(planEdited('meals',day)?'Меню изменено':'Изменить меню')+'</button></div>';
-  document.getElementById('nutrition-content').innerHTML=html;
+  html+='<tr style="font-weight:700;background:var(--surface2)"><td>ИТОГО</td><td></td><td>≈'+d.total+' ккал</td><td>'+fdNum(d.protein)+' г</td></tr></tbody></table>';
+  // «≈» стоит не для красоты: порции округлены до 5 г, а калории посчитаны по базе.
+  const diff = norm ? Math.round((d.total-norm)/norm*100) : 0;
+  let note = '≈ — порции округлены до 5 г, калории и белок посчитаны по базе продуктов и блюд.';
+  if(!personal) note = 'Норму пока не считаю: '+normMissingText(p,data)+' — цифры в меню общие. '+note;
+  else if(Math.abs(diff) <= 10) note = 'День укладывается в вашу норму '+norm+' ккал: ≈'+d.total+'. '+note;
+  else note = 'День отличается от вашей нормы '+norm+' ккал на '+diff+'%. '+note;
+  const customs = d.meals.filter(m => m.custom).length;
+  if(customs) note += ' Блюда из прежнего меню ('+customs+'): состав не разобран, поэтому цифры там прежние — разбери их по продуктам в правке меню.';
+  html+='<p class="mn-note">'+note+'</p>'+menuDayActions(day);
+  box.innerHTML=html;
+}
+function menuDayActions(day){
+  return '<div class="mn-actions">'+
+    '<button class="btn btn-outline btn-xs" type="button" onclick="openMenuEditor(\''+day+'\')">✏ '+
+      (menuEdited(day) ? 'Меню изменено' : 'Изменить меню')+'</button>'+
+    '<button class="btn btn-outline btn-xs" type="button" onclick="showGroceryList()">🛒 Список покупок</button>'+
+    (menuEdited(day)
+      ? '<button class="btn btn-outline btn-xs" type="button" onclick="menuResetDay(\''+day+'\')">↺ Вернуть меню недели</button>'
+      : '')+
+    '</div>';
 }
 
 // ==================== КАЛЬКУЛЯТОР КАЛОРИЙ ====================
@@ -6075,66 +6619,166 @@ function renderTodayCalLog() {
   syncDayNav();
 }
 
-// ==================== GROCERY LIST ====================
-function buildGroceryList() {
-  const list = {};
-  const allIngredients = {
-    'овсянка':'Крупы', 'молоко':'Молочка', 'яйца':'Молочка', 'яблоко':'Фрукты',
-    'куриная грудка':'Мясо', 'гречка':'Крупы', 'капуста':'Овощи', 'морковь':'Овощи',
-    'творог 5%':'Молочка', 'минтай':'Рыба', 'картофель':'Овощи', 'брокколи':'Овощи',
-    'кефир 1%':'Молочка', 'хлеб цельнозерновой':'Хлеб', 'помидор':'Овощи',
-    'куриные бёдра':'Мясо', 'булгур':'Крупы', 'кабачки':'Овощи',
-    'протеин':'Спортпит', 'макароны':'Крупы',
-    'огурец':'Овощи', 'рис':'Крупы', 'квашеная капуста':'Овощи',
-    'банан':'Фрукты', 'куриные голени':'Мясо', 'перловка':'Крупы', 'свёкла':'Овощи',
-    'тунец конс.':'Консервы', 'цуккини':'Овощи',
-    'сметана 10%':'Молочка', 'солёный огурец':'Овощи',
-    'треска':'Рыба', 'цветная капуста':'Овощи', 'оливковое масло':'Бакалея',
-    'зелень':'Овощи', 'лапша':'Крупы', 'греческий йогурт':'Молочка',
-    'овсяная мука':'Крупы', 'творожный сыр':'Молочка',
-    'семечки':'Бакалея', 'лук':'Овощи', 'мука':'Бакалея',
-    'куриное филе':'Мясо'
-  };
-  Object.keys(mealPlan).forEach(day=>{
-    mealPlan[day].meals.forEach(m=>{
-      const parts = m.food.split(' + ');
-      parts.forEach(p=>{
-        const name = p.replace(/\d+[–\-\s]*\d*\s*(г|мл|шт)/,'').trim()
-          .replace(/\(.*?\)/g,'').trim().toLowerCase();
-        if(name && allIngredients[name]){
-          const cat = allIngredients[name];
-          if(!list[cat]) list[cat]={};
-          if(!list[cat][name]) list[cat][name]=0;
-          // Rough quantity estimation
-          const qMatch = p.match(/(\d+)\s*(г|мл|шт)/);
-          if(qMatch) list[cat][name] += (qMatch[2]==='шт'?parseInt(qMatch[1])*50:parseInt(qMatch[1]));
-          else list[cat][name] += 100; // default
-        }
+// ==================== СПИСОК ПОКУПОК ====================
+// Список не хранится отдельно — он считается из меню недели: продукты блюд с
+// количеством на все семь дней, сгруппированные по категориям. Прежний список был
+// придуман в коде и не имел отношения к тому, что человек собирается есть.
+let _menuCatMap = null;
+function menuCatOf(name){
+  if(!_menuCatMap){
+    _menuCatMap = {};
+    Object.keys(MENU_POOLS).forEach(k => MENU_POOLS[k].names.forEach(n => { _menuCatMap[n] = MENU_POOLS[k].cat; }));
+  }
+  if(_menuCatMap[name]) return _menuCatMap[name];
+  return menuCatGuess(name);
+}
+// Продукт, добавленный человеком из базы и не попавший ни в один пул, раскладываем
+// по категориям по названию. Не угадали — честно кладём в «Прочее», а не прячем.
+function menuCatGuess(n){
+  const s = String(n||'').toLowerCase();
+  if(/молок|кефир|творог|сыр|йогурт|сметан|яйц|сливк/.test(s)) return 'Молочное и яйца';
+  if(/куриц|индейк|говяд|свинин|фарш|минтай|треск|горбуш|лосос|скумбр|кревет|кальмар|тунец|рыб|мяс/.test(s)) return 'Мясо, рыба и птица';
+  if(/греч|рис|булгур|перлов|киноа|макарон|овсян|хлеб|лаваш|картоф|батат|мука|крупа|хлопья/.test(s)) return 'Крупы, макароны, хлеб';
+  if(/фасол|горох|чечевиц|нут/.test(s)) return 'Бобовые';
+  if(/яблок|банан|апельсин|мандарин|груш|киви|клубник|черник|виноград|лимон|ягод/.test(s)) return 'Фрукты и ягоды';
+  if(/масло|соус|майонез|кетчуп/.test(s)) return 'Масла и соусы';
+  if(/орех|миндаль|фундук|арахис|кешью|семечк|семена/.test(s)) return 'Орехи и семечки';
+  if(/протеин|гейнер/.test(s)) return 'Спортпит';
+  if(/мёд|мед|сахар|шоколад|варень/.test(s)) return 'Бакалея';
+  if(/огур|помидор|перец|капуст|брокколи|морков|свёкл|свекл|кабач|баклаж|шпинат|салат|редис|шампиньон|кукуруз|горошек|авокадо|лук|зелен|петруш|укроп/.test(s)) return 'Овощи и зелень';
+  return 'Прочее';
+}
+// Агрегация меню в список покупок. Функция чистая: ничего не сохраняет и не рисует,
+// поэтому её же проверяет набор dev/verify_menu.js.
+function menuGrocery(){
+  const menu = menuEnsure(), cats = {};
+  MENU_DAYS.forEach(day => {
+    const d = menu.days[day]; if(!d) return;
+    (d.meals||[]).forEach(m => {
+      (m.items||[]).forEach(it => {
+        const g = Math.round(Number(it.g)||0);
+        if(!g || !menuFood(it.n)) return;
+        const cat = menuCatOf(it.n);
+        if(!cats[cat]) cats[cat] = {};
+        cats[cat][it.n] = (cats[cat][it.n]||0) + g;
       });
     });
   });
-  return list;
+  return cats;
 }
-function showGroceryList() {
-  const list = buildGroceryList();
-  let html = '<h3>🛒 Список покупок на неделю</h3>';
-  Object.keys(list).forEach(cat=>{
-    html += '<h4 style="margin-top:12px;color:var(--accent)">'+cat+'</h4><ul style="list-style:none;padding:0">';
-    Object.keys(list[cat]).forEach(item=>{
-      html += '<li style="padding:4px 0;font-size:14px">▸ '+item+' — ~'+list[cat][item]+' г</li>';
-    });
-    html += '</ul>';
-  });
-  html += '<p style="font-size:12px;color:var(--text2);margin-top:12px">Количества примерные. Корректируй под свою порцию.</p>';
-  const modal = document.createElement('div'); modal.className='modal-overlay';
-  modal.innerHTML = '<div class="modal" style="max-width:450px"><span class="close" onclick="this.parentElement.parentElement.remove()">✕</span>'+html+'</div>';
-  modal.addEventListener('click',e=>{if(e.target===modal)modal.remove()});
+// Прежнее имя оставлено: список читают dev-скрипты, и второго источника правды быть не должно.
+function buildGroceryList(){ return menuGrocery(); }
+function groceryKey(cat, n){ return cat + '||' + n; }
+function groceryBought(cat, n){ return !!(data.menu && data.menu.bought && data.menu.bought[groceryKey(cat,n)]); }
+function menuToggleBought(cat, n){
+  const m = menuEnsure(), k = groceryKey(cat,n);
+  if(!m.bought || typeof m.bought !== 'object') m.bought = {};
+  if(m.bought[k]) delete m.bought[k]; else m.bought[k] = true;
+  menuSave(); renderGroceryBody();
+}
+function menuClearBought(){
+  const m = menuEnsure();
+  m.bought = {};
+  (m.manual||[]).forEach(x => { x.bought = false; });
+  menuSave(); renderGroceryBody();
+  showToast('Отметки «куплено» сняты');
+}
+function menuAddManual(){
+  const inp = document.getElementById('gr-new'); if(!inp) return;
+  const n = String(inp.value||'').trim().slice(0,60);
+  if(!n) return;
+  const m = menuEnsure();
+  if(!Array.isArray(m.manual)) m.manual = [];
+  if(m.manual.some(x => x.n === n)){ showToast('Такая строка уже есть','warn'); return; }
+  m.manual.push({ n:n, bought:false });
+  inp.value = '';
+  menuSave(); renderGroceryBody();
+}
+function menuRemoveManual(i){
+  const m = menuEnsure();
+  if(!Array.isArray(m.manual) || !m.manual[i]) return;
+  m.manual.splice(i,1);
+  menuSave(); renderGroceryBody();
+}
+function menuToggleManual(i){
+  const m = menuEnsure();
+  if(!Array.isArray(m.manual) || !m.manual[i]) return;
+  m.manual[i].bought = !m.manual[i].bought;
+  menuSave(); renderGroceryBody();
+}
+function showGroceryList(){
+  const menu = menuEnsure();
+  const old = document.getElementById('gr-modal'); if(old) old.remove();
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay'; modal.id = 'gr-modal';
+  modal.innerHTML = '<div class="modal" style="max-width:470px">'+
+    '<span class="close" onclick="this.parentElement.parentElement.remove()">✕</span>'+
+    '<h3>🛒 Список покупок</h3>'+
+    '<p class="mn-week">Меню недели: <b>'+menuWeekRange(menu.week)+'</b></p>'+
+    '<div id="gr-body"></div></div>';
+  modal.addEventListener('click', e => { if(e.target === modal) modal.remove(); });
   document.body.appendChild(modal);
+  renderGroceryBody();
 }
-function exportGroceryCSV() {
-  const list = buildGroceryList();
-  let csv = 'Категория,Продукт,Количество (г)\n';
-  Object.keys(list).forEach(cat=>{ Object.keys(list[cat]).forEach(item=>{ csv += cat+','+item+','+list[cat][item]+'\n'; }); });
+function renderGroceryBody(){
+  const box = document.getElementById('gr-body'); if(!box) return;
+  const m = menuEnsure(), cats = menuGrocery();
+  const catKeys = Object.keys(cats).filter(c => Object.keys(cats[c]).length);
+  let total = 0, done = 0;
+  catKeys.forEach(c => Object.keys(cats[c]).forEach(n => { total++; if(groceryBought(c,n)) done++; }));
+  let html = '<div class="gr-bar"><span class="gr-sum">Куплено '+done+' из '+total+'</span>'+
+    (done ? '<button class="btn btn-outline btn-xs" type="button" onclick="menuClearBought()">Сбросить отметки</button>' : '')+'</div>';
+  catKeys.forEach(c => {
+    html += '<div class="gr-cat">'+pfEsc(c)+'</div><div class="gr-list">';
+    Object.keys(cats[c]).forEach(n => {
+      const f = menuFood(n), g = cats[c][n], dn = groceryBought(c,n);
+      const qty = (f && f.pw) ? '≈'+fdNum(g)+' г · '+Math.round(g/f.pw)+' шт' : fdNum(g)+' г';
+      html += '<div class="gr-item'+(dn?' done':'')+'"><label>'+
+        '<input type="checkbox"'+(dn?' checked':'')+' onchange="menuToggleBought(\''+attrEsc(c)+'\',\''+attrEsc(n)+'\')">'+
+        '<span class="gr-name">'+pfEsc(n)+'</span></label><span class="gr-qty">'+qty+'</span></div>';
+    });
+    html += '</div>';
+  });
+  if(!catKeys.length) html += '<p class="set-hint">Меню пустое — списку покупок не из чего собраться.</p>';
+  // Блюда из прежней версии с неразобранным составом: в покупки их продукты не
+  // разложить, но и молча потерять их нельзя — показываем отдельным списком.
+  const old = menuCustomMeals();
+  if(old.length){
+    html += '<div class="gr-cat">Из прежнего меню — состав уточнить</div><div class="gr-list">';
+    old.forEach(x => {
+      html += '<div class="gr-item"><span class="gr-name">'+pfEsc(x.food)+'</span>'+
+        '<span class="gr-qty">'+DAY_NAMES[x.day]+'</span></div>';
+    });
+    html += '</div><p class="mn-note" style="margin:0">Эти блюда остались от прежней версии: '+
+      'что в них входит — неизвестно, поэтому в списке только название. Открой «Изменить меню» '+
+      'и разбери их по продуктам из базы.</p>';
+  }
+  const manual = Array.isArray(m.manual) ? m.manual : [];
+  html += '<div class="gr-cat">Добавлено вручную</div><div class="gr-list">';
+  manual.forEach((x,i) => {
+    html += '<div class="gr-item'+(x.bought?' done':'')+'"><label>'+
+      '<input type="checkbox"'+(x.bought?' checked':'')+' onchange="menuToggleManual('+i+')">'+
+      '<span class="gr-name">'+pfEsc(x.n)+'</span></label>'+
+      '<button class="btn btn-outline btn-xs mn-del" type="button" title="Убрать" onclick="menuRemoveManual('+i+')">✕</button></div>';
+  });
+  if(!manual.length) html += '<p class="mn-note" style="margin:0">Пусто. Своё в список добавляют, когда в меню чего-то не хватило.</p>';
+  html += '</div>';
+  html += '<div class="gr-add"><input class="set-in" id="gr-new" type="text" maxlength="60" placeholder="Что ещё купить" autocomplete="off">'+
+    '<button class="btn btn-outline" type="button" onclick="menuAddManual()">+ Добавить</button></div>';
+  html += '<p class="mn-note">Список собран из меню этой недели: продукты блюд с количеством на семь дней. '+
+    '«≈» — порции округлены до 5 г, количества примерные. Отметки «куплено» живут до конца недели вместе с меню.</p>';
+  html += '<div class="mn-actions">'+
+    '<button class="btn btn-outline btn-xs" type="button" onclick="exportGroceryCSV()">⬇ Скачать CSV</button>'+
+    '<button class="btn btn-outline btn-xs" type="button" onclick="document.getElementById(\'gr-modal\').remove(); goToPage(\'nutrition\')">✏ К меню недели</button>'+
+    '</div>';
+  box.innerHTML = html;
+}
+function exportGroceryCSV(){
+  const cats = menuGrocery(), rows = [['Категория','Продукт','Количество, г']];
+  Object.keys(cats).forEach(c => Object.keys(cats[c]).forEach(n => rows.push([c, n, String(cats[c][n])])));
+  menuCustomMeals().forEach(x => rows.push(['Из прежнего меню — состав уточнить', x.food, '']));
+  (menuEnsure().manual||[]).forEach(x => rows.push(['Добавлено вручную', x.n, '']));
+  const csv = rows.map(r => r.map(v => '"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\n');
   const blob = new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8'});
   const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url;a.download='primefit_grocery.csv';a.click();URL.revokeObjectURL(url);
 }
@@ -6913,10 +7557,15 @@ const SYNC_CFG = {
   docId:     'pf-918749c2241cc97a34817a0c'
 };
 const SYNC_DOCS = [
-  { sections:['profile','measurements','calorieLog','trainingLog','weekStart','notifyEnabled','notes','plan'] },
+  { sections:['profile','measurements','calorieLog','trainingLog','weekStart','notifyEnabled','notes','plan','menu'] },
   { sections:['photos','photoDates'] }
 ];
 let syncBusy=false, syncStatus='idle', syncDetail='', syncPushTimer=null, syncLastAt=0, syncFailCount=0;
+// Разделы, которые пишет другая версия приложения и которых не знает эта. Их надо
+// вернуть в документ без изменений, иначе отправка своих данных стирала бы чужой
+// раздел: меню пропадало бы у того, кто ещё на старой версии, а данные новой
+// версии — при отправке со старой. Заполняется при чтении документа (см. syncNow).
+let syncForeign = [{},{}], syncForeignKeys = [{},{}];
 
 function syncConfigured(){
   return !!(SYNC_CFG.projectId && SYNC_CFG.apiKey &&
@@ -7122,6 +7771,53 @@ function mergeMealLog(a,b,remoteNewer){
   emptied.forEach(d => { delete out[d]; });
   return out;
 }
+// Меню недели сливается иначе, чем программа тренировок: неделя и дни берутся со
+// свежей стороны, а отметки «куплено» и добавленное руками складываются с обеих
+// сторон — иначе галочка, поставленная на телефоне, пропадала бы на ноутбуке.
+// Дни недели собираются детерминированно, поэтому у нетронутого дня копии совпадают.
+function mergeMenu(local, remote, remoteNewer){
+  const a = isPlainObj(local) ? local : {}, b = isPlainObj(remote) ? remote : {};
+  const fresh = remoteNewer ? b : a, old = remoteNewer ? a : b;
+  const freshDays = isPlainObj(fresh.days) ? fresh.days : {}, oldDays = isPlainObj(old.days) ? old.days : {};
+  const freshEd = isPlainObj(fresh.edited) ? fresh.edited : {}, oldEd = isPlainObj(old.edited) ? old.edited : {};
+  const week = String(fresh.week || old.week || '');
+  // Недели разные — старая сторона неактуальна целиком: её меню и отметки всё равно
+  // пересоберутся при следующем открытии.
+  const sameWeek = !!week && String(old.week || '') === week;
+  const out = { week:week, norm:Number(fresh.norm)||Number(old.norm)||0, days:{}, edited:{}, bought:{}, manual:[] };
+  if(sameWeek){
+    const keys = {};
+    Object.keys(freshDays).forEach(d => { keys[d] = 1; });
+    Object.keys(oldDays).forEach(d => { keys[d] = 1; });
+    Object.keys(keys).forEach(d => {
+      // Правленый день важнее собранного: иначе правка с другого устройства
+      // затиралась бы одинаковым на вид сгенерированным меню.
+      const pick = freshEd[d] ? (freshDays[d] || oldDays[d])
+                 : oldEd[d]   ? (oldDays[d] || freshDays[d])
+                              : (freshDays[d] || oldDays[d]);
+      if(pick) out.days[d] = pick;
+      if(freshEd[d] || oldEd[d]) out.edited[d] = true;
+    });
+    out.bought = {...(isPlainObj(old.bought) ? old.bought : {}), ...(isPlainObj(fresh.bought) ? fresh.bought : {})};
+    const seen = {};
+    const put = x => {
+      if(!x || !x.n) return;
+      const n = String(x.n);
+      if(seen[n]){ if(x.bought) seen[n].bought = true; return; }
+      seen[n] = { n:n, bought:!!x.bought };
+      out.manual.push(seen[n]);
+    };
+    (Array.isArray(old.manual) ? old.manual : []).forEach(put);
+    (Array.isArray(fresh.manual) ? fresh.manual : []).forEach(put);
+  } else {
+    out.days = freshDays;
+    out.edited = freshEd;
+    out.bought = isPlainObj(fresh.bought) ? fresh.bought : {};
+    out.manual = (Array.isArray(fresh.manual) ? fresh.manual : []).map(x => ({ n:String(x.n||''), bought:!!x.bought }))
+      .filter(x => x.n);
+  }
+  return out;
+}
 function mergeSection(section, local, remote, remoteNewer, localTouched){
   // Раздел, который на этом устройстве пользователь ни разу не трогал, целиком
   // берём с сервера. Иначе данные-заглушки нового устройства (вес 90 кг из
@@ -7132,6 +7828,7 @@ function mergeSection(section, local, remote, remoteNewer, localTouched){
   if(section==='measurements') return mergeMeasurements(local, remote, remoteNewer);
   if(section==='calorieLog') return mergeMealLog(local, remote, remoteNewer);
   if(section==='notes') return mergeNotes(local, remote);
+  if(section==='menu') return mergeMenu(local, remote, remoteNewer);
   if(section==='photos'){
     const fresh = remoteNewer ? remote : local, old = remoteNewer ? local : remote;
     return isEmptyValue(fresh) ? (old || fresh) : fresh;
@@ -7150,6 +7847,13 @@ async function pushDoc(i){
   cfg.sections.forEach(s => {
     sections[s] = (s==='photos' || s==='photoDates') ? (data[s]||{}) : data[s];
     keys[s] = mk[s] || Date.now();
+  });
+  // Разделы другой версии приложения переносим в документ как есть: свои данные
+  // отправляем, чужие не трогаем. Без этого новая версия, отправив профиль,
+  // стёрла бы из облака всё, чего сама не знает.
+  const carry = syncForeign[i] || {}, carryKeys = syncForeignKeys[i] || {};
+  Object.keys(carry).forEach(s => {
+    if(!(s in sections)){ sections[s] = carry[s]; keys[s] = carryKeys[s] || Date.now(); }
   });
   await fsWriteDoc(i, { sections, keys, deviceId:(data.meta&&data.meta.deviceId)||'', at:Date.now() });
 }
@@ -7170,6 +7874,12 @@ async function syncNow(){
         if(!remote || !remote.payload){ await pushDoc(i); continue; }
         const rk = (remote.payload && remote.payload.keys) || {};
         const rs = (remote.payload && remote.payload.sections) || {};
+        // Запоминаем чужие разделы, чтобы вернуть их в документ при отправке.
+        const foreign = {}, foreignKeys = {};
+        Object.keys(rs).forEach(s => {
+          if(cfg.sections.indexOf(s) < 0){ foreign[s] = rs[s]; foreignKeys[s] = rk[s] || 0; }
+        });
+        syncForeign[i] = foreign; syncForeignKeys[i] = foreignKeys;
         // Знакомство могло быть пройдено на другом устройстве: запоминаем это и
         // после слияния закроем окно знакомства (см. onbAfterSync).
         if(rs.profile && rs.profile.onboarded === true) syncProfileOnboarded = true;

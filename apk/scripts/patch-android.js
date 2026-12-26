@@ -23,8 +23,10 @@ const SIGNING = `    signingConfigs {
             storeType System.getenv("PF_STORE_TYPE") ?: "PKCS12"
             storePassword System.getenv("PF_STORE_PASSWORD")
             keyAlias System.getenv("PF_KEY_ALIAS")
-            // В PKCS12 пароль ключа обычно тот же, что у хранилища.
-            keyPassword System.getenv("PF_KEY_PASSWORD") ?: System.getenv("PF_STORE_PASSWORD")
+            // В PKCS12 ключ защищён тем же паролем, что и хранилище. Берём именно
+            // его: отдельный KEY_PASSWORD тут ни к чему, а опечатка в нём ломает
+            // подпись на самой последней задаче — packageRelease.
+            keyPassword System.getenv("PF_STORE_PASSWORD") ?: System.getenv("PF_KEY_PASSWORD")
         }
     }
 `;

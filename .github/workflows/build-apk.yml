@@ -159,11 +159,15 @@ jobs:
           CODE=$?
           tail -n 45 /tmp/gradle.log
           if [ $CODE -ne 0 ]; then
-            WHY=$(grep -i -m1 -A8 'What went wrong' /tmp/gradle.log | tr '\n' '|' | tr -s ' ' | cut -c1-900)
+            WHY=$(grep -i -m1 -A20 'What went wrong' /tmp/gradle.log | tr '\n' '|' | tr -s ' ' | cut -c1-2400)
             if [ -z "$WHY" ]; then
-              WHY=$(grep -i -m1 -B2 -A8 -E 'FAILURE|error:' /tmp/gradle.log | tr '\n' '|' | tr -s ' ' | cut -c1-900)
+              WHY=$(grep -i -m1 -B2 -A20 -E 'FAILURE|error:' /tmp/gradle.log | tr '\n' '|' | tr -s ' ' | cut -c1-2400)
             fi
             echo "::error title=Gradle не собрал APK::$WHY"
+            CAUSE=$(grep -i -m1 -A4 'Caused by' /tmp/gradle.log | tr '\n' '|' | tr -s ' ' | cut -c1-800)
+            if [ -n "$CAUSE" ]; then
+              echo "::error title=Первопричина::$CAUSE"
+            fi
             echo "::error title=Окружение сборки::ANDROID_HOME=${ANDROID_HOME:-нет} платформы: $(ls "${ANDROID_HOME}/platforms" 2>/dev/null | tr '\n' ' ')"
             exit $CODE
           fi

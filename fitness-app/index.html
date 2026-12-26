@@ -662,8 +662,12 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .photo-compare .side img{max-width:100%;border-radius:var(--radius);border:1px solid var(--border)}
 
   /* ---------- Модальные окна ---------- */
-  .modal-overlay{position:fixed;inset:0;background:var(--overlay);z-index:300;display:flex;
+  .modal-overlay,.wiz-overlay{position:fixed;inset:0;background:var(--overlay);z-index:300;display:flex;
     align-items:center;justify-content:center;backdrop-filter:blur(4px);padding:16px}
+  /* Знакомство — свой оверлей при том же виде: оно живёт над разделами, но под окнами
+     (настройки открываются прямо из него), и его не смахивают те, кто закрывает «все модалки». */
+  .wiz-overlay{z-index:290}
+  .wiz-overlay[hidden]{display:none}
   .modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);
     padding:26px;max-width:540px;width:100%;max-height:84vh;overflow-y:auto;box-shadow:var(--shadow-lg)}
   .modal h3{margin-bottom:14px;font-size:17px;font-weight:650}
@@ -717,6 +721,56 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .set-calc b{color:var(--accent)}
   .set-btns{display:flex;gap:10px;margin-top:20px}
   .set-btns .btn{flex:1;justify-content:center}
+
+  /* ---------- Первое знакомство: окно на четыре шага ---------- */
+  /* Цвета берутся только из переменных тем: ниже нет ни одного зашитого значения,
+     поэтому все три темы перекрашивают знакомство вместе с остальным приложением. */
+  .wiz{max-width:520px}
+  .wiz-steps{display:flex;gap:6px;margin-bottom:18px}
+  .wiz-steps i{flex:1;height:3px;border-radius:2px;background:var(--track)}
+  .wiz-steps i.on{background:var(--accent)}
+  .wiz-ico{font-size:30px;line-height:1;margin-bottom:8px}
+  .wiz-h{font-size:16.5px;font-weight:650;margin-bottom:6px}
+  .wiz-lead{font-size:12.5px;color:var(--text2);line-height:1.6;margin-bottom:16px}
+  .wiz-choice{display:flex;flex-direction:column;gap:8px}
+  .wiz-choice button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;
+    background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);
+    padding:12px 14px;color:var(--text);font-family:inherit;font-size:13.5px;cursor:pointer;transition:.16s}
+  .wiz-choice button:hover{border-color:var(--border-hover)}
+  .wiz-choice button.active{border-color:var(--accent);background:var(--accent-bg)}
+  .wiz-choice button .wc-i{flex:none;font-size:18px;line-height:1;font-style:normal}
+  .wiz-choice button .wc-t{flex:1;min-width:0}
+  .wiz-choice button b{display:block;font-size:13.5px;font-weight:650;margin-bottom:2px}
+  .wiz-choice button .wc-t span{display:block;font-size:11.5px;color:var(--text3);line-height:1.45}
+  .wiz-choice button.active b{color:var(--accent)}
+  .wiz-num{display:flex;flex-direction:column;gap:9px}
+  .wiz-num .row{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface2);
+    border:1px solid var(--border);border-radius:var(--radius-sm)}
+  .wiz-num .row .v{flex:none;min-width:84px;font-size:17px;font-weight:700;color:var(--accent)}
+  .wiz-num .row .v small{font-size:11px;font-weight:600;color:var(--text3)}
+  .wiz-num .row .t{flex:1;min-width:0;font-size:11.5px;color:var(--text2);line-height:1.5}
+  /* Жирным в пояснении выделены числа — они идут внутри строки. Отдельной строкой
+     стоит только заголовок числа, поэтому :first-child, а не просто b. */
+  .wiz-num .row .t b{color:var(--text);font-weight:650}
+  .wiz-num .row .t b:first-child{display:block;font-size:12.5px;margin-bottom:3px}
+  .wiz-num .row.dim .v{color:var(--text3);font-size:15px}
+  /* «Зачем аккаунт»: сравнение без давления. Заголовки блоков — основным цветом,
+     пункты — вторым, размер чуть меньше обычного. На узком экране блоки друг под
+     другом, на широком расходятся в две колонки. */
+  .wiz-why{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);
+    padding:11px 13px;margin-bottom:14px;font-size:11.5px;line-height:1.5;color:var(--text2)}
+  .wiz-why-h{display:block;font-size:12px;color:var(--text);font-weight:650;margin-bottom:7px}
+  .wiz-cmp{display:grid;grid-template-columns:1fr;gap:10px}
+  .wiz-cmp-col b{display:block;font-size:11.5px;color:var(--text);font-weight:650;margin-bottom:3px}
+  .wiz-cmp ul{margin:0;padding-left:15px}
+  .wiz-cmp li{margin-bottom:2px}
+  .wiz-why .wiz-why-note{display:block;margin-top:7px;font-size:10.5px;color:var(--text3)}
+  @media (min-width:560px){ .wiz-cmp{grid-template-columns:1fr 1fr;gap:14px} }
+  .wiz-foot{display:flex;gap:10px;margin-top:20px}
+  .wiz-foot .btn{flex:1;justify-content:center}
+  .wiz-quiet{display:block;width:100%;margin-top:12px;padding:8px;background:none;border:none;
+    color:var(--text3);font-family:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
+  .wiz-quiet:hover{color:var(--accent)}
 
   .guide{max-width:640px}
   .guide-lead{font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:18px}
@@ -1103,19 +1157,8 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     <p class="subtitle" id="dash-subtitle">Заполни профиль — и приложение начнёт считать твои цифры.</p></div>
     <div class="heading-side"><span class="page-date" id="dashboard-date"></span>
       <button class="gear" id="dash-settings" type="button" title="Настройки" aria-label="Настройки" onclick="showSettings()"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.11A1.7 1.7 0 0 0 8.98 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.11A1.7 1.7 0 0 0 4.7 8.94a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.11A1.7 1.7 0 0 0 15.06 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.11a1.7 1.7 0 0 0-1.49 1.03z"/></svg></button></div></div>
-    <!-- Первый запуск: приложение не знает о человеке ничего, поэтому спрашивает имя
-         прямо на главной. Ничего не перекрывает и не мешает пользоваться дальше. -->
-    <div class="onb" id="onb-card" hidden>
-      <div class="onb-ico">👋</div>
-      <div class="onb-body">
-        <b>Как тебя зовут?</b>
-        <span>Имя нужно только для приветствия. Остальное — по желанию и в любой момент.</span>
-        <div class="onb-row">
-          <input class="set-in" id="onb-name" type="text" placeholder="Имя" autocomplete="given-name">
-          <button class="btn btn-primary btn-xs" type="button" onclick="onboardNext()">Дальше</button>
-        </div>
-      </div>
-    </div>
+    <!-- Первого запуска здесь больше нет: знакомство переехало в отдельное окно
+         на четыре шага (#onb-card, ниже основного содержимого). -->
     <div class="diary-summary">
       <div class="ring" id="dash-ring" style="--p:0%"><div class="ring-hole"><b id="dash-cal">—</b><span id="dash-norm-note">из 2000 ккал</span></div></div>
       <div class="facts">
@@ -1292,6 +1335,179 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     <div id="notes-list"></div>
   </div>
 </main>
+
+<!-- ============ ПЕРВОЕ ЗНАКОМСТВО: ОКНО НА ЧЕТЫРЕ ШАГА ============ 
+     Показывается, пока в профиле нет отметки onboarded. Шаги: аккаунт, цель и данные,
+     расчёты, приветствие с мини-гидом. Ничего не требует: без аккаунта, без замеров
+     и без сети приложение работает полностью — окно лишь объясняет, что к чему.
+     Содержимое шагов переключает onbShow(), списки целей и снарядов собираются из
+     GOALS и EQUIPMENT, а числа на третьем шаге — из тех же расчётов, что и везде. -->
+<div class="wiz-overlay" id="onb-card" hidden>
+  <div class="modal wiz">
+    <div class="wiz-steps" id="onb-dots"><i class="on"></i><i></i><i></i><i></i></div>
+
+    <!-- Шаг 1. Аккаунт: нужен только ради синхронизации. -->
+    <section class="wiz-pane" id="onb-pane-1">
+      <div class="wiz-ico">🔐</div>
+      <h3 class="wiz-h">Шаг 1 из 4 · Аккаунт</h3>
+      <!-- Зачем аккаунт: сравнение «с аккаунтом / без аккаунта» без давления. Человек
+           решает сам, поэтому «Продолжить без аккаунта» стоит сразу под объяснением. -->
+      <div class="wiz-why">
+        <b class="wiz-why-h">Зачем аккаунт</b>
+        <div class="wiz-cmp">
+          <div class="wiz-cmp-col">
+            <b>С аккаунтом</b>
+            <ul>
+              <li>Потеряешь или сменишь телефон — всё восстановится после входа.</li>
+              <li>Можно заносить еду с телефона, а смотреть на компьютере — данные одни и те же.</li>
+              <li>Удалишь приложение — записи останутся в аккаунте.</li>
+              <li>Пароль можно восстановить по почте.</li>
+            </ul>
+          </div>
+          <div class="wiz-cmp-col">
+            <b>Без аккаунта</b>
+            <ul>
+              <li>Приложение работает полностью — регистрация не нужна.</li>
+              <li>Все функции доступны без интернета.</li>
+              <li>Записи остаются только в этом телефоне.</li>
+              <li>Потеряешь телефон или удалишь приложение — записи пропадут.</li>
+              <li>С компьютера их не посмотреть.</li>
+            </ul>
+          </div>
+        </div>
+        <span class="wiz-why-note">Данные видишь только ты: доступ защищён правилами, чужие аккаунты их не видят.</span>
+      </div>
+
+      <div class="wiz-foot" style="margin-top:0;margin-bottom:14px">
+        <button class="btn btn-outline" type="button" onclick="onbGo(2)">Продолжить без аккаунта</button>
+      </div>
+
+      <div id="onb-acc-form">
+        <div class="set-group"><label class="set-lbl" for="onb-email">Почта</label>
+          <input class="set-in" id="onb-email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"></div>
+        <div class="set-group"><label class="set-lbl" for="onb-pass">Пароль</label>
+          <input class="set-in" id="onb-pass" type="password" autocomplete="current-password" placeholder="Минимум 6 знаков"></div>
+        <div class="set-btns">
+          <button class="btn btn-primary" type="button" onclick="onbAccount('up')">Создать аккаунт</button>
+          <button class="btn btn-outline" type="button" onclick="onbAccount('in')">Войти</button>
+        </div>
+        <button class="wiz-quiet" type="button" onclick="onbRestoreShow(true)">Забыли пароль?</button>
+      </div>
+
+      <!-- Восстановление пароля: письмо отправляет Firebase, приложению пароль знать незачем. -->
+      <div id="onb-acc-restore" hidden>
+        <div class="set-group"><label class="set-lbl" for="onb-email-restore">Почта аккаунта</label>
+          <input class="set-in" id="onb-email-restore" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
+          <span class="set-hint">Пришлём письмо со ссылкой — по ней задашь новый пароль.</span></div>
+        <div class="set-btns">
+          <button class="btn btn-primary" type="button" onclick="onbPasswordReset()">Отправить письмо</button>
+          <button class="btn btn-outline" type="button" onclick="onbRestoreShow(false)">Назад</button>
+        </div>
+      </div>
+
+      <div class="acc-msg" id="onb-acc-msg"></div>
+    </section>
+
+    <!-- Шаг 2. Что человек хочет и что у него есть. -->
+    <section class="wiz-pane" id="onb-pane-2" hidden>
+      <div class="wiz-ico">🎯</div>
+      <h3 class="wiz-h">Шаг 2 из 4 · Цель и данные</h3>
+      <p class="wiz-lead">Из этого считаются норма калорий, белка и воды. Если чего-то не знаешь —
+        оставь пустым: приложение просто не будет показывать цифру, которую не из чего взять.</p>
+
+      <div class="set-group"><label class="set-lbl" for="onb-name">Как тебя зовут</label>
+        <input class="set-in" id="onb-name" type="text" autocomplete="given-name" placeholder="Имя">
+        <span class="set-hint">Только для приветствия на главной.</span></div>
+
+      <div class="set-group"><span class="set-lbl">Цель</span>
+        <div class="wiz-choice" id="onb-goal"></div>
+        <span class="set-hint" id="onb-goal-hint"></span></div>
+
+      <div class="set-group"><span class="set-lbl">Пол</span>
+        <div class="set-seg" id="onb-sex">
+          <button type="button" data-v="m" class="active">Мужской</button>
+          <button type="button" data-v="f">Женский</button>
+        </div>
+        <span class="set-hint">Нужен для нормы калорий и формулы процента жира.</span></div>
+
+      <div class="set-grid">
+        <div class="set-group"><label class="set-lbl" for="onb-age">Возраст</label>
+          <input class="set-in" id="onb-age" type="number" inputmode="numeric" placeholder="лет"></div>
+        <div class="set-group"><label class="set-lbl" for="onb-height">Рост</label>
+          <input class="set-in" id="onb-height" type="number" inputmode="decimal" placeholder="см"></div>
+      </div>
+      <div class="set-grid">
+        <div class="set-group"><label class="set-lbl" for="onb-weight">Текущий вес</label>
+          <input class="set-in" id="onb-weight" type="number" inputmode="decimal" placeholder="кг">
+          <span class="set-hint">Станет первым замером — от него считается прогресс.</span></div>
+        <div class="set-group"><label class="set-lbl" for="onb-goalw">Желаемый вес</label>
+          <input class="set-in" id="onb-goalw" type="number" inputmode="decimal" placeholder="кг"></div>
+      </div>
+
+      <div class="set-group"><label class="set-lbl" for="onb-activity">Активность</label>
+        <select class="set-in" id="onb-activity"></select>
+        <span class="set-hint">Сидячий день — «сидячий»; тренировки 3–5 раз в неделю — «средняя».</span></div>
+
+      <div class="set-group"><span class="set-lbl">Замеры тела</span>
+        <span class="set-hint">Обхваты нужны для процента жира по формуле ВМС США. Мерить нечего —
+          оставь пустым: будет прочерк, а не выдуманное число.</span>
+        <div class="set-grid" style="margin-top:10px">
+          <div class="set-group"><label class="set-lbl" for="onb-waist">Обхват талии</label>
+            <input class="set-in" id="onb-waist" type="number" inputmode="decimal" placeholder="см">
+            <span class="set-hint">По пупку, живот расслаблен.</span></div>
+          <div class="set-group"><label class="set-lbl" for="onb-neck">Обхват шеи</label>
+            <input class="set-in" id="onb-neck" type="number" inputmode="decimal" placeholder="см">
+            <span class="set-hint">Под кадыком, сантиметр не тянуть.</span></div>
+        </div>
+        <div class="set-group" id="onb-hips-group">
+          <label class="set-lbl" for="onb-hips">Обхват бёдер</label>
+          <input class="set-in" id="onb-hips" type="number" inputmode="decimal" placeholder="см">
+          <span class="set-hint">Нужен только женщинам: в мужской формуле бёдер нет.</span></div>
+      </div>
+
+      <div class="set-group"><span class="set-lbl">Чем тренируешься</span>
+        <div class="wiz-choice" id="onb-equip"></div>
+        <span class="set-hint" id="onb-equip-hint">От этого зависит программа набора.</span></div>
+
+      <div class="wiz-foot">
+        <button class="btn btn-outline" type="button" onclick="onbGo(1)">Назад</button>
+        <button class="btn btn-primary" type="button" onclick="onbGo(3)">Дальше</button>
+      </div>
+      <button class="wiz-quiet" type="button" onclick="onboardNext()">Заполнить всё сразу в настройках</button>
+    </section>
+
+    <!-- Шаг 3. Расчёты: у каждого числа видно, откуда оно. -->
+    <section class="wiz-pane" id="onb-pane-3" hidden>
+      <div class="wiz-ico">🧮</div>
+      <h3 class="wiz-h">Шаг 3 из 4 · Что получилось</h3>
+      <p class="wiz-lead">Посчитано из того, что ты ввёл. Дальше приложение пересчитывает это само —
+        по новым замерам и по цели, которую всегда можно поменять.</p>
+      <div class="wiz-num" id="onb-num"></div>
+      <div class="wiz-foot">
+        <button class="btn btn-outline" type="button" onclick="onbGo(2)">Назад</button>
+        <button class="btn btn-primary" type="button" onclick="onbGo(4)">Дальше</button>
+      </div>
+    </section>
+
+    <!-- Шаг 4. Приветствие и мини-гид: что лежит в приложении и куда нажимать. -->
+    <section class="wiz-pane" id="onb-pane-4" hidden>
+      <div class="wiz-ico">👋</div>
+      <h3 class="wiz-h" id="onb-greet-h">Всё готово</h3>
+      <p class="wiz-lead" id="onb-greet-lead"></p>
+      <div class="guide-row gr-best"><span class="mark">🏋️</span><span class="txt"><b>Тренировки</b> — нижняя полоска, «Тренировки»: программа на неделю, подходы и таймер отдыха.</span></div>
+      <div class="guide-row"><span class="mark">🍽️</span><span class="txt"><b>Дневник питания</b> — «Питание» или кнопка «＋ Записать еду» на главной: калории и белок за день.</span></div>
+      <div class="guide-row"><span class="mark">📏</span><span class="txt"><b>Замеры и фото</b> — раздел «Прогресс»: вес, талия, процент жира и фото «до и после».</span></div>
+      <div class="guide-row"><span class="mark">📈</span><span class="txt"><b>Графики прогресса</b> — там же: видно, как вес и талия идут к цели, а не только сегодняшнее число.</span></div>
+      <div class="guide-row"><span class="mark">🎨</span><span class="txt"><b>Темы</b> — шестерёнка на главной: ночная, светлая и «Вайс-Сити».</span></div>
+      <div class="guide-row"><span class="mark">☁️</span><span class="txt"><b>Аккаунт и синхронизация</b> — в настройках: войти, выйти и отправить данные в облако вручную.</span></div>
+      <div class="guide-row"><span class="mark">🔔</span><span class="txt"><b>Уведомления</b> — тоже в настройках: напоминание о тренировке, если разрешишь уведомления.</span></div>
+      <div class="wiz-foot">
+        <button class="btn btn-outline" type="button" onclick="onbGo(3)">Назад</button>
+        <button class="btn btn-primary" type="button" onclick="onbFinish()">Начать</button>
+      </div>
+    </section>
+  </div>
+</div>
 
 <!-- VIDEO MODAL -->
 <div class="video-modal-overlay" id="video-modal" style="display:none" onclick="if(event.target===this)closeVideo()">
@@ -2364,18 +2580,375 @@ function profileFilled(d){
   // а цели, роста и имени в профиле ещё нет — и приложение должно их попросить.
   return !!(String(p.name||'').trim() || p.height || p.goalWeight);
 }
-function refreshOnboard(){
-  const card = document.getElementById('onb-card'); if(!card) return;
-  card.hidden = !(!profileFilled(data) && !(data.profile||{}).onboarded);
+// ==================== ПЕРВОЕ ЗНАКОМСТВО ====================
+// Четыре шага при первом запуске: аккаунт, цель и данные, расчёты, приветствие с
+// мини-гидом. Окно показывается, пока в профиле нет отметки onboarded, и ни к чему
+// не принуждает: без аккаунта, без замеров и без сети приложение работает как обычно.
+const ONB_GOAL_ICON = { lose:'📉', gain:'📈' };
+const ONB_EQUIP_ICON = { body:'🙌', home:'🏋️', gym:'🏟️' };
+let onbStepNow = 1;
+
+function onbEl(id){ return document.getElementById(id); }
+function onbVal(id){ const e = onbEl(id); return e ? String(e.value||'').trim() : ''; }
+function onbNum(id){ return Number(onbVal(id)) || 0; }
+function onbSeg(id){
+  const b = document.querySelector('#'+id+' button.active');
+  return b ? b.dataset.v : '';
 }
-// «Дальше» сохраняет имя и открывает подробные настройки: остальное необязательно.
-function onboardNext(){
-  const inp = document.getElementById('onb-name');
+// Норма воды: в приложении её раньше не считали. Прикидка простая — 30 мл на
+// килограмм плюс добавка тем, кто много двигается; округляем до 100 мл.
+function waterNorm(weight, activity){
+  const w = Number(weight)||0;
+  if(!w) return 0;
+  const add = (activity === 'high' || activity === 'sport') ? 0.5 : (activity === 'mid' ? 0.3 : 0);
+  return Math.round((w*0.03 + add)*10)/10;
+}
+// ИМТ — грубая оценка: он не различает мышцы и жир. Так о нём и говорим.
+function bmiText(bmi){
+  if(bmi < 18.5) return 'Меньше 18,5 — ниже нормы: вес небольшой, есть смысл набирать.';
+  if(bmi < 25)   return '18,5–25 — норма. Цифра грубая: мышцы и жир для неё одно и то же.';
+  if(bmi < 30)   return '25–30 — выше нормы. Смотри и на обхваты: они мышцы от жира отличают.';
+  return 'Больше 30 — лишнего веса много. Про мышцы ИМТ не знает, но направление верное.';
+}
+
+// Списки собираем из тех же констант, что и настройки: тогда подписи не разъедутся,
+// а новая цель появится сразу в обоих окнах.
+function onbPickers(){
+  const goal = onbEl('onb-goal');
+  if(goal && !goal.dataset.built){
+    goal.dataset.built = '1';
+    goal.innerHTML = Object.keys(GOALS).map(k =>
+      '<button type="button" data-v="'+k+'"><i class="wc-i">'+(ONB_GOAL_ICON[k]||'🎯')+'</i>'+
+      '<span class="wc-t"><b>'+GOALS[k].label+'</b><span>'+GOALS[k].hint+'</span></span></button>').join('');
+  }
+  const eq = onbEl('onb-equip');
+  if(eq && !eq.dataset.built){
+    eq.dataset.built = '1';
+    eq.innerHTML = Object.keys(EQUIPMENT).map(k =>
+      '<button type="button" data-v="'+k+'"><i class="wc-i">'+(ONB_EQUIP_ICON[k]||'🏋️')+'</i>'+
+      '<span class="wc-t"><b>'+EQUIPMENT[k].label+'</b><span>'+EQUIPMENT[k].hint+'</span></span></button>').join('');
+  }
+  const act = onbEl('onb-activity');
+  if(act && !act.dataset.built){
+    act.dataset.built = '1';
+    act.innerHTML = Object.keys(ACTIVITY_LABELS).map(k =>
+      '<option value="'+k+'">'+ACTIVITY_LABELS[k]+'</option>').join('');
+  }
+}
+function onbPick(segId, val){
+  const seg = onbEl(segId); if(!seg) return;
+  seg.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset.v === val));
+}
+// Бёдра спрашиваем только у женщин: в мужской формуле их нет.
+function onbHips(){
+  const grp = onbEl('onb-hips-group');
+  if(grp) grp.hidden = onbSeg('onb-sex') !== 'f';
+}
+function onbHints(){
+  const gh = onbEl('onb-goal-hint');
+  if(gh) gh.textContent = GOALS[onbSeg('onb-goal') || 'lose'].hint +
+    ' — цель решает и норму калорий, и стартовую программу.';
+  const eh = onbEl('onb-equip-hint');
+  if(eh) eh.textContent = EQUIPMENT[equipmentOf({equipment: onbSeg('onb-equip')})].hint +
+    ' — от этого зависит программа набора.';
+}
+// Поля заполняем тем, что о человеке уже известно: при повторном прохождении
+// знакомства вводить всё заново не приходится.
+function onbFill(){
+  const p = profileOf(data);
+  const num = v => (Number(v) > 0 ? String(v) : '');
+  const last = (data.measurements||[]).slice(-1)[0] || {};
+  const put = (id, v) => { const e = onbEl(id); if(e) e.value = v; };
+  put('onb-name', p.name || '');
+  put('onb-age', num(p.age));
+  put('onb-height', num(p.height));
+  put('onb-goalw', num(p.goalWeight));
+  put('onb-neck', num(p.neck));
+  put('onb-hips', num(p.hips));
+  put('onb-weight', num(last.weight));
+  put('onb-waist', num(last.waist));
+  put('onb-activity', p.activity || 'light');
+  onbPick('onb-sex', p.sex === 'f' ? 'f' : 'm');
+  onbPick('onb-goal', goalKind(p));
+  onbPick('onb-equip', equipmentOf(p));
+  onbHips();
+  onbHints();
+}
+// Собираем введённое. Вес и талия живут в замерах, всё остальное — в профиле.
+function onbFields(){
+  return {
+    name: onbVal('onb-name'),
+    sex: onbSeg('onb-sex') || 'm',
+    age: onbNum('onb-age'),
+    height: onbNum('onb-height'),
+    goalWeight: onbNum('onb-goalw'),
+    neck: onbNum('onb-neck'),
+    hips: onbNum('onb-hips'),
+    weight: onbNum('onb-weight'),
+    waist: onbNum('onb-waist'),
+    activity: onbVal('onb-activity') || 'light',
+    goalKind: onbSeg('onb-goal') || 'lose',
+    equipment: onbSeg('onb-equip') || 'home'
+  };
+}
+function onbProfileFrom(f){
+  return {name:f.name, sex:f.sex, age:f.age, height:f.height, goalWeight:f.goalWeight,
+          neck:f.neck, hips:f.hips, activity:f.activity, goalKind:f.goalKind, equipment:f.equipment};
+}
+// Знакомство пишет в тот же профиль и в тот же первый замер, что и окно настроек,
+// поэтому дальше всё считается ровно так, будто человек заполнил настройки.
+function onbApply(done){
   data = loadData();
-  data.profile = {...(data.profile||{}), name: inp ? inp.value.trim() : ''};
+  const f = onbFields();
+  data.profile = {...(data.profile||{}), ...onbProfileFrom(f)};
+  if(done) data.profile.onboarded = true;
+  if(f.weight && !(data.measurements||[]).length){
+    const bf = (f.neck && f.height && f.waist) ? navyBf(f.waist, f.neck, f.height, f.hips, f.sex) : 0;
+    data.measurements = [{date: localDateKey(), weight:f.weight, waist:f.waist, neck:f.neck||0, bf:bf}];
+  }
+  saveData(data);
+  refreshPlans();
+  return f;
+}
+// Свой оверлей, но вид и правила те же, что у остальных окон приложения.
+function onbWire(card){
+  if(!card || card.dataset.wired) return;
+  card.dataset.wired = '1';
+  card.addEventListener('click', e => {
+    const pick = e.target.closest('#onb-goal button, #onb-equip button');
+    if(pick){
+      pick.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === pick));
+      onbHints();
+      return;
+    }
+    const sex = e.target.closest('#onb-sex button');
+    if(sex){
+      card.querySelectorAll('#onb-sex button').forEach(b => b.classList.toggle('active', b === sex));
+      onbHips();
+    }
+    // По фону знакомство не закрывается: его нельзя пролистать мимо, не дойдя до «Начать».
+  });
+  // Enter в поле ведёт дальше — как в обычной форме. На шаге аккаунта молчим:
+  // случайно создавать аккаунт по Enter не нужно.
+  card.addEventListener('keydown', e => {
+    const tag = e.target && e.target.tagName;
+    if(e.key !== 'Enter' || tag !== 'INPUT') return;
+    e.preventDefault();
+    if(onbStepNow === 1) return;
+    if(onbStepNow >= 4) onbFinish(); else onbGo(onbStepNow + 1);
+  });
+}
+function onbOpen(){
+  const card = onbEl('onb-card'); if(!card) return;
+  onbPickers();
+  onbWire(card);
+  onbStepNow = 1;
+  onbFill();
+  onbMsg('');
+  onbRestoreShow(false);
+  card.hidden = false;
+  onbShow(1);
+}
+function onbIsOpen(){ const c = onbEl('onb-card'); return !!c && !c.hidden; }
+function onbClose(){ const c = onbEl('onb-card'); if(c) c.hidden = true; }
+function onbShow(n){
+  const card = onbEl('onb-card'); if(!card) return;
+  onbStepNow = n;
+  for(let i = 1; i <= 4; i++){
+    const pane = onbEl('onb-pane-'+i);
+    if(pane) pane.hidden = (i !== n);
+  }
+  card.querySelectorAll('#onb-dots i').forEach((d,i) => d.classList.toggle('on', i < n));
+  const box = card.querySelector('.modal'); if(box) box.scrollTop = 0;
+  if(n === 3) onbCalc();
+  if(n === 4) onbGreet();
+}
+function onbGo(n){
+  // Перед расчётами сохраняем введённое: третьему шагу нужен уже настоящий профиль.
+  if(n === 3) onbApply(false);
+  onbShow(n);
+}
+// Знакомство видно ровно тогда, когда оно не пройдено. Пока окно открыто, повторные
+// вызовы его не трогают: renderDashboard идёт каждые полминуты, и сброс на первый
+// шаг посреди заполнения был бы худшим, что может случиться.
+function refreshOnboard(){
+  const card = onbEl('onb-card'); if(!card) return;
+  if((data.profile||{}).onboarded){ card.hidden = true; return; }
+  if(card.hidden) onbOpen();
+}
+// Вернувшийся человек вошёл на новом устройстве: знакомство там уже пройдено, и
+// окно закрывается само, а не спрашивает всё заново.
+function onbAfterSync(){
+  if(!onbIsOpen()) return;
+  if((data.profile||{}).onboarded){ onbClose(); showToast('С возвращением'); }
+}
+// «Заполнить всё сразу» — знакомство уступает окну настроек: там те же поля плюс
+// тема, цель по талии и ручные нормы. Имя переносим, чтобы не вводить дважды.
+function onboardNext(){
+  data = loadData();
+  const name = onbVal('onb-name');
+  if(name) data.profile = {...(data.profile||{}), name:name};
   saveData(data);
   renderProfileLabels();
   showSettings(true);
+}
+// «Показать обучение заново» из настроек: отметка снимается, окно открывается.
+function restartOnboarding(){
+  data = loadData();
+  data.profile = {...(data.profile||{}), onboarded:false};
+  saveData(data);
+  const m = onbEl('settings-modal'); if(m) m.remove();
+  onbOpen();
+  showToast('Пройдём знакомство заново');
+}
+
+// ---- Третий шаг: числа и объяснения к ним ----
+// Ни одного числа «просто так»: у каждого видно, откуда оно и что означает.
+function onbCalc(){
+  const box = onbEl('onb-num'); if(!box) return;
+  const f = onbFields();
+  const p = {...profileOf(data), ...onbProfileFrom(f)};
+  const w = f.weight || latestWeight(data);
+  const comp = bodyComp(p, w, f.waist, f.neck, f.hips);
+  const goal = goalOf(p);
+  const rows = [];
+  const push = (v, title, text, dim) => rows.push(
+    '<div class="row'+(dim ? ' dim' : '')+'"><span class="v">'+v+'</span>'+
+    '<span class="t"><b>'+title+'</b>'+text+'</span></div>');
+  const n1 = v => String(v).replace('.',',');
+
+  // Калории: показываем, из чего сложилось, иначе числу нельзя верить.
+  const kcal = calcKcalNorm(p, w);
+  const prot = calcProteinNorm(w, p);
+  let kcalText;
+  if(!w || !p.height || !p.age){
+    kcalText = 'Рост, вес и возраст известны не все, поэтому взята общая норма. '+
+      'Впишешь их — норма станет твоей.';
+  } else {
+    const bmr = 10*w + 6.25*p.height - 5*p.age + (p.sex === 'f' ? -161 : 5);
+    const act = ACTIVITY[p.activity] || ACTIVITY.light;
+    kcalText = 'Базовый обмен <b>'+Math.round(bmr)+' ккал</b> — столько тело тратит лёжа. '+
+      'С активностью «'+ACTIVITY_LABELS[p.activity]+'» это '+Math.round(bmr*act)+' ккал, '+
+      goal.phrase+' — итог. Ешь столько, и вес пойдёт '+(isGain(p) ? 'вверх' : 'вниз')+'.';
+  }
+  push(kcal+' <small>ккал</small>', 'Норма калорий', kcalText);
+
+  push(prot ? prot+' <small>г</small>' : '—', 'Белок',
+    prot ? n1(goal.protein)+' г на килограмм веса. Белок сохраняет мышцы, пока уходит жир: '+
+      'без него дефицит съедает мышцы, а не жир.' :
+      'Появится, когда будет вес: '+n1(goal.protein)+' г на килограмм веса.',
+    !prot);
+
+  const water = waterNorm(w, p.activity);
+  push(water ? n1(water)+' <small>л</small>' : '—', 'Вода',
+    water ? 'Около 30 мл на килограмм'+(p.activity === 'low' ? '' : ' плюс добавка за активность')+
+      '. Вода не сжигает жир, но без неё хуже самочувствие и заметнее отёки.' :
+      'Появится, когда будет вес: примерно 30 мл на килограмм.', !water);
+
+  push(comp.bmi ? n1(comp.bmi) : '—', 'ИМТ',
+    comp.bmi ? bmiText(comp.bmi) : 'Нужны рост и вес.', !comp.bmi);
+
+  // Процент жира по обхватам: важна не столько цифра, сколько её движение.
+  push(comp.ok ? n1(comp.bf)+' <small>%</small>' : '—', 'Процент жира',
+    comp.ok ? 'По обхватам, формула ВМС США. Погрешность 3–4%, поэтому смотри на динамику, '+
+      'а не на одно число. Сухая масса <b>'+n1(comp.leanKg)+' кг</b>, жир '+n1(comp.fatKg)+' кг.' :
+      'Нужны талия и шея'+(f.sex === 'f' ? ' и бёдра' : '')+' — по ним и считается процент жира.',
+    !comp.ok);
+
+  const target = bfTargetFor(p);
+  const hint = comp.ok ? bodyHint(p, comp, f.goalWeight) : '';
+  push(comp.ok ? '≤'+n1(target)+' <small>%</small>' : '—', 'Ориентир по цели',
+    hint || 'Ориентир появится, когда будут обхваты и желаемый вес.', !hint);
+
+  box.innerHTML = rows.join('');
+}
+// ---- Четвёртый шаг: приветствие по имени и что получилось ----
+function onbGreet(){
+  const p = profileOf(data);
+  const name = String(p.name||'').trim();
+  const h = onbEl('onb-greet-h');
+  if(h) h.textContent = name ? (name+', всё готово 👋') : 'Всё готово 👋';
+  const lead = onbEl('onb-greet-lead');
+  if(lead){
+    const bits = [];
+    if(p.kcalNorm) bits.push(p.kcalNorm+' ккал');
+    if(p.proteinNorm) bits.push(p.proteinNorm+' г белка');
+    lead.textContent = (bits.length ? 'Твой день: '+bits.join(' и ')+'. ' : '')+
+      'Вот что есть внутри и куда нажимать. Загляни — займёт минуту.';
+  }
+}
+function onbFinish(){
+  onbApply(true);
+  onbClose();
+  renderDashboard();
+  showToast('Приятного пользования');
+}
+
+// ---- Аккаунт на первом шаге ----
+function onbMsg(text, isErr){
+  const el = onbEl('onb-acc-msg'); if(!el) return;
+  el.className = 'acc-msg' + (isErr ? ' err' : '');
+  el.textContent = text || '';
+}
+// Сеть может отвалиться совсем: тогда браузер отвечает техническим «Failed to fetch»,
+// а человеку нужно понятное «нет связи» — и напоминание, что и без неё всё работает.
+function onbErrText(e){
+  const m = (e && e.message) || '';
+  if(!m || /failed to fetch|networkerror|load failed|network request failed|timeout/i.test(m)){
+    return 'Нет связи с интернетом — попробуй позже. Без аккаунта приложение работает как обычно.';
+  }
+  return m;
+}
+// Проверяем до отправки: понятная подсказка лучше кода ошибки от Firebase.
+function onbCreds(){
+  const e = onbVal('onb-email');
+  const p = ((onbEl('onb-pass')||{}).value)||'';
+  if(!e){ onbMsg('Введи почту', true); return null; }
+  if(e.indexOf('@') < 1 || e.indexOf('.') < 0){ onbMsg('Это не похоже на адрес почты', true); return null; }
+  if(!p){ onbMsg('Введи пароль', true); return null; }
+  if(p.length < 6){ onbMsg('Пароль слишком короткий — нужно минимум 6 знаков', true); return null; }
+  return {email:e, password:p};
+}
+async function onbAccount(kind){
+  const c = onbCreds(); if(!c) return;
+  const creating = kind === 'up';
+  onbMsg(creating ? 'Создание аккаунта…' : 'Вход…');
+  try{
+    if(creating) await authSignUp(c.email, c.password);
+    else await authSignIn(c.email, c.password);
+    onbMsg('');
+    showToast(creating ? 'Аккаунт создан' : 'Вход выполнен');
+    // Дальше данные едут в облако. Если знакомство уже проходили на другом
+    // устройстве, профиль придёт из облака и окно закроется само.
+    syncNow();
+    if(onbIsOpen()) onbGo(2);
+  }catch(e){ onbMsg(onbErrText(e), true); }
+}
+function onbRestoreShow(show){
+  const form = onbEl('onb-acc-form'), rest = onbEl('onb-acc-restore');
+  if(form) form.hidden = !!show;
+  if(rest) rest.hidden = !show;
+  onbMsg('');
+  if(show){
+    const r = onbEl('onb-email-restore');
+    if(r && !r.value) r.value = onbVal('onb-email');
+    if(r) r.focus();
+  }
+}
+// Письмо для смены пароля отправляет Firebase: приложению пароль знать не нужно,
+// и оно его нигде не хранит.
+async function onbPasswordReset(){
+  const e = onbVal('onb-email-restore') || onbVal('onb-email');
+  if(!e){ onbMsg('Введи почту — письмо со ссылкой придёт на неё', true); return; }
+  if(e.indexOf('@') < 1 || e.indexOf('.') < 0){ onbMsg('Это не похоже на адрес почты', true); return; }
+  onbMsg('Отправка письма…');
+  try{
+    await authPasswordReset(e);
+    onbMsg('Письмо отправлено на '+e+'. Открой его, задай новый пароль — и возвращайся входить.');
+  }catch(err){
+    const m = onbErrText(err);
+    onbMsg(/адреса нет/i.test(m) ? 'Такого адреса нет — проверь написание или создай аккаунт.' : m, true);
+  }
 }
 // Подсветка выбранной темы без пересборки всего окна.
 function renderThemePicker(){
@@ -2554,6 +3127,10 @@ function showSettings(firstRun){
       '</div>'+
       '<span class="set-hint" id="set-theme-hint">'+THEMES[currentTheme()].hint+'</span></div>'+
     (firstRun ? '' : accountBlock())+
+    (firstRun ? '' : '<div class="set-group" style="margin-top:18px"><span class="set-lbl">Знакомство</span>'+
+      '<div class="set-btns" style="margin-top:0"><button class="btn btn-outline" type="button" '+
+        'onclick="restartOnboarding()">Показать обучение заново</button></div>'+
+      '<span class="set-hint">Четыре шага: аккаунт, цель и данные, расчёты и мини-гид.</span></div>')+
     '<div class="set-btns">'+
       (firstRun ? '<button class="btn btn-outline" type="button" onclick="skipOnboarding()">Позже</button>' : '')+
       '<button class="btn btn-primary" type="button" onclick="saveSettings()">Сохранить</button>'+
@@ -2586,7 +3163,7 @@ function saveSettings(){
   data.profile = {...(data.profile||{}), ...f, onboarded:true};
   // Первый замер берём из этого же окна: иначе прогрессу не от чего считаться.
   if(w && !(data.measurements||[]).length){
-    const bf = (f.neck && f.height && wa) ? navyBf(wa, f.neck, f.height) : 0;
+    const bf = (f.neck && f.height && wa) ? navyBf(wa, f.neck, f.height, f.hips, f.sex) : 0;
     data.measurements = [{date: localDateKey(), weight:w, waist:wa, neck:f.neck||0, bf:bf}];
   }
   if(saveData(data)) showToast('Профиль сохранён');
@@ -3912,6 +4489,13 @@ async function authSignUp(email, password){
     { email, password, returnSecureToken: true });
   return authTakeResult(j, email);
 }
+// Письмо для смены пароля. Ссылку присылает Firebase, приложению пароль знать
+// незачем — и хранить его оно не будет. Ответ приходит тем же словарём ошибок,
+// поэтому «такого адреса нет» человек видит по-русски, а не кодом EMAIL_NOT_FOUND.
+async function authPasswordReset(email){
+  return authRequest(AUTH_URL + 'sendOobCode?key=' + encodeURIComponent(SYNC_CFG.apiKey),
+    { requestType:'PASSWORD_RESET', email: email });
+}
 // Токен живёт час, поэтому меняем его заранее, а не в момент отказа.
 async function authRefreshToken(){
   if(!auth.refreshToken) throw new Error('Нужен вход');
@@ -4163,6 +4747,9 @@ async function syncNow(){
       _prevSnap = null; initSnap(data);
       saveLocal(data); refreshCurrentPage();
     }
+    // Профиль мог приехать из облака уже пройденным знакомством — тогда окно
+    // знакомства закрывается само (см. onbAfterSync).
+    try{ onbAfterSync(); }catch(e){}
     syncLastAt = Date.now();
     if(docError){
       syncFailCount++;

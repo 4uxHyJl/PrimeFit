@@ -493,6 +493,22 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     --shadow:0 1px 2px rgba(var(--shadow-rgb),.4);
     --shadow-lg:0 18px 44px rgba(var(--shadow-rgb),.6);
   }
+  /* ---------- Системные панели телефона ----------
+     Строка состояния сверху, полоска жестов снизу, вырезы камеры по бокам.
+     Берём их всегда, а не только в режиме установленного приложения: в оболочке
+     Android медиазапрос display-mode:standalone не срабатывает (WebView сообщает
+     обычный режим), поэтому отступы там не применялись вовсе — хотя
+     viewport-fit=cover (строка 5) растягивает страницу под самые панели.
+     Там, где вырезов нет, env() равен нулю: вёрстка остаётся прежней, пустой
+     полосы ни у кого не появляется. Считается до первой отрисовки, без сценария:
+     класс «внутри приложения» пришлось бы ставить из JS, а мост Capacitor к тому
+     моменту ещё не готов — заголовок успел бы мигнуть под часами. */
+  :root {
+    --sat: env(safe-area-inset-top, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+    --sar: env(safe-area-inset-right, 0px);
+  }
   *{margin:0;padding:0;box-sizing:border-box}
   html{font-size:16px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
   body{font-family:var(--font);font-size:14px;background:var(--bg);color:var(--text);
@@ -504,9 +520,14 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .ic.s{width:18px;height:18px}
 
   /* ---------- Боковой рейл ---------- */
+  /* Рейл упирается в верх и в низ экрана, поэтому системные отступы его касаются:
+     строка состояния сверху (в горизонтали она тонкая, но есть), полоска жестов
+     снизу, вырез камеры слева. Отступ слева задан смещением, а не полем: иначе
+     вырез съел бы ширину рейла и подписи разделов сжались бы вдвое. */
   nav{width:96px;background:var(--surface);border-right:1px solid var(--border);
-    display:flex;flex-direction:column;align-items:center;padding:18px 8px;gap:4px;
-    position:fixed;top:0;left:0;bottom:0;z-index:100}
+    display:flex;flex-direction:column;align-items:center;
+    padding:calc(18px + var(--sat)) 8px calc(18px + var(--sab));
+    gap:4px;position:fixed;top:0;left:var(--sal);bottom:0;z-index:100}
   nav .logo{display:flex;flex-direction:column;align-items:center;gap:7px;margin-bottom:14px;width:100%}
   nav .logo .mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;
     background:var(--accent);color:var(--on-accent);font-size:17px;font-weight:900}
@@ -517,13 +538,13 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     border-radius:12px;color:var(--text3);font-size:15px;cursor:text}
   nav .search input{width:0;min-width:0;border:0;background:transparent;padding:0;outline:0;
     color:var(--text);font:inherit;box-shadow:none;opacity:0}
-  nav .search.open{position:fixed;left:12px;top:12px;width:320px;justify-content:flex-start;
+  nav .search.open{position:fixed;left:calc(12px + var(--sal));top:calc(12px + var(--sat));width:320px;justify-content:flex-start;
     gap:8px;padding:0 12px;z-index:120;box-shadow:var(--shadow-lg)}
   nav .search.open input{width:100%;opacity:1}
   nav .search.open kbd{display:inline-block}
   nav .search kbd{display:none;font:11px var(--font);color:var(--text3);
     border:1px solid var(--border);border-radius:5px;padding:1px 5px}
-  nav .search-empty{display:none;position:fixed;left:12px;top:60px;width:320px;padding:10px 14px;
+  nav .search-empty{display:none;position:fixed;left:calc(12px + var(--sal));top:calc(60px + var(--sat));width:320px;padding:10px 14px;
     background:var(--surface2);border:1px solid var(--border);border-radius:12px;
     color:var(--text3);font-size:12px;z-index:120}
   nav .nav-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
@@ -541,8 +562,14 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
 
   /* ---------- Основная область ---------- */
   /* min-width:0 обязателен: без него флекс-элемент не сжимается ниже ширины
-     полотна графика и страница вылезает вбок ровно на ширину полосы прокрутки. */
-  main{flex:1;min-width:0;margin-left:96px;padding:30px 36px 56px;max-width:1500px;min-height:100vh}
+     полотна графика и страница вылезает вбок ровно на ширину полосы прокрутки.
+     Верх — строка состояния: заголовок «Привет» и подпись плана больше не уезжают
+     под часы. Низ — полоска жестов (запас и под содержимым, и под нижним меню).
+     Слева отступа на вырез нет: эту кромку закрывает рейл, он сам сдвинут на --sal.
+     Справа — есть: в горизонтали вырез уходит именно туда. */
+  main{flex:1;min-width:0;margin-left:calc(96px + var(--sal));
+    padding:calc(30px + var(--sat)) calc(36px + var(--sar)) calc(56px + var(--sab)) 36px;
+    max-width:1500px;min-height:100vh}
   h1{font-size:25px;font-weight:650;margin-bottom:4px;letter-spacing:-.5px;color:var(--text)}
   .subtitle{color:var(--text2);font-size:13px;margin-bottom:22px}
   h2{font-size:17px;font-weight:650;margin-bottom:14px;display:flex;align-items:center;
@@ -878,8 +905,11 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
 
   /* ---------- Таймер отдыха: открывается кнопкой, а не висит поверх страницы ---------- */
   /* 320 — выше нижней панели навигации (250) и модалки рецепта (300), ниже видео и тоста. */
+  /* Он же — то самое плавающее уведомление об идущей тренировке: карточка рисуется
+     поверх приложения, поэтому и она держится ниже строки состояния и левее выреза. */
   .timer-modal{position:fixed;inset:0;z-index:320;display:flex;align-items:center;justify-content:center;
-    padding:20px;background:var(--overlay-strong)}
+    padding:calc(20px + var(--sat)) calc(20px + var(--sar)) calc(20px + var(--sab)) calc(20px + var(--sal));
+    background:var(--overlay-strong)}
   .timer-modal[hidden]{display:none}
   .timer-card{position:relative;background:var(--surface);border:1.5px solid var(--border);
     border-radius:var(--radius);padding:22px 28px;min-width:250px;text-align:center;
@@ -1050,7 +1080,8 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
 
   /* ---------- Модальные окна ---------- */
   .modal-overlay,.wiz-overlay{position:fixed;inset:0;background:var(--overlay);z-index:300;display:flex;
-    align-items:center;justify-content:center;backdrop-filter:blur(4px);padding:16px}
+    align-items:center;justify-content:center;backdrop-filter:blur(4px);
+    padding:calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal))}
   /* Знакомство — свой оверлей при том же виде: оно живёт над разделами, но под окнами
      (настройки открываются прямо из него), и его не смахивают те, кто закрывает «все модалки». */
   .wiz-overlay{z-index:290}
@@ -1260,7 +1291,8 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
 
   /* ---------- Видео ---------- */
   .video-modal-overlay{position:fixed;inset:0;background:var(--overlay-strong);z-index:400;
-    display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);padding:16px}
+    display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px);
+    padding:calc(16px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal))}
   .video-modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
     width:100%;max-width:860px;position:relative;box-shadow:var(--shadow-lg);overflow:hidden}
   .video-modal .close-video{position:absolute;top:12px;right:12px;width:36px;height:36px;
@@ -1272,7 +1304,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     top:0;left:0;width:100%;height:100%;background:#000}
 
   /* ---------- Всплывающее сообщение ---------- */
-  .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:500;
+  .toast{position:fixed;bottom:calc(28px + var(--sab));left:50%;transform:translateX(-50%);z-index:500;
     background:var(--surface);border:1px solid var(--accent);color:var(--text);padding:14px 26px;
     border-radius:var(--radius-sm);font-weight:650;font-size:14px;box-shadow:var(--shadow-lg);
     animation:su .3s ease-out,fo .3s ease-out 2.7s forwards}
@@ -1394,7 +1426,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .more-row:hover .more-go{color:var(--accent)}
 
   /* ---------- PWA ---------- */
-  .install-banner{position:fixed;left:50%;bottom:26px;z-index:400;width:min(560px,calc(100% - 32px));
+  .install-banner{position:fixed;left:50%;bottom:calc(26px + var(--sab));z-index:400;width:min(560px,calc(100% - 32px));
     transform:translateX(-50%) translateY(150%);opacity:0;pointer-events:none;
     display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--surface2);
     border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);
@@ -1413,7 +1445,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   /* Баннер обновления. Похож на баннер установки, но это отдельный элемент:
      баннер установки в полноэкранном режиме прячется, а обновление нужно как
      раз там — внутри приложения. */
-  .update-banner{position:fixed;left:50%;bottom:26px;z-index:410;width:min(560px,calc(100% - 32px));
+  .update-banner{position:fixed;left:50%;bottom:calc(26px + var(--sab));z-index:410;width:min(560px,calc(100% - 32px));
     transform:translateX(-50%) translateY(150%);opacity:0;pointer-events:none;
     display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--surface2);
     border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);
@@ -1440,7 +1472,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .upd-list li::before{content:'';position:absolute;left:2px;top:7px;width:5px;height:5px;
     border-radius:50%;background:var(--accent)}
 
-  .offline-badge{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;z-index:420;
+  .offline-badge{position:fixed;top:calc(12px + var(--sat));left:50%;z-index:420;
     transform:translateX(-50%) translateY(-190%);opacity:0;display:flex;align-items:center;gap:7px;
     padding:7px 14px;border-radius:100px;background:rgba(var(--yellow-rgb),.15);
     border:1px solid rgba(var(--yellow-rgb),.34);color:var(--yellow);font-size:12px;font-weight:600;
@@ -1458,7 +1490,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
      Планшет
      ============================================================ */
   @media(max-width:1050px){
-    main{padding:26px 26px 48px}
+    main{padding:calc(26px + var(--sat)) calc(26px + var(--sar)) calc(48px + var(--sab)) 26px}
     .dashboard-lower{grid-template-columns:1fr 1fr}
     .feature-copy{max-width:78%}
   }
@@ -1477,7 +1509,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     .ic{width:20px;height:20px}
     nav{width:auto;height:auto;top:auto;right:0;bottom:0;left:0;
       flex-direction:row;align-items:stretch;justify-content:space-around;gap:0;
-      padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+      padding:6px calc(4px + var(--sar)) calc(6px + var(--sab)) calc(4px + var(--sal));
       border-right:0;border-top:1px solid var(--border);z-index:250;background:var(--surface)}
     nav .logo,nav .search,nav .search-empty{display:none}
     /* В полоске четыре ячейки и кнопка-логотип ровно по центру. */
@@ -1501,7 +1533,10 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     nav .si-ring{flex:0 0 28px;width:28px;height:28px}
     nav .si-ring svg{width:16px;height:16px}
     nav .si-ring::after{box-shadow:0 0 0 2px var(--surface)}
-    main{width:100%;max-width:none;margin:0;padding:18px 14px calc(96px + env(safe-area-inset-bottom))}
+    /* Нижняя панель занимает низ экрана, поэтому запас снизу — её высота плюс
+       полоска жестов; по бокам добавляются вырезы (телефон в горизонтали). */
+    main{width:100%;max-width:none;margin:0;
+      padding:calc(18px + var(--sat)) calc(14px + var(--sar)) calc(96px + var(--sab)) calc(14px + var(--sal))}
     h1{font-size:22px}
     .subtitle{font-size:12.5px;margin-bottom:18px}
     h2{font-size:16px}
@@ -1563,15 +1598,15 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
        поэтому на телефоне ей нужны те же узкие отступы, что и остальным таблицам:
        с отступами 14px она не влезала в экран 360 px и уезжала вбок. */
     .table-wrap th,.table-wrap td,#nutrition-content th,#nutrition-content td{padding:10px 11px;font-size:12.5px}
-    .install-banner{bottom:calc(84px + env(safe-area-inset-bottom));flex-wrap:wrap;padding:13px 14px;gap:11px}
+    .install-banner{bottom:calc(84px + var(--sab));flex-wrap:wrap;padding:13px 14px;gap:11px}
     .install-banner .ib-icon{width:40px;height:40px;border-radius:11px}
     .install-banner .ib-text{flex:1 1 calc(100% - 90px)}
     .install-banner .btn{flex:1 1 100%;justify-content:center}
-    .update-banner{bottom:calc(84px + env(safe-area-inset-bottom));flex-wrap:wrap;padding:13px 14px;gap:11px}
+    .update-banner{bottom:calc(84px + var(--sab));flex-wrap:wrap;padding:13px 14px;gap:11px}
     .update-banner .ib-icon{width:40px;height:40px;border-radius:11px}
     .update-banner .ib-text{flex:1 1 calc(100% - 90px)}
     .update-banner .btn{flex:1 1 100%;justify-content:center}
-    .toast{bottom:calc(88px + env(safe-area-inset-bottom));padding:12px 20px;font-size:13px;max-width:calc(100% - 28px);text-align:center}
+    .toast{bottom:calc(88px + var(--sab));padding:12px 20px;font-size:13px;max-width:calc(100% - 28px);text-align:center}
   }
   @media(max-width:640px){
     .note-new textarea{min-height:66px;font-size:13.5px}
@@ -1583,7 +1618,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     .note-h{gap:8px}
   }
   @media(max-width:380px){
-    main{padding-left:11px;padding-right:11px}
+    main{padding-left:calc(11px + var(--sal));padding-right:calc(11px + var(--sar))}
     nav .nav-item{font-size:8.5px}
     .ring{width:92px;height:92px;flex-basis:92px}
     .ring-hole{width:72px;height:72px}
@@ -1592,15 +1627,23 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     .card-value{font-size:22px}
   }
 
+  /* Режим установленного приложения (PWA). Раньше ТОЛЬКО здесь и жили отступы на
+     системные панели — из-за этого в оболочке Android (там display-mode обычный,
+     не standalone) они не применялись вовсе. Теперь отступы общие (см. блок
+     «Системные панели телефона»), а тут остались лишь своя высота полей и запись
+     через ту же переменную. Правило перекрывает padding-top целиком, а не
+     добавляется к нему, поэтому отступ не удваивается. */
   @media(display-mode:standalone){
     .pwa-only{display:inline-flex}
-    main{padding-top:calc(20px + env(safe-area-inset-top))}
-    nav{padding-top:calc(18px + env(safe-area-inset-top))}
+    main{padding-top:calc(20px + var(--sat))}
+    nav{padding-top:calc(18px + var(--sat))}
     .install-banner{display:none}
   }
   @media(display-mode:standalone) and (max-width:640px){
+    /* Полоска разделов внизу: сверху над ней строка состояния не лежит, поэтому
+       отступа сверху у неё нет — только своя высота. */
     nav{padding-top:6px}
-    main{padding-top:calc(18px + env(safe-area-inset-top))}
+    main{padding-top:calc(18px + var(--sat))}
   }
 
   /* ---------- Обзор: тренировки недели + мини-показатели ---------- */
@@ -2249,6 +2292,8 @@ const THEMES = {
 // Условия открытия. Правила простые и проверяемые — все считаются по дневнику
 // еды, отметкам тренировок и замерам. Сезонные темы ни за что не выдаются: у них
 // условие — календарь, и оно не сохраняется, иначе сезонная тема стала бы вечной.
+// У условий про вес текст — функция от профиля: на похудении и на наборе это
+// разные слова и разный счёт, а условие у них одно (см. weightNeedText).
 const THEME_NEEDS = {
   food5:    { text:'Записать еду в 5 разных днях',           unit:'дн',  need:5,  have:d => mealDays(d).length },
   food7row: { text:'Записывать еду 7 дней подряд',           unit:'дн',  need:7,  have:d => longestRun(mealDays(d), 1) },
@@ -2256,7 +2301,7 @@ const THEME_NEEDS = {
   norm3:    { text:'Уложиться в норму калорий 3 дня подряд', unit:'дн',  need:3,  have:d => longestRun(normDays(d), 1) },
   train10:  { text:'Отметить 10 тренировок',                 unit:'тр',  need:10, have:d => doneTrainings(d) },
   meas4w:   { text:'Делать замер 4 недели подряд',           unit:'нед', need:4,  have:d => longestRun(measWeeks(d), 7) },
-  minus5:   { text:'Сбросить 5 кг от первого замера',        unit:'кг',  need:5,  have:d => lostKg(d) },
+  minus5:   { text:(p, def) => weightNeedText(p, def.need), unit:'кг',  need:5,  have:(d, p) => weightMovedKg(d, p) },
   october:  { text:'Тема октября',  season:'октябрь',            have:d => new Date().getMonth() === 9 ? 1 : 0 },
   winter:   { text:'Тема зимы',     season:'декабрь–февраль',    have:d => [11,0,1].indexOf(new Date().getMonth()) >= 0 ? 1 : 0 }
 };
@@ -2300,12 +2345,25 @@ function measWeeks(d){
   });
   return Object.keys(seen).sort();
 }
-function lostKg(d){
+// Условия про вес зависят от цели: на похудении человек сбрасывает килограммы, на
+// наборе — набирает. Слова и направление берём из одного описания, поэтому подпись
+// условия не может разойтись с проверкой, а любая новая тема с весом получает это
+// правило целиком. В GOALS сейчас две цели — потеря и набор; если появится третья,
+// ей нужна своя строка здесь (иначе она молча считалась бы похудением).
+const WEIGHT_MOVES = { lose:{ verb:'Сбросить' }, gain:{ verb:'Набрать' } };
+function weightMoveOf(p){ return WEIGHT_MOVES[goalKind(p)] || WEIGHT_MOVES.lose; }
+// «Сбросить 5 кг от первого замера» или «Набрать 5 кг от первого замера» — одна и
+// та же фраза с глаголом от цели и общим числом килограммов.
+function weightNeedText(p, kg){
+  const n = String(Math.round((Number(kg) || 0) * 10) / 10).replace('.', ',');
+  return weightMoveOf(p).verb + ' ' + n + ' кг от первого замера';
+}
+// Сколько килограммов человек уже прошёл от первого замера в сторону своей цели.
+// Считает это goalSpan — та же функция, что даёт расстояние до цели, поэтому
+// направление задано в одном месте: вниз на похудении, вверх на наборе.
+function weightMovedKg(d, p){
   const m = (((d || {}).measurements) || []).filter(x => x && Number(x.weight) > 0);
-  if(m.length < 2) return 0;
-  const first = Number(m[0].weight);
-  const low = Math.min(...m.map(x => Number(x.weight)));
-  return Math.max(0, Math.round((first - low) * 10) / 10);
+  return m.reduce((best, x) => Math.max(best, goalSpan(d, {...p, goalWeight: Number(x.weight)})), 0);
 }
 function dayTime(key){
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key || ''));
@@ -2329,10 +2387,15 @@ function longestRun(keys, step){
 function themeNeedState(key){
   const def = THEME_NEEDS[key];
   if(!def) return null;
-  if(def.season) return { def, have: 0, need: 0, done: !!def.have(data) };
-  const raw = Number(def.have(data)) || 0;
+  // Профиль читаем всегда: у условий про вес и текст, и проверка зависят от цели.
+  // Текст-функция получает и само условие: число в подписи берётся из того же need,
+  // которое проверяется, поэтому разойтись они не могут.
+  const p = profileOf(data);
+  const text = typeof def.text === 'function' ? def.text(p, def) : def.text;
+  if(def.season) return { def, text, have: 0, need: 0, done: !!def.have(data, p) };
+  const raw = Number(def.have(data, p)) || 0;
   const have = Math.min(def.need, Math.max(0, Math.round(raw * 10) / 10));
-  return { def, have, need: def.need, done: have >= def.need };
+  return { def, text, have, need: def.need, done: have >= def.need };
 }
 // Текст прогресса: «2 из 3 дней». Ничего не обещаем, пока условие не выполнено.
 function themeProgressText(key){
@@ -2453,8 +2516,8 @@ function themeRowHTML(key){
   const st = themeNeedState(def.need);
   const active = currentTheme() === key;
   let note = def.hint;
-  if(!open && st) note = st.def.season ? themeProgressText(def.need) : 'Закрыто: ' + st.def.text + ' — ' + themeProgressText(def.need);
-  else if(!def.open && def.need) note = def.hint + ' · открыта: ' + (st && st.def.text ? st.def.text.toLowerCase() : 'за достижение');
+  if(!open && st) note = st.def.season ? themeProgressText(def.need) : 'Закрыто: ' + st.text + ' — ' + themeProgressText(def.need);
+  else if(!def.open && def.need) note = def.hint + ' · открыта: ' + (st && st.text ? st.text.toLowerCase() : 'за достижение');
   return '<button type="button" class="th-row' + (active ? ' active' : '') + (open ? '' : ' locked') +
     '" data-theme="' + key + '"' + (open ? '' : ' data-locked="1"') +
     ' onclick="setTheme(\'' + key + '\')">' +
@@ -2495,7 +2558,7 @@ function setTheme(name){
     const st = themeNeedState(def.need);
     showToast(st && st.def.season
       ? 'Это сезонная тема: ' + st.def.season
-      : 'Тема откроется, когда: ' + (st ? st.def.text.toLowerCase() : 'выполнится условие'), 'warn');
+      : 'Тема откроется, когда: ' + (st ? st.text.toLowerCase() : 'выполнится условие'), 'warn');
     return false;
   }
   data = loadData();

@@ -557,6 +557,14 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .today-pill{display:inline-block;font-size:10px;letter-spacing:1px;color:var(--accent);
     font-weight:700;margin-bottom:5px}
 
+  /* ---------- Живой фон ---------- */
+  /* Один холст на всё приложение. Лежит НИЖЕ содержимого (отрицательный z-index
+     ставит его над фоном страницы, но под текстом), нажатия не ловит вообще и
+     приглушён — цифры должны читаться не хуже, чем без него. */
+  #bg-canvas{position:fixed;left:0;top:0;width:100%;height:100%;z-index:-1;
+    pointer-events:none;opacity:0;transition:opacity .6s ease}
+  #bg-canvas.on{opacity:var(--bg-dim,.5)}
+
   /* ---------- Сводка дня: кольцо и факты ---------- */
   .diary-summary{display:flex;align-items:center;gap:22px;background:var(--surface);
     border:1px solid var(--border);border-radius:var(--radius);padding:18px 20px;margin-bottom:14px}
@@ -1970,19 +1978,43 @@ const defaultData = {
 // Тема — это набор переменных в стилях, поэтому переключение не трогает разметку.
 // Часть тем открыта сразу, часть — за достижение: тогда у темы есть условие, и
 // оно считается по данным, которые уже лежат в дневнике.
+// У темы может быть живой фон: тип эффекта и его цвет. Само рисование — в общем
+// движке ниже, тема только описывает, что именно двигать. Ночная, светлая и
+// кофе остаются спокойными: на светлом фоне движение мешает читать, а ночная и
+// так основная рабочая.
+const BG_HINTS = {
+  matrix:'Падающие цифры и знаки, как в фильме.',
+  stars:'Звёздное поле: мерцание и очень медленный дрейф.',
+  embers:'Искры и угольки: поднимаются вверх, подрагивают и гаснут.',
+  snow:'Снежинки: падают медленно, покачиваясь.',
+  leaves:'Редкие падающие листья.',
+  dust:'Медленно плывущая золотая пыль с блеском.',
+  pixels:'Редкие пиксельные квадратики и полосы развёртки.',
+  sheen:'Медленные диагональные блики по металлу.',
+  grid:'Неоновая сетка в перспективе и лёгкое свечение.'
+};
 const THEMES = {
   night:{ label:'Ночная', hint:'как сейчас — тёмно-зелёная', swatch:'#4ade80', open:true },
   light:{ label:'Светлая', hint:'дневная, для яркого солнца', swatch:'#127a3a', open:true },
-  gta6:{ label:'Вайс-Сити', hint:'неон, закат и циан', swatch:'linear-gradient(135deg,#ff2d95,#22e0ff)', open:true },
-  matrix:{ label:'Матрица', hint:'чёрный код и зелёное свечение', swatch:'#2bff88', need:'food5' },
-  volcano:{ label:'Вулкан', hint:'уголь и раскалённый оранжевый', swatch:'linear-gradient(135deg,#ff3d1f,#ffb02e)', need:'train10' },
-  space:{ label:'Космос', hint:'глубокий синий со звёздами', swatch:'linear-gradient(135deg,#4f6bff,#c9a6ff)', need:'food30' },
-  steel:{ label:'Сталь', hint:'серый металл и жёлтый', swatch:'#ffd23f', need:'meas4w' },
-  gold:{ label:'Золото', hint:'чёрный бархат и золото', swatch:'linear-gradient(135deg,#c98f1f,#ffe9b0)', need:'minus5' },
-  arcade:{ label:'Аркада', hint:'фиолетовый зал и лаймовое табло', swatch:'linear-gradient(135deg,#a855f7,#a3e635)', need:'norm3' },
+  gta6:{ label:'Вайс-Сити', hint:'неон, закат и циан', swatch:'linear-gradient(135deg,#ff2d95,#22e0ff)', open:true,
+    fx:{ type:'grid',  color:'#22e0ff', color2:'#ff2d95', density:1,   speed:1, dim:.75 } },
+  matrix:{ label:'Матрица', hint:'чёрный код и зелёное свечение', swatch:'#2bff88', need:'food5',
+    fx:{ type:'matrix', color:'#2bff88', density:1,   speed:1,  dim:.65 } },
+  volcano:{ label:'Вулкан', hint:'уголь и раскалённый оранжевый', swatch:'linear-gradient(135deg,#ff3d1f,#ffb02e)', need:'train10',
+    fx:{ type:'embers', color:'#ff8a2e', density:1,   speed:1,  dim:.8 } },
+  space:{ label:'Космос', hint:'глубокий синий со звёздами', swatch:'linear-gradient(135deg,#4f6bff,#c9a6ff)', need:'food30',
+    fx:{ type:'stars',  color:'#cfe0ff', density:1,   speed:1,  dim:.8 } },
+  steel:{ label:'Сталь', hint:'серый металл и жёлтый', swatch:'#ffd23f', need:'meas4w',
+    fx:{ type:'sheen',  color:'#dfe9f2', density:1,   speed:.7 } },
+  gold:{ label:'Золото', hint:'чёрный бархат и золото', swatch:'linear-gradient(135deg,#c98f1f,#ffe9b0)', need:'minus5',
+    fx:{ type:'dust',   color:'#ffd469', density:1,   speed:.8, dim:.8 } },
+  arcade:{ label:'Аркада', hint:'фиолетовый зал и лаймовое табло', swatch:'linear-gradient(135deg,#a855f7,#a3e635)', need:'norm3',
+    fx:{ type:'pixels', color:'#7cf7c8', density:.9,  speed:1,  dim:.85 } },
   coffee:{ label:'Кофе', hint:'тёплый коричневый с карамелью', swatch:'#d9a066', need:'food7row' },
-  pumpkin:{ label:'Тыква', hint:'октябрьская: оранжевая и фиолетовая', swatch:'linear-gradient(135deg,#ff9a2e,#8a4fd8)', need:'october' },
-  frost:{ label:'Мороз', hint:'зимняя синева и лёд', swatch:'linear-gradient(135deg,#7fd8ff,#cfefff)', need:'winter' }
+  pumpkin:{ label:'Тыква', hint:'октябрьская: оранжевая и фиолетовая', swatch:'linear-gradient(135deg,#ff9a2e,#8a4fd8)', need:'october',
+    fx:{ type:'leaves', color:'#ffab4a', density:.6,  speed:.8 } },
+  frost:{ label:'Мороз', hint:'зимняя синева и лёд', swatch:'linear-gradient(135deg,#7fd8ff,#cfefff)', need:'winter',
+    fx:{ type:'snow',   color:'#eaf6ff', density:1,   speed:.7, dim:.85 } }
 };
 // Условия открытия. Правила простые и проверяемые — все считаются по дневнику
 // еды, отметкам тренировок и замерам. Сезонные темы ни за что не выдаются: у них
@@ -2238,6 +2270,9 @@ function setTheme(name){
   applyTheme(name);
   rerenderCurrentPage();
   if(typeof renderThemePicker === 'function') renderThemePicker();
+  // Живой фон принадлежит теме: сменилась тема — сменился и он. Передумали —
+  // рисуем: переключение на спокойную тему обязано остановить рисование.
+  if(typeof bgApply === 'function') bgApply();
   return true;
 }
 
@@ -3946,7 +3981,8 @@ function showSettings(firstRun){
         Object.keys(THEMES).map(themeRowHTML).join('')+
       '</div>'+
       '<span class="set-hint" id="set-theme-hint">'+THEMES[currentTheme()].hint+'</span>'+
-      '<div id="set-theme-dev">'+themeDevPanel()+'</div></div>'+
+      '<div id="set-theme-dev">'+themeDevPanel()+'</div>'+
+      bgBox()+'</div>'+
     notifyBox()+
     updateBox()+
     (firstRun ? '' : accountBlock())+
@@ -3978,6 +4014,13 @@ function showSettings(firstRun){
       notifySetEnabled(nbtn.dataset.v === 'on');
       return;
     }
+    // Живой фон: применяется сразу, кнопку «Сохранить» ждать не надо.
+    const bgbtn = e.target.closest('#set-bg button');
+    if(bgbtn){
+      bgbtn.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === bgbtn));
+      bgSetEnabled(bgbtn.dataset.v === 'on');
+      return;
+    }
     if(e.target === modal && !firstRun) modal.remove();
   });
   modal.addEventListener('input', settingsPreview);
@@ -3987,6 +4030,7 @@ function showSettings(firstRun){
   initNotifyBox();
   renderUpdateBox();
   renderThemePicker();
+  renderBgBox();
   if(firstRun){ const n = document.getElementById('set-name'); if(n && !n.value) n.focus(); }
 }
 function saveSettings(){
@@ -6539,10 +6583,386 @@ function initUpdate(){
   });
 }
 
+// ---------------------------------------------------------------------------
+// Живой фон. Один холст на всё приложение, тип эффекта и его цвет задаёт тема.
+// Никаких библиотек и сети: только канвас и время.
+//
+// Дисциплина рисования (всё это проверяется в dev/verify_bg.js):
+//   • кадры не чаще 20 в секунду, лишние пропускаем;
+//   • если кадры не успевают, плотность частиц падает сама (до четверти);
+//   • свёрнутое приложение не рисует ни одного кадра, возврат — продолжает;
+//   • системная просьба «уменьшить движение» уважается: не рисуем совсем;
+//   • переключатель в настройках выключает фон целиком;
+//   • эффект живёт только в своей теме.
+// Глифы «Матрицы» заданы кодами (String.fromCharCode) — вставлять их в файл
+// текстом нельзя, это риск для кодировки.
+// ---------------------------------------------------------------------------
+const BG_ANIM_KEY = 'pf_bg_anim';          // выключатель фона, на этом устройстве
+const BG_FPS = 20;                          // больше 20 кадров в секунду не нужно
+const BG_GAP = 1000 / BG_FPS;               // 50 мс между кадрами
+const BG_FONT = 14, BG_LINE = 15;           // кегль и шаг строк в колонках
+const BG_MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
+
+const bg = {
+  canvas:null, ctx:null, W:0, H:0, dpr:1,
+  type:'', spec:null, parts:[], cols:[],
+  raf:0, last:0, t:0, draws:0, density:1, slow:0, avgGap:BG_GAP
+};
+// Часть работы — методы самого движка: так их видно и в отладке, и в проверках.
+bg.fill = bgFill;      // пересобрать частицы
+bg.tick = bgTick;      // один такт: решает, рисовать ли и с какой плотностью
+bg.draw = bgDraw;      // нарисовать текущий эффект
+bg.stop = bgStop;      // остановить цикл (нужно проверкам и смене темы)
+
+function bgAnimEnabled(){
+  try { return localStorage.getItem(BG_ANIM_KEY) !== 'off'; } catch(e){ return true; }
+}
+function bgSetEnabled(on){
+  try { localStorage.setItem(BG_ANIM_KEY, on ? 'on' : 'off'); } catch(e){}
+  bgApply();
+  if(typeof renderBgBox === 'function') renderBgBox();
+}
+// Системная просьба уменьшить движение — это не пожелание, а требование.
+function bgReducedMotion(){
+  try { return !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  catch(e){ return false; }
+}
+function bgSpec(){
+  const def = THEMES[currentTheme()];
+  return (def && def.fx) ? def.fx : null;
+}
+function bgShouldRun(){
+  return !!bgSpec() && bgAnimEnabled() && !bgReducedMotion() && !document.hidden;
+}
+function bgColor(c, a){
+  const h = String(c || '#ffffff').replace('#','');
+  const n = parseInt(h.length === 3 ? h[0]+h[0]+h[1]+h[1]+h[2]+h[2] : h, 16) || 0;
+  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+// Глифы: катакана, половинные цифры и обычные знаки. Кодами, не текстом.
+function bgGlyph(){
+  const r = Math.random();
+  if(r < .5)  return String.fromCharCode(0x30A0 + Math.floor(Math.random() * 0x5F));
+  if(r < .75) return String.fromCharCode(0xFF10 + Math.floor(Math.random() * 10));
+  if(r < .9)  return String.fromCharCode(0x30 + Math.floor(Math.random() * 10));
+  return String.fromCharCode(0x41 + Math.floor(Math.random() * 26));
+}
+function bgInit(){
+  if(bg.canvas || !document.body) return;
+  const c = document.createElement('canvas');
+  c.id = 'bg-canvas';
+  c.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(c);
+  bg.canvas = c;
+  bg.ctx = c.getContext('2d', { alpha:true });
+  bgResize();
+  window.addEventListener('resize', bgResize, { passive:true });
+  window.addEventListener('orientationchange', bgResize, { passive:true });
+  // Свернули приложение или погасили экран — не рисуем ни одного кадра.
+  document.addEventListener('visibilitychange', bgApply);
+  try {
+    const mq = matchMedia('(prefers-reduced-motion: reduce)');
+    if(mq.addEventListener) mq.addEventListener('change', bgApply);
+    else if(mq.addListener) mq.addListener(bgApply);
+  } catch(e){}
+  bgApply();
+}
+function bgResize(){
+  if(!bg.canvas) return;
+  const w = Math.max(1, window.innerWidth || 1), h = Math.max(1, window.innerHeight || 1);
+  bg.dpr = Math.min(2, window.devicePixelRatio || 1);
+  bg.W = w; bg.H = h;
+  bg.canvas.width = Math.round(w * bg.dpr);
+  bg.canvas.height = Math.round(h * bg.dpr);
+  bg.ctx.setTransform(bg.dpr, 0, 0, bg.dpr, 0, 0);
+  bg.fill();
+}
+// Привести холст и цикл в соответствие с темой, настройкой и состоянием экрана.
+function bgApply(){
+  if(!bg.canvas) return;
+  const run = bgShouldRun();
+  const spec = run ? bgSpec() : null;
+  if(!spec){
+    bgStop();
+    bg.canvas.classList.remove('on');
+    return;
+  }
+  if(bg.spec !== spec || bg.type !== spec.type) bgReset(spec);
+  // Приглушение: у каждой темы своё. Неоновая сетка «Вайс-Сити» светит сильнее
+  // прочих эффектов, поэтому её холст гасим отдельно — иначе подписи на фоне
+  // читаются хуже, чем без эффекта.
+  bg.canvas.style.setProperty('--bg-dim', String(.5 * (spec.dim || 1)));
+  bg.canvas.classList.add('on');
+  bgStart();
+}
+function bgStart(){
+  if(bg.raf || !bg.canvas) return;
+  bg.last = 0;
+  bg.raf = requestAnimationFrame(bgFrame);
+}
+function bgStop(){
+  if(bg.raf) cancelAnimationFrame(bg.raf);
+  bg.raf = 0;
+}
+function bgFrame(now){
+  bg.raf = requestAnimationFrame(bgFrame);
+  bg.tick(now);
+}
+// Один такт. Вынесен отдельно, чтобы проверки могли вести кадры вручную:
+// именно здесь решается, рисовать ли вообще и с какой плотностью.
+function bgTick(now){
+  if(!bgShouldRun()){ bgStop(); return false; }
+  if(bg.last && now - bg.last < BG_GAP - 1) return false;   // не частим
+  const gap = bg.last ? now - bg.last : BG_GAP;
+  bg.last = now;
+  bg.avgGap = bg.avgGap * .7 + gap * .3;
+  // Кадры не укладываются в такт — значит частиц слишком много: уменьшаем.
+  if(gap > BG_GAP * 1.6 || bg.avgGap > BG_GAP * 1.35) bg.slow++;
+  else if(bg.slow > 0) bg.slow--;
+  if(bg.slow >= 3 && bg.density > .25){
+    bg.density = Math.max(.25, bg.density * .8);
+    bg.slow = 0;
+    bg.fill();
+  }
+  bg.draw(Math.min(.08, gap / 1000));                        // шаг не больше 80 мс
+  return true;
+}
+function bgReset(spec){
+  bg.spec = spec; bg.type = spec.type;
+  bg.density = 1; bg.slow = 0; bg.avgGap = BG_GAP; bg.draws = 0; bg.t = 0;
+  bg.fill();
+}
+// Частицы под текущий размер экрана и плотность.
+function bgFill(){
+  const s = bg.spec;
+  bg.parts = []; bg.cols = [];
+  if(!s || !bg.W) return;
+  const W = bg.W, H = bg.H, d = bg.density;
+  const rnd = (a,b) => a + Math.random() * (b - a);
+  const area = (W * H) / 1000;
+  const make = n => { const a = []; for(let i = 0; i < n; i++) a.push(null); return a; };
+  if(s.type === 'matrix'){
+    const step = 22, n = Math.max(5, Math.min(90, Math.round(W / step * Math.max(.4, d))));
+    for(let i = 0; i < n; i++){
+      const len = 7 + Math.floor(rnd(0, 7));
+      const g = []; for(let k = 0; k < len + 3; k++) g.push(bgGlyph());
+      bg.cols.push({ x: (i + .5) * (W / n), y: rnd(-H * .3, H), v: rnd(16, 46) * s.speed,
+                     len: len, g: g, fade: rnd(.35, .7) });
+    }
+  } else if(s.type === 'stars'){
+    const n = Math.min(220, Math.round(area * .55 * d));
+    bg.parts = make(n).map(() => {
+      const near = Math.random() < .3;
+      return { x: rnd(0, W), y: rnd(0, H), r: near ? rnd(1.1, 1.9) : rnd(.5, 1.1),
+        a: near ? rnd(.22, .45) : rnd(.12, .3), v: (near ? rnd(2, 6) : rnd(.6, 2)) * s.speed,
+        ph: rnd(0, 6.28), tw: rnd(.5, 1.6), big: near };
+    });
+  } else if(s.type === 'embers'){
+    const n = Math.min(160, Math.round(area * .35 * d));
+    bg.parts = make(n).map(() => bgEmber(rnd(0, W), rnd(0, H), s));
+  } else if(s.type === 'snow'){
+    const n = Math.min(160, Math.round(area * .4 * d));
+    bg.parts = make(n).map(() => ({ x: rnd(0, W), y: rnd(0, H), r: rnd(.9, 2.6),
+      a: rnd(.12, .42), v: rnd(9, 26) * s.speed, ph: rnd(0, 6.28), sw: rnd(.5, 1.6) }));
+  } else if(s.type === 'leaves'){
+    const n = Math.max(5, Math.min(26, Math.round(area * .05 * d)));
+    bg.parts = make(n).map(() => ({ x: rnd(0, W), y: rnd(-H, H), r: rnd(3, 6),
+      a: rnd(.2, .5), v: rnd(14, 30) * s.speed, ph: rnd(0, 6.28), sw: rnd(1.2, 2.6),
+      rot: rnd(0, 6.28), vr: rnd(-.6, .6) }));
+  } else if(s.type === 'dust'){
+    const n = Math.min(180, Math.round(area * .45 * d));
+    bg.parts = make(n).map(() => ({ x: rnd(0, W), y: rnd(0, H), r: rnd(.6, 2.2),
+      a: rnd(.1, .34), vx: rnd(-6, 6) * s.speed, vy: rnd(-4, 4) * s.speed,
+      ph: rnd(0, 6.28), sp: rnd(1.6, 4.2) }));
+  } else if(s.type === 'pixels'){
+    const cell = 9, n = Math.max(8, Math.min(90, Math.round(area * .14 * d)));
+    bg.parts = make(n).map(() => ({ x: Math.round(rnd(0, W) / cell) * cell, y: rnd(0, H),
+      s: cell, v: rnd(2, 5) * s.speed, hold: Math.floor(rnd(0, 6)), a: rnd(.14, .4) }));
+  } else if(s.type === 'sheen'){
+    const n = 3;
+    bg.parts = make(n).map((_, i) => ({ p: i / n + rnd(0, .1), v: rnd(.012, .03) * s.speed,
+      w: rnd(.06, .12), a: rnd(.1, .22) }));
+  }
+}
+function bgEmber(x, y, s){
+  const big = Math.random() < .12;
+  return { x: x, y: y, r: big ? 2.2 : 1 + Math.random() * 1.3, big: big,
+    a: big ? .5 : .3 + Math.random() * .35, v: (big ? 12 : 20 + Math.random() * 34) * s.speed,
+    ph: Math.random() * 6.28, life: 1 };
+}
+function bgClear(){
+  bg.ctx.clearRect(0, 0, bg.W, bg.H);
+}
+// Отрисовка текущего эффекта. Шаг dt — секунды, ограничен сверху.
+function bgDraw(dt){
+  const c = bg.ctx, s = bg.spec;
+  if(!c || !s) return;
+  bg.t += dt; bg.draws++;
+  bgClear();
+  const W = bg.W, H = bg.H, T = bg.t;
+  const rnd = (a,b) => a + Math.random() * (b - a);
+  if(s.type === 'matrix'){
+    c.font = BG_FONT + 'px ' + BG_MONO;
+    c.textBaseline = 'top';
+    bg.cols.forEach(col => {
+      col.y += col.v * dt;
+      if(col.y - col.len * BG_LINE > H + 20){
+        col.y = rnd(-60, -10);
+        col.v = rnd(16, 46) * s.speed;
+      }
+      for(let k = 0; k < col.len; k++){
+        const y = col.y - k * BG_LINE;
+        if(y < -BG_LINE || y > H) continue;
+        c.fillStyle = bgColor(s.color, (k === 0 ? .8 : (1 - k / col.len) * col.fade) * (k === 0 ? 1 : .8));
+        c.fillText(col.g[k % col.g.length], col.x - BG_FONT / 2, y);
+      }
+      if(Math.random() < .1) col.g[Math.floor(Math.random() * col.g.length)] = bgGlyph();
+    });
+  } else if(s.type === 'stars'){
+    bg.parts.forEach(p => {
+      p.y += p.v * dt;
+      if(p.y > H + 2){ p.y = -2; p.x = rnd(0, W); }
+      const tw = .6 + .4 * Math.sin(T * p.tw + p.ph);
+      c.fillStyle = bgColor(s.color, Math.max(.05, p.a * tw));
+      if(!p.big) c.fillRect(p.x, p.y, 1.4, 1.4);
+      else { c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.2832); c.fill(); }
+    });
+  } else if(s.type === 'embers'){
+    bg.parts.forEach((p, i) => {
+      p.y -= p.v * dt;
+      p.x += Math.sin(T * 1.6 + p.ph) * 9 * dt;
+      p.life -= dt * .5;
+      if(p.y < -8 || p.life <= 0) bg.parts[i] = bgEmber(rnd(0, W), H + rnd(0, 30), s);
+      const a = Math.max(0, Math.min(1, p.life)) * p.a;
+      c.fillStyle = bgColor(s.color, a);
+      c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.2832); c.fill();
+    });
+  } else if(s.type === 'snow'){
+    bg.parts.forEach(p => {
+      p.y += p.v * dt;
+      p.x += Math.sin(T * p.sw + p.ph) * 10 * dt;
+      if(p.y > H + 3){ p.y = -3; p.x = rnd(0, W); }
+      if(p.x < -3) p.x = W + 3; else if(p.x > W + 3) p.x = -3;
+      c.fillStyle = bgColor(s.color, p.a);
+      c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.2832); c.fill();
+    });
+  } else if(s.type === 'leaves'){
+    bg.parts.forEach(p => {
+      p.y += p.v * dt;
+      p.x += Math.sin(T * p.sw + p.ph) * 16 * dt;
+      p.rot += p.vr * dt;
+      if(p.y > H + 8){ p.y = -8; p.x = rnd(0, W); }
+      c.save();
+      c.translate(p.x, p.y); c.rotate(p.rot);
+      c.fillStyle = bgColor(s.color, p.a);
+      c.fillRect(-p.r / 2, -p.r / 2, p.r, p.r * 1.6);
+      c.restore();
+    });
+  } else if(s.type === 'dust'){
+    bg.parts.forEach(p => {
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      if(p.x < -4) p.x = W + 4; else if(p.x > W + 4) p.x = -4;
+      if(p.y < -4) p.y = H + 4; else if(p.y > H + 4) p.y = -4;
+      const sp = Math.pow(Math.max(0, Math.sin(T * p.sp + p.ph)), 8);   // редкий блеск
+      c.fillStyle = bgColor(s.color, Math.min(1, p.a * (.5 + sp * 1.2)));
+      c.beginPath(); c.arc(p.x, p.y, p.r * (1 + sp * .5), 0, 6.2832); c.fill();
+    });
+  } else if(s.type === 'pixels'){
+    c.fillStyle = bgColor(s.color, .035);                              // полосы развёртки
+    for(let k = 0; k < 3; k++) c.fillRect(0, ((T * 26 + k * H / 3) % H), W, 1);
+    bg.parts.forEach(p => {
+      p.hold -= dt * 60;
+      if(p.hold <= 0){                                                   // падают рывками
+        p.y += p.s; p.hold = 2 + Math.random() * 4;
+        if(p.y > H){ p.y = -p.s; p.x = Math.round(rnd(0, W) / p.s) * p.s; }
+      }
+      c.fillStyle = bgColor(s.color, p.a);
+      c.fillRect(p.x, p.y, p.s - 2, p.s - 2);
+    });
+  } else if(s.type === 'sheen'){
+    bg.parts.forEach((p, i) => {
+      p.p += p.v * dt;
+      if(p.p > 1.4) p.p -= 1.8;
+      const x = p.p * (W + H) - H, y0 = -H * .2, y1 = H * 1.2;
+      const g = c.createLinearGradient(x, y0, x + H * .5, y1);
+      g.addColorStop(0, bgColor(s.color, 0));
+      g.addColorStop(.5, bgColor(s.color, p.a));
+      g.addColorStop(1, bgColor(s.color, 0));
+      c.fillStyle = g;
+      c.save();
+      c.translate(W / 2, H / 2); c.rotate(-.62); c.translate(-W / 2, -H / 2);
+      c.fillRect(x - H * .15, -H, H * .3 + p.w * W, H * 2.4);
+      c.restore();
+    });
+  } else if(s.type === 'grid'){
+    const hy = H * .62, vx = W * .5;
+    // Свечение у горизонта.
+    const glow = c.createRadialGradient(vx, hy, 0, vx, hy, Math.max(W, H) * .6);
+    glow.addColorStop(0, bgColor(s.color2 || s.color, .08));
+    glow.addColorStop(.55, bgColor(s.color2 || s.color, .03));
+    glow.addColorStop(1, bgColor(s.color, 0));
+    c.fillStyle = glow; c.fillRect(0, 0, W, H);
+    // Сетка уезжает к горизонту: фаза растёт, линии сжимаются к hy.
+    const phase = (T * .09 * s.speed) % 1;
+    c.lineWidth = 1;
+    for(let k = 0; k < 11; k++){
+      const p = ((k + phase) % 11) / 11;
+      const y = hy + (H - hy) * p * p;
+      if(y < hy || y > H) continue;
+      c.strokeStyle = bgColor(s.color, .04 + .16 * p);
+      c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
+    }
+    for(let i = -7; i <= 7; i++){
+      c.strokeStyle = bgColor(s.color, .12);
+      c.beginPath();
+      c.moveTo(vx, hy);
+      c.lineTo(vx + i * W * .16, H + 40);
+      c.stroke();
+    }
+  }
+}
+// Строка состояния фона для проверок и подписи в настройках.
+function bgState(){
+  return { on:!!(bg.canvas && bg.canvas.classList.contains('on')), type:bg.type,
+    running:!!bg.raf, draws:bg.draws, density:bg.density, w:bg.W, h:bg.H,
+    enabled:bgAnimEnabled(), reduced:bgReducedMotion(), hidden:!!document.hidden,
+    theme:currentTheme(), hasFx:!!bgSpec() };
+}
+function bgHintText(){
+  const def = THEMES[currentTheme()];
+  if(bgReducedMotion()) return 'Система просит уменьшить движение — фон не рисуется.';
+  if(!def || !def.fx) return 'В этой теме фон спокойный: на светлом фоне движение мешает читать.';
+  if(!bgAnimEnabled()) return 'Фон выключен — ни одного кадра. Включи, если хочешь движение.';
+  return (BG_HINTS[def.fx.type] || 'Живое движение в этой теме.') +
+    ' Не чаще 20 кадров в секунду; свёрнутое приложение не рисует.';
+}
+function bgBox(){
+  const on = bgAnimEnabled() && !bgReducedMotion();
+  return '<div class="set-group" style="margin-top:14px" id="set-bg-box">'+
+    '<span class="set-lbl">Анимированный фон</span>'+
+    '<div class="set-seg" id="set-bg">'+
+      '<button type="button" data-v="off" class="'+(on ? '' : 'active')+'">Выключен</button>'+
+      '<button type="button" data-v="on" class="'+(on ? 'active' : '')+'">Включён</button>'+
+    '</div>'+
+    '<span class="set-hint" id="set-bg-hint">'+bgHintText()+'</span></div>';
+}
+function renderBgBox(){
+  const seg = document.getElementById('set-bg');
+  if(seg){
+    const on = bgAnimEnabled() && !bgReducedMotion();
+    seg.querySelectorAll('button').forEach(b => b.classList.toggle('active', (b.dataset.v === 'on') === on));
+  }
+  const hint = document.getElementById('set-bg-hint');
+  if(hint) hint.textContent = bgHintText();
+}
+
 function initPWA(){
   initOfflineBadge();
   initInstallUI();
   handleShortcut();
+
+  // Живой фон: холст создаём сразу, дальше он сам следит за темой и экраном.
+  bgInit();
 
   if (inShell()) {
     // Service worker в оболочке не нужен и вреден — см. inShell().

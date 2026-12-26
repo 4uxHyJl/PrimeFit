@@ -63,7 +63,14 @@ jobs:
           echo "sdkmanager: $CMDLINE"
           if [ -n "$CMDLINE" ]; then
             yes | "$CMDLINE" --licenses > /dev/null 2>&1 || true
-            "$CMDLINE" "platform-tools" "platforms;android-35" "build-tools;35.0.0" || true
+            # Ставим обе платформы, которыми пользуются Capacitor 6 и 7: лишняя
+            # ничего не стоит, а сборка потом не споткнётся о нехватку.
+            "$CMDLINE" "platform-tools" "platforms;android-35" "platforms;android-34" \
+              "build-tools;35.0.0" "build-tools;34.0.0" || true
+          fi
+          if ! ls "$SDK/platforms" 2>/dev/null | grep -qE 'android-3[45]'; then
+            echo "::error title=Нет платформы Android::сборке нужна платформа android-34 или android-35, а в SDK их нет. Что стоит: $(ls "$SDK/platforms" 2>/dev/null | tr '\n' ' ')"
+            exit 1
           fi
           echo "что стоит в SDK:"
           ls "$SDK/platforms" 2>/dev/null || true
@@ -107,6 +114,25 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 --decode > android/app/primefit.keystore
           ls -l android/app/primefit.keystore
 
+      - name: Проверить ключ подписи
+        working-directory: apk
+        env:
+          PF_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          PF_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          # Проверяем ключ и пароль до сборки: иначе Gradle упадёт невнятно,
+          # а логи наружу не отдаются. Здесь причина видна сразу.
+          set +e
+          OUT=$(keytool -list -keystore android/app/primefit.keystore -storetype PKCS12 \
+                 -storepass "$PF_STORE_PASSWORD" -alias "$PF_KEY_ALIAS" 2>&1)
+          CODE=$?
+          echo "$OUT"
+          if [ $CODE -ne 0 ]; then
+            echo "::error title=Ключ подписи не читается::$(echo "$OUT" | tr '\n' '|' | tr -s ' ' | cut -c1-600)"
+            exit 1
+          fi
+          echo "ключ и пароль подходят"
+
       - name: Прописать подпись и номер версии
         working-directory: apk
         env:
@@ -126,7 +152,21 @@ jobs:
         working-directory: apk/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
+          # Логи сборки наружу не отдаются, поэтому при падении пересказываем причину
+          # коротким пояснением: его видно в «Annotations» к запуску.
+          set +e
+          ./gradlew assembleRelease --no-daemon --stacktrace > /tmp/gradle.log 2>&1
+          CODE=$?
+          tail -n 45 /tmp/gradle.log
+          if [ $CODE -ne 0 ]; then
+            WHY=$(grep -i -m1 -A8 'What went wrong' /tmp/gradle.log | tr '\n' '|' | tr -s ' ' | cut -c1-900)
+            if [ -z "$WHY" ]; then
+              WHY=$(grep -i -m1 -B2 -A8 -E 'FAILURE|error:' /tmp/gradle.log | tr '\n' '|' | tr -s ' ' | cut -c1-900)
+            fi
+            echo "::error title=Gradle не собрал APK::$WHY"
+            echo "::error title=Окружение сборки::ANDROID_HOME=${ANDROID_HOME:-нет} платформы: $(ls "${ANDROID_HOME}/platforms" 2>/dev/null | tr '\n' ' ')"
+            exit $CODE
+          fi
 
       - name: Переложить готовый файл
         working-directory: apk

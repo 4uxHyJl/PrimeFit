@@ -32,6 +32,18 @@ apk/
 Android не даст поставить обновление, подписанное другим ключом. Ключ делается
 один раз и **хранится вечно**.
 
+Java для этого не нужна: годится OpenSSL, который уже идёт вместе с Git.
+
+```bash
+openssl req -x509 -newkey rsa:2048 -sha256 -days 10950 -nodes \
+  -keyout key.pem -out cert.pem -subj "/CN=PrimeFit/O=PrimeFit/C=RU"
+openssl pkcs12 -export -in cert.pem -inkey key.pem -name primefit \
+  -out primefit.p12 -passout pass:ПАРОЛЬ \
+  -keypbe AES-256-CBC -certpbe AES-256-CBC -macalg sha256
+```
+
+Если под рукой есть Java, можно и привычным способом:
+
 ```bash
 keytool -genkeypair -v \
   -keystore primefit.keystore \
@@ -39,14 +51,19 @@ keytool -genkeypair -v \
   -keyalg RSA -keysize 2048 -validity 10000
 ```
 
-Пароли придумай и **запиши в надёжное место**. Потом положить ключ в base64:
+Формат хранилища указывается явно: скрипт подписи ставит `storeType PKCS12`.
+Для ключа из `keytool` (формат JKS) задай в сборке `PF_STORE_TYPE=JKS`.
+
+Пароли придумай и **запиши в надёжное место**. В PKCS12 пароль ключа совпадает
+с паролем хранилища, поэтому `STORE_PASSWORD` и `KEY_PASSWORD` — одно и то же
+значение. Потом положить ключ в base64:
 
 ```bash
-base64 -w0 primefit.keystore   # Linux/macOS
+base64 -w0 primefit.p12   # Linux/macOS
 ```
 
 ```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("primefit.keystore"))
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("primefit.p12")) | Set-Content -NoNewline primefit.keystore.base64
 ```
 
 > **Потеряешь ключ — не сможешь обновлять приложение.** Телефон откажется ставить
@@ -68,7 +85,7 @@ base64 -w0 primefit.keystore   # Linux/macOS
 | `KEYSTORE_BASE64` | файл ключа из шага 1 одной строкой |
 | `STORE_PASSWORD` | пароль хранилища ключей |
 | `KEY_ALIAS` | имя ключа (`primefit`) |
-| `KEY_PASSWORD` | пароль ключа |
+| `KEY_PASSWORD` | пароль ключа (для PKCS12 — тот же, что `STORE_PASSWORD`) |
 
 ## Сборка
 
@@ -106,8 +123,8 @@ npm run android:build   # соберёт APK
 ```
 
 Для локальной сборки подпись берётся из тех же переменных окружения
-(`PF_KEYSTORE_PATH`, `PF_STORE_PASSWORD`, `PF_KEY_ALIAS`, `PF_KEY_PASSWORD`),
-а `versionCode` — из `PF_VERSION_CODE`.
+(`PF_KEYSTORE_PATH`, `PF_STORE_TYPE`, `PF_STORE_PASSWORD`, `PF_KEY_ALIAS`,
+`PF_KEY_PASSWORD`), а `versionCode` — из `PF_VERSION_CODE`.
 
 ## Мелочи, о которых легко забыть
 

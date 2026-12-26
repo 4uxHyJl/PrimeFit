@@ -808,6 +808,39 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     transition:.16s;z-index:2}
   .vid-icon:hover{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 
+  /* ---------- План тренировок: параметры, нагрузка, обратная связь ---------- */
+  /* Цвета берутся только из переменных тем, поэтому новые блоки перекрашиваются
+     вместе с остальными двенадцатью темами. Ничего не шире экрана: на 360 px
+     строки переносятся, горизонтальной прокрутки не появляется. */
+  .tr-params{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    padding:13px 15px;margin-bottom:14px;display:flex;flex-direction:column;gap:9px}
+  .tr-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px;font-weight:650}
+  .tr-note{font-size:11.5px;color:var(--text3);line-height:1.55}
+  .tr-note b{color:var(--text2)}
+  .tr-days{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--text2)}
+  .tr-days select{width:66px;padding:7px 8px;flex:none}
+  .tr-week{font-size:12px;color:var(--text2)}
+  .tr-week b{color:var(--accent)}
+  .ex-load{margin-top:8px;display:flex;flex-direction:column;gap:3px;font-size:12px;
+    color:var(--text2);line-height:1.5}
+  .ex-load b{color:var(--text);font-variant-numeric:tabular-nums}
+  .ex-load .ex-prev{font-size:11.5px;color:var(--text3)}
+  .ex-load .ex-prog{font-size:11.5px;color:var(--accent)}
+  .ex-load .ex-cut{font-size:11.5px;color:var(--yellow)}
+  .ex-edit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:9px}
+  .ex-edit label{display:flex;flex-direction:column;gap:3px;font-size:10.5px;color:var(--text3)}
+  .ex-edit input{width:100%;padding:7px 8px;font-size:12.5px}
+  .feel-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:9px}
+  .feel-btn{justify-content:center;padding:8px 4px;font-size:10.5px;line-height:1.25;
+    white-space:normal;text-align:center;min-width:0}
+  .feel-btn.on-easy{border-color:var(--green);background:var(--green-bg);color:var(--green)}
+  .feel-btn.on-ok{border-color:var(--accent);background:var(--accent-bg);color:var(--accent)}
+  .feel-btn.on-hard{border-color:var(--red);background:var(--red-bg);color:var(--red)}
+  .ex-note{font-size:10.5px;color:var(--text3);line-height:1.45;margin:7px 0 0}
+  .ex-phase{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--surface2);
+    border:1px solid var(--border-light);font-size:11.5px;color:var(--text2);line-height:1.5}
+  .ex-phase b{color:var(--text)}
+
   /* ---------- Полосы прогресса ---------- */
   .progress-bar{height:6px;background:var(--track);border-radius:4px;margin-top:10px;overflow:hidden}
   .progress-bar-fill{height:100%;border-radius:4px;transition:width .6s cubic-bezier(.4,0,.2,1)}
@@ -1027,6 +1060,12 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .modal h3{margin-bottom:14px;font-size:17px;font-weight:650}
   .modal .close{float:right;cursor:pointer;font-size:20px;color:var(--text2);line-height:1}
   .modal .close:hover{color:var(--red)}
+  /* Пока окно открыто, страница под ним стоит на месте. Те же объявления ставит
+     сценарий (см. «ОКНА ПОВЕРХ СТРАНИЦЫ»): разметка остаётся рабочей и без него. */
+  html.pf-locked,html.pf-locked body{overflow:hidden;overscroll-behavior:contain}
+  /* Прокрутка внутри окна не «перетекает» на фон: докрутив список до конца,
+     человек не тянет за собой страницу. */
+  .modal,.pe-rows,.mp-list,.upd-list,.wiz,.timer-card{overscroll-behavior:contain}
 
   /* ---------- Настройки и первый запуск ---------- */
   /* Шестерёнка жила здесь до переезда в меню с молнией — правила убраны вместе
@@ -1108,7 +1147,10 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .mn-note{font-size:11.5px;color:var(--text3);margin:8px 0 0;line-height:1.55}
   .mn-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
   .mn-del{color:var(--red);border-color:var(--border-light);padding:2px 7px;line-height:1.2}
-  .mn-ing{font-size:12.5px;color:var(--text2);line-height:1.5}
+  /* Длинное название продукта («Тунец консервированный», «Нут консервированный»)
+     задаёт минимальную ширину колонки «Состав». Разрешаем перенос внутри слова,
+     чтобы одно слово не растягивало таблицу меню шире экрана телефона. */
+  .mn-ing{font-size:12.5px;color:var(--text2);line-height:1.5;overflow-wrap:anywhere}
   .mn-old{font-style:normal;font-size:11px;color:var(--red)}
   .me-comps{display:flex;flex-direction:column;gap:6px;margin:4px 0}
   .pe-comp{display:grid;grid-template-columns:1fr 78px auto;gap:6px;align-items:center}
@@ -1517,7 +1559,10 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     .modal{padding:20px}
     .timer-card{padding:18px 20px;min-width:210px}
     .timer-card .time{font-size:42px}
-    .table-wrap th,.table-wrap td{padding:10px 11px;font-size:12.5px}
+    /* Таблица меню недели лежит прямо в #nutrition-content, а не в .table-wrap,
+       поэтому на телефоне ей нужны те же узкие отступы, что и остальным таблицам:
+       с отступами 14px она не влезала в экран 360 px и уезжала вбок. */
+    .table-wrap th,.table-wrap td,#nutrition-content th,#nutrition-content td{padding:10px 11px;font-size:12.5px}
     .install-banner{bottom:calc(84px + env(safe-area-inset-bottom));flex-wrap:wrap;padding:13px 14px;gap:11px}
     .install-banner .ib-icon{width:40px;height:40px;border-radius:11px}
     .install-banner .ib-text{flex:1 1 calc(100% - 90px)}
@@ -1691,7 +1736,8 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   <!-- ============ TRAINING ============ -->
   <div class="section" id="page-training">
     <h1>🏋️ Тренировки</h1>
-    <p class="subtitle">3 силовых + 2 кардио = 5 в неделю | Дома, без инвентаря | Подходов: <span id="total-sets-today">—</span></p>
+    <p class="subtitle" id="training-sub">План собирается по цели, активности и снарядам | Подходов: <span id="total-sets-today">—</span></p>
+    <div id="training-head"></div>
     <div class="tabs" id="week-tabs"></div>
     <div style="margin-bottom:16px"><button class="btn btn-outline btn-sm" onclick="openTimer()">⏱ <span id="timer-btn-label">Таймер отдыха</span></button></div>
     <div id="training-content"></div>
@@ -2043,6 +2089,92 @@ function showToast(msg,type=''){
   if(type==='err')t.style.borderColor='var(--red)';
   t.textContent=msg;document.body.appendChild(t);
   setTimeout(()=>t.remove(),3200);
+}
+
+// ==================== ОКНА ПОВЕРХ СТРАНИЦЫ ====================
+// Любое окно поверх страницы — список покупок, настройки, правка меню дня, меню-полукруг,
+// карточка блюда, знакомство, видео, таймер — останавливает прокрутку фона и держит
+// прокрутку внутри себя. Правило одно на все окна: регистрировать их по отдельности не
+// нужно, открытие и закрытие видно по разметке (см. наблюдатель ниже). Раньше запрет
+// стоял только у знакомства и видео, а под списком покупок страница уезжала.
+//
+// Два подводных камня, из-за которых просто `overflow:hidden` не годится:
+//   1. часть браузеров теряет позицию прокрутки — человека выбрасывает наверх.
+//      Поэтому позиция запоминается до запрета и возвращается после снятия;
+//   2. окон может быть два (настройки поверх знакомства) — запрет снимается только
+//      тогда, когда закрылось последнее.
+const PF_OVERLAY_SEL = '.modal-overlay, .wiz-overlay, .video-modal-overlay, .timer-modal, .hub-menu';
+let pfLockCount = 0, pfLockY = 0;
+// Окно видно, если оно не display:none, не hidden и занимает место на экране:
+// по одному лишь классу этого не понять — «меню-полукруг» и «Другое» переключаются
+// атрибутом hidden, видео — встроенным стилем.
+function pfOverlayVisible(el){
+  try{
+    if(!el || !el.getBoundingClientRect) return false;
+    // Атрибут hidden означает «не показывать» по правилам HTML, но класс со своим
+    // display его перебивает: спрятанное окно иначе считалось бы открытым и держало
+    // бы запрет прокрутки даже после закрытия.
+    if(el.hasAttribute && el.hasAttribute('hidden')) return false;
+    const cs = window.getComputedStyle(el);
+    if(cs.display === 'none' || cs.visibility === 'hidden') return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 1 && r.height > 1;
+  }catch(e){ return false; }
+}
+function pfOverlayCount(){
+  let n = 0;
+  try{
+    const list = document.querySelectorAll(PF_OVERLAY_SEL);
+    for(let i = 0; i < list.length; i++) if(pfOverlayVisible(list[i])) n++;
+  }catch(e){ return pfLockCount; }
+  return n;
+}
+function pfScrollLock(on){
+  const b = document.body, h = document.documentElement;
+  if(!b) return;
+  if(on){
+    // Позицию запоминаем до запрета: пока страница выведена из потока, scrollY равен нулю.
+    pfLockY = window.pageYOffset || window.scrollY || 0;
+    // position:fixed надёжнее одного overflow:hidden — страница не двигается даже от
+    // программной прокрутки, а не только от пальца. Сверху сдвигаем её на ту же
+    // величину, чтобы картинка не прыгнула.
+    b.style.position = 'fixed';
+    b.style.top = (-pfLockY) + 'px';
+    b.style.left = '0';
+    b.style.right = '0';
+    b.style.width = '100%';
+    b.style.overflow = 'hidden';
+    b.style.overscrollBehavior = 'contain';
+    h.style.overflow = 'hidden';
+    h.style.overscrollBehavior = 'contain';
+    h.classList.add('pf-locked');
+  } else {
+    const y = pfLockY; pfLockY = 0;
+    b.style.position = ''; b.style.top = ''; b.style.left = ''; b.style.right = '';
+    b.style.width = ''; b.style.overflow = ''; b.style.overscrollBehavior = '';
+    h.style.overflow = ''; h.style.overscrollBehavior = '';
+    h.classList.remove('pf-locked');
+    // Возврат позиции — в том же кадре, что и снятие запрета, поэтому перерисовки
+    // «наверху» человек не видит.
+    if(y) window.scrollTo(0, y);
+  }
+}
+// Единственное место, где решается, держать прокрутку или отпустить.
+function pfScrollLockSync(){
+  const n = pfOverlayCount();
+  if((n > 0) === (pfLockCount > 0)){ pfLockCount = n; return n > 0; }
+  pfLockCount = n;
+  pfScrollLock(n > 0);
+  return n > 0;
+}
+// Наблюдаем за разметкой, а не за вызовами: открытие и закрытие окна видно и тогда,
+// когда его создаёт незнакомая этому коду ветка, и тогда, когда окно прячут атрибутом.
+function pfWatchOverlays(){
+  if(typeof MutationObserver !== 'function' || !document.body) return;
+  const obs = new MutationObserver(() => { pfScrollLockSync(); });
+  obs.observe(document.body, { childList:true, subtree:true, attributes:true,
+    attributeFilter:['class','style','hidden'] });
+  pfScrollLockSync();
 }
 const STORAGE_KEY = 'primefit_data';
 function localDateKey(d=new Date()){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
@@ -2579,6 +2711,54 @@ function normalizeData(d){
   ['training','meals'].forEach(k => {
     if(!out.plan[k] || typeof out.plan[k] !== 'object' || Array.isArray(out.plan[k])) out.plan[k] = {};
   });
+  // План тренировок недели: параметры сборки, дни, правки человека, перенесённые из
+  // прежней версии дни и рабочий вес по упражнениям. Кривой день из чужой копии
+  // выбрасываем — план пересоберётся, а не уронит отрисовку.
+  if(!out.training || typeof out.training !== 'object' || Array.isArray(out.training)) out.training = {};
+  const trn = out.training;
+  trn.week = typeof trn.week === 'string' ? trn.week : '';
+  trn.goal = GOALS[trn.goal] ? trn.goal : '';
+  trn.equip = EQUIPMENT[trn.equip] ? trn.equip : '';
+  trn.activity = ACTIVITY[trn.activity] ? trn.activity : '';
+  trn.days = Math.min(6, Math.max(0, Math.round(Number(trn.days) || 0)));
+  ['plan','legacy','edited','weights'].forEach(k => {
+    if(!trn[k] || typeof trn[k] !== 'object' || Array.isArray(trn[k])) trn[k] = {};
+  });
+  [trn.plan, trn.legacy].forEach(box => {
+    Object.keys(box).forEach(k => {
+      const day = box[k];
+      if(!trainIsDayKey(k) || !day || typeof day !== 'object' || Array.isArray(day)){ delete box[k]; return; }
+      day.title = String(day.title || '');
+      day.type = ['strength','cardio','rest'].indexOf(day.type) >= 0 ? day.type : 'strength';
+      day.warm = String(day.warm || '');
+      day.cool = String(day.cool || '');
+      // legacy — день, перенесённый из прежней версии: его нельзя терять при чтении данных.
+      day.legacy = !!day.legacy || undefined;
+      if(!day.legacy) delete day.legacy;
+      if(!Array.isArray(day.exercises)) day.exercises = [];
+      day.exercises = day.exercises.filter(x => x && typeof x === 'object' && (x.name || x.n)).map(x => ({
+        name: String(x.name || x.n).slice(0, 80), sets: Math.min(12, Math.max(0, Number(x.sets) || 0)),
+        reps: String(x.reps || '').slice(0, 24), rest: Math.min(600, Math.max(0, Number(x.rest) || 0)),
+        kg: Math.max(0, Number(x.kg) || 0), step: Math.max(0, Number(x.step) || 0),
+        p: String(x.p || ''), target: String(x.target || ''), detail: String(x.detail || ''),
+        videoFile: String(x.videoFile || ''), setsText: String(x.setsText || '')
+      })).slice(0, 24);
+    });
+  });
+  Object.keys(trn.weights).forEach(k => {
+    const r = trn.weights[k];
+    if(!r || typeof r !== 'object' || Array.isArray(r)){ delete trn.weights[k]; return; }
+    r.name = String(r.name || ''); r.kg = Math.max(0, Number(r.kg) || 0);
+    r.repBonus = Math.min(20, Math.max(-10, Number(r.repBonus) || 0));
+    r.setBonus = Math.max(-6, Number(r.setBonus) || 0);
+    r.heavy = Math.min(9, Math.max(0, Number(r.heavy) || 0));
+    r.deload = typeof r.deload === 'string' ? r.deload : '';
+    if(!Array.isArray(r.hist)) r.hist = [];
+    r.hist = r.hist.slice(-8).filter(h => h && typeof h === 'object').map(h => ({
+      d: String(h.d || ''), kg: Math.max(0, Number(h.kg) || 0), reps: Math.max(0, Number(h.reps) || 0),
+      feel: ['easy','ok','hard'].indexOf(h.feel) >= 0 ? h.feel : ''
+    }));
+  });
   // Меню недели: дни, правки человека и отметки «куплено». Кривой день из чужой копии
   // не должен ронять отрисовку — такую запись просто выбрасываем, и меню пересоберётся.
   if(!out.menu || typeof out.menu !== 'object' || Array.isArray(out.menu)) out.menu = {};
@@ -2618,7 +2798,7 @@ function normalizeData(d){
   return out;
 }
 // ---- учёт изменений: какие разделы правились и когда (нужно для слияния при синхронизации) ----
-const SYNCED_KEYS = ['profile','theme','measurements','calorieLog','trainingLog','photoDates','weekStart','notifyEnabled','notes','plan','menu'];
+const SYNCED_KEYS = ['profile','theme','measurements','calorieLog','trainingLog','photoDates','weekStart','notifyEnabled','notes','plan','menu','training'];
 let _prevSnap = null;
 function snapOf(d){
   const s = {};
@@ -3045,39 +3225,584 @@ const STARTER_MEALS_GAIN = {
   ], total:3170, protein:199 }
 };
 
-// ==================== ДЕЙСТВУЮЩАЯ ПРОГРАММА ====================
-// Стартовая программа плюс правки человека. Правки хранятся по дням, поэтому
-// изменённый понедельник не тянет за собой остальные дни, а «Вернуть как было»
-// стирает только один день.
-// mealPlan заполняется меню текущей недели в refreshPlans(): статичной таблицы
-// «меню для всех» в приложении больше нет, и показывать её как запасной вариант
-// нельзя — человек увидел бы чужое меню вместо своего.
+// ==================== ПЛАН ТРЕНИРОВОК НЕДЕЛИ ====================
+// План собирается сам из того, что о человеке уже известно: цель, активность, снаряды
+// и число тренировок в неделю (2–6). Устроено как меню недели: внутри недели план один
+// и тот же, в понедельник приходит следующий, а «Вернуть план недели» собирает день
+// заново тем же зерном (см. «МЕНЮ НЕДЕЛИ» — поведение одно, изучать два не нужно).
+//
+// Описания и видео техники берутся из стартовых программ выше: второй таблицы
+// упражнений в приложении не появилось, а знакомая человеку программа осталась
+// библиотекой, из которой собирается план.
 let trainingPlan = STARTER_TRAINING, mealPlan = {};
-// Стартовая программа зависит от цели: на наборе — своя, и своя под каждый набор
-// снарядов. Правки человека лежат в data.plan и накладываются поверх любой из них.
-function planBase(kind, d){
+
+const TRAIN_DAYS = ['mon','tue','wed','thu','fri','sat','sun'];
+const TRAIN_DAYS_SHORT = {mon:'Пн',tue:'Вт',wed:'Ср',thu:'Чт',fri:'Пт',sat:'Сб',sun:'Вс'};
+const TRAIN_GOAL_LABEL = { lose:'Похудение', gain:'Набор массы' };
+// Подписи кнопок обратной связи. Формулировки — из задачи, и они же читаются в отчёте.
+const TRAIN_FEEL_LABEL = { easy:'слишком легко', ok:'в самый раз', hard:'слишком тяжело' };
+// Сколько тренировок в неделю, если человек не выбрал сам: по уровню активности.
+const TRAIN_DAYS_BY_ACTIVITY = { low:2, light:3, mid:4, high:5, sport:6 };
+// Дни недели под каждое число тренировок: нагрузка разнесена, между силовыми есть
+// передышка, воскресенье остаётся днём отдыха.
+const TRAIN_PLACE = {
+  2:['mon','thu'], 3:['mon','wed','fri'], 4:['mon','tue','thu','fri'],
+  5:['mon','tue','wed','fri','sat'], 6:['mon','tue','wed','thu','fri','sat']
+};
+// Три фазы круга. Внутри круга нагрузка растёт: подходы → повторения и плотность.
+const TRAIN_PHASES = ['основа','объём','плотность'];
+const TRAIN_PHASE_HINT = ['базовые подходы и отдых',
+  'плюс один подход к каждому упражнению',
+  'плюс одно повторение, отдых короче на 15 секунд'];
+// Круги считаются от этого понедельника: одна и та же неделя у всех даёт одну и ту же
+// фазу, а расписание не зависит от того, когда человек открыл приложение.
+const TRAIN_CYCLE_EPOCH = '2026-01-05';
+const TRAIN_WARM = {
+  strength:'5–7 мин: суставная разминка, 10–15 приседаний и 10 отжиманий в лёгком темпе, круги руками и тазом',
+  cardio:'3–5 мин: спокойная ходьба, разогрев стоп, коленей и плеч',
+  rest:''
+};
+const TRAIN_COOL = {
+  strength:'5 мин: спокойная ходьба до ровного дыхания, растяжка рабочих групп по 30 секунд',
+  cardio:'5 мин: ходьба до ровного дыхания, растяжка ног и спины',
+  rest:''
+};
+// Шаблоны дней: из каких движений состоит день. Круг A и круг B намеренно разные —
+// иначе два полноценных дня в неделю повторяли бы друг друга.
+const TRAIN_TEMPLATES = {
+  legs:    { type:'strength', parts:[['legs',4],['core',2]] },
+  push:    { type:'strength', parts:[['push',4],['core',2]] },
+  pull:    { type:'strength', parts:[['pull',4],['core',2]] },
+  fullA:   { type:'strength', parts:[['legs',2],['push',2],['pull',1],['core',1]] },
+  fullB:   { type:'strength', parts:[['legs',1],['push',2],['pull',2],['core',1]] },
+  cardio:  { type:'cardio',   parts:[['cardio',1]] },
+  cardioB: { type:'cardio',   parts:[['cardio',1]] },
+  rest:    { type:'rest',     parts:[] }
+};
+const TRAIN_TITLES = {
+  lose: { legs:'Ноги и кор', push:'Верх тела и кор', pull:'Спина и руки',
+          fullA:'Всё тело, круг A', fullB:'Всё тело, круг B', cardio:'Кардио', cardioB:'Кардио-интервалы' },
+  gain: { legs:'Ноги', push:'Жим (грудь, плечи, трицепс)', pull:'Тяга (спина, бицепс)',
+          fullA:'Всё тело, круг A', fullB:'Всё тело, круг B', cardio:'Кардио', cardioB:'Кардио-интервалы' }
+};
+// Раскладка недели: у похудения между силовыми стоят кардио-дни, у набора — силовые
+// подряд с отдыхом в конце недели. Буква B — второй вариант того же дня.
+const TRAIN_SPLIT = {
+  lose: { 2:['fullA','fullB'], 3:['legs','push','fullB'], 4:['legs','push','cardio','fullB'],
+          5:['legs','push','cardio','pull','fullB'], 6:['legs','push','cardio','pull','fullB','cardioB'] },
+  gain: { 2:['fullA','fullB'], 3:['push','legs','pull'], 4:['push','legs','pull','fullB'],
+          5:['push','legs','pull','pushB','legsB'], 6:['push','pull','legs','pushB','pullB','legsB'] }
+};
+// Библиотека упражнений. Строка: подходы, повторения, отдых (с), рабочий вес (кг),
+// шаг веса (кг: 2,5 — штанга и тренажёры, 5 — ноги, 0 — своего веса нет),
+// b — упражнение на своём весе (с него начинается день на похудении),
+// tg/d — описание, если его нет в стартовых программах выше.
+const TRAIN_LIB = {
+  // --- своё тело: доступно с любыми снарядами ---
+  'Отжимания от пола':            { s:3, r:'10–15', t:75,  kg:0,  st:0, b:true },
+  'Отжимания узкой постановкой':  { s:3, r:'8–12',  t:75,  kg:0,  st:0, b:true, tg:'Трицепс, грудь', d:'Ладони под плечами, локти идут вдоль тела. Легче — с колен.' },
+  'Отжимания с наклоном вверх':   { s:3, r:'10–15', t:60,  kg:0,  st:0, b:true, tg:'Грудь', d:'Руки на стуле или столе — чем выше опора, тем легче.' },
+  'Отжимания в стойке у стены':   { s:3, r:'6–10',  t:90,  kg:0,  st:0, b:true, tg:'Плечи', d:'Стойка у стены, ноги шагают по стене. Тяжелее обычных отжиманий.' },
+  'Брусья между стульями':        { s:3, r:'8–12',  t:90,  kg:0,  st:0, b:true, tg:'Грудь, трицепс', d:'Два устойчивых стула, ладони на края. Опускайся до 90° в локтях.' },
+  'Обратные отжимания от стула':  { s:3, r:'10–15', t:60,  kg:0,  st:0, b:true },
+  'Австралийские подтягивания под столом': { s:4, r:'6–10', t:90, kg:0, st:0, b:true, tg:'Спина, бицепс', d:'Лёжа под устойчивым столом, хват за край, тело прямое — тяни грудь к столу.' },
+  '«Супермен» с задержкой':       { s:3, r:'15',    t:45,  kg:0,  st:0, b:true },
+  'Лодочка':                      { s:3, r:'20–30 сек', t:45, kg:0, st:0, b:true },
+  'Сгибания рук с рюкзаком':      { s:3, r:'12',    t:60,  kg:0,  st:0, b:true, tg:'Бицепс', d:'Рюкзак с книгами в руке. Локоть прижат к боку, без раскачки.' },
+  'Воздушные приседания':         { s:3, r:'15–20', t:60,  kg:0,  st:0, b:true },
+  'Выпады на месте':              { s:3, r:'10–12/нога', t:60, kg:0, st:0, b:true },
+  'Болгарские сплит-приседания':  { s:3, r:'8–12/нога', t:75, kg:0, st:0, b:true },
+  'Ягодичный мостик':             { s:3, r:'15–20', t:45,  kg:0,  st:0, b:true },
+  'Приседания с паузой':          { s:3, r:'10–15', t:75,  kg:0,  st:0, b:true, tg:'Ноги', d:'Внизу задержись на два счёта, затем вставай. Медленно, без рывка.' },
+  'Приседания на одной ноге с опорой': { s:3, r:'6–10/нога', t:90, kg:0, st:0, b:true, tg:'Ноги, ягодицы', d:'Держись за дверь или стену. Таз назад, колено по носку.' },
+  'Ягодичный мостик на одной ноге': { s:3, r:'10–12/нога', t:45, kg:0, st:0, b:true, tg:'Ягодицы', d:'Одна нога поднята, вторая толкает. Таз не заваливай.' },
+  'Подъём на носки (на пороге)':  { s:3, r:'20',    t:45,  kg:0,  st:0, b:true },
+  'Выпады назад':                 { s:3, r:'10–12/нога', t:60, kg:0, st:0, b:true, tg:'Ноги, ягодицы', d:'Шаг назад, колено к полу, корпус вертикально. Коленям легче, чем в выпадах вперёд.' },
+  'Планка на локтях':             { s:3, r:'45–60 сек', t:45, kg:0, st:0, b:true },
+  '«Мёртвый жук» (Dead Bug)':     { s:3, r:'12/сторона', t:45, kg:0, st:0, b:true },
+  'Боковая планка':               { s:3, r:'30–45 сек/сторона', t:40, kg:0, st:0, b:true },
+  'Велосипед (скручивания)':      { s:3, r:'20/сторона', t:45, kg:0, st:0, b:true },
+  'Альпинист (Mountain Climbers)':{ s:3, r:'40 сек', t:45, kg:0, st:0, b:true },
+  'Обратная планка':              { s:3, r:'30–40 сек', t:45, kg:0, st:0, b:true },
+  'Скручивания':                  { s:3, r:'15–20', t:45,  kg:0,  st:0, b:true, tg:'Пресс', d:'Поясница прижата к полу, поднимай лопатки, а не шею. Выдох на усилии.' },
+  'Быстрая ходьба':               { s:1, r:'50–60 мин', t:0, kg:0, st:0, b:true },
+  'Марш на месте с высоким коленом': { s:1, r:'20–30 мин', t:0, kg:0, st:0, b:true, tg:'Жир, сердце', d:'Колено до уровня таза, руки работают. Дыхание ровное, но говорить уже трудновато.' },
+  'Бег на месте':                 { s:1, r:'15–25 мин', t:0, kg:0, st:0, b:true, tg:'Жир, сердце', d:'Мягко на носках, без стука. Устал — переходи на шаг, но не останавливайся.' },
+  'Прыжки на месте':              { s:1, r:'10–15 мин', t:0, kg:0, st:0, b:true, tg:'Ноги, сердце', d:'Кругами: 40 секунд прыжков, 20 секунд шага. Колени мягкие.' },
+  'Ходьба по лестнице вверх-вниз':{ s:1, r:'15–20 мин', t:0, kg:0, st:0, b:true, tg:'Ноги, сердце', d:'Ровный темп, за перила держись только для равновесия.' },
+  // --- гантели и турник: дома со снарядами и в зале ---
+  'Жим гантелей лёжа на полу':    { s:4, r:'8–12',  t:105, kg:10, st:2.5 },
+  'Жим гантелей сидя':            { s:4, r:'8–10',  t:105, kg:10, st:2.5 },
+  'Разводка гантелей лёжа':       { s:3, r:'10–12', t:75,  kg:8,  st:2.5 },
+  'Жим гантелей вверх':           { s:3, r:'10–12', t:90,  kg:10, st:2.5 },
+  'Французский жим гантели':      { s:3, r:'10–12', t:75,  kg:8,  st:2.5 },
+  'Махи гантелями в стороны':     { s:3, r:'12–15', t:60,  kg:5,  st:2.5 },
+  'Махи в наклоне':               { s:3, r:'12–15', t:60,  kg:5,  st:2.5 },
+  'Молотки':                      { s:3, r:'12',    t:60,  kg:8,  st:2.5 },
+  'Подтягивания':                 { s:4, r:'6–10',  t:120, kg:0,  st:0, tg:'Спина, бицепс', d:'Полный вис — подбородок выше перекладины. Тяжело: с резинкой или негативные.' },
+  'Тяга гантели в наклоне':       { s:4, r:'8–12',  t:90,  kg:14, st:2.5 },
+  'Тяга двух гантелей в наклоне': { s:3, r:'10–12', t:90,  kg:10, st:2.5 },
+  'Шраги с гантелями':            { s:3, r:'12–15', t:60,  kg:14, st:2.5 },
+  'Сгибания на бицепс':           { s:4, r:'10–12', t:60,  kg:8,  st:2.5 },
+  'Приседания с гантелью (гоблет)': { s:4, r:'10–15', t:105, kg:16, st:5 },
+  'Румынская тяга с гантелями':   { s:4, r:'8–12',  t:105, kg:14, st:5 },
+  'Болгарские выпады с гантелями':{ s:3, r:'10/нога', t:90, kg:10, st:5 },
+  'Выпады с гантелями':           { s:3, r:'10/нога', t:90, kg:10, st:5 },
+  'Ягодичный мостик с блином':    { s:3, r:'12',    t:60,  kg:10, st:5 },
+  'Становая на прямых ногах':     { s:3, r:'10',    t:105, kg:14, st:5 },
+  'Подъём на носки с гантелями':  { s:4, r:'15–20', t:60,  kg:14, st:5 },
+  'Планка с блином':              { s:3, r:'40–60 сек', t:45, kg:5, st:2.5 },
+  'Скакалка':                     { s:1, r:'10–15 мин', t:0, kg:0, st:0, tg:'Сердце, ноги', d:'Прыгай невысоко, приземляйся на носки. Круг: 60 секунд прыжков, 30 секунд шага.' },
+  'Интервальный бег 30/60':       { s:1, r:'20 мин', t:0, kg:0, st:0, tg:'Жир, сердце', d:'30 секунд быстро, 60 секунд шагом. Так 10–12 кругов.' },
+  // --- зал: штанга, тренажёры, блоки ---
+  'Жим штанги лёжа':              { s:4, r:'6–10',  t:120, kg:40, st:2.5 },
+  'Жим гантелей на наклонной':    { s:3, r:'8–12',  t:105, kg:14, st:2.5 },
+  'Жим в тренажёре «Хаммер»':     { s:3, r:'10–12', t:90,  kg:30, st:2.5, tg:'Грудь', d:'Спина прижата, рукояти толкай вперёд и чуть внутрь.' },
+  'Брусья с весом (или жим в тренажёре)': { s:3, r:'8–12', t:105, kg:5, st:2.5 },
+  'Сведения в кроссовере':        { s:3, r:'12–15', t:75,  kg:15, st:2.5 },
+  'Французский жим со штангой':   { s:4, r:'10–12', t:90,  kg:20, st:2.5 },
+  'Разгибания на блоке':          { s:3, r:'12–15', t:60,  kg:20, st:2.5 },
+  'Жим штанги стоя':              { s:4, r:'6–10',  t:120, kg:25, st:2.5 },
+  'Становая тяга':                { s:4, r:'5–8',   t:150, kg:60, st:5 },
+  'Подтягивания с весом':         { s:4, r:'6–10',  t:120, kg:5,  st:2.5 },
+  'Тяга штанги в наклоне':        { s:3, r:'8–10',  t:105, kg:40, st:2.5 },
+  'Тяга верхнего блока к груди':  { s:3, r:'10–12', t:90,  kg:35, st:2.5 },
+  'Тяга нижнего блока к поясу':   { s:3, r:'10–12', t:90,  kg:35, st:2.5, tg:'Спина', d:'Корпус неподвижен, тянешь локтями назад, лопатки сводишь.' },
+  'Шраги со штангой':             { s:3, r:'12',    t:75,  kg:50, st:2.5 },
+  'Сгибания со штангой':          { s:4, r:'8–10',  t:75,  kg:20, st:2.5 },
+  'Приседания со штангой':        { s:4, r:'6–10',  t:150, kg:50, st:5 },
+  'Жим ногами в тренажёре':       { s:4, r:'10–15', t:120, kg:80, st:5 },
+  'Румынская тяга со штангой':    { s:3, r:'8–10',  t:120, kg:50, st:5 },
+  'Гакк-приседания':              { s:4, r:'8–12',  t:120, kg:40, st:5, tg:'Ноги', d:'В тренажёре или со штангой на плечах сзади. Спина прижата, вниз до параллели.' },
+  'Выпады со штангой':            { s:3, r:'10/нога', t:105, kg:30, st:5, tg:'Ноги, ягодицы', d:'Штанга на плечах, шаг вперёд, колено до 90°. Держи равновесие.' },
+  'Разгибания и сгибания ног':    { s:3, r:'12–15', t:75,  kg:30, st:5 },
+  'Подъём на носки в тренажёре':  { s:4, r:'15',    t:60,  kg:60, st:5 },
+  'Скручивания на блоке':         { s:3, r:'12–15', t:60,  kg:25, st:2.5, tg:'Пресс', d:'На коленях у блока, скручивайся корпусом, а не тяни руками.' },
+  'Подъём ног в висе':            { s:3, r:'10–15', t:60,  kg:0,  st:0, tg:'Пресс', d:'Висишь на перекладине, поднимай прямые или согнутые ноги до уровня пояса.' },
+  'Велотренажёр':                 { s:1, r:'20–30 мин', t:0, kg:0, st:0, tg:'Жир, сердце', d:'Ровный темп, пульс в разговорной зоне. Сиденье так, чтобы нога почти выпрямлялась.' },
+  'Беговая дорожка (интервалы)':  { s:1, r:'15–20 мин', t:0, kg:0, st:0, tg:'Жир, сердце', d:'2 минуты быстро, 2 минуты шагом — и так до конца.' },
+  'Гребной тренажёр':             { s:1, r:'15–20 мин', t:0, kg:0, st:0, tg:'Спина, сердце', d:'Толчок ногами → корпус → руки. Обратно в другом порядке.' }
+};
+// Пулы по снарядам: порядок важен — первое упражнение пула считается главным
+// («становым») для набора веса, а на похудении день начинается с упражнения на своём весе.
+const TRAIN_POOLS = {
+  body: {
+    push:['Отжимания от пола','Отжимания узкой постановкой','Отжимания с наклоном вверх','Отжимания в стойке у стены','Брусья между стульями','Обратные отжимания от стула'],
+    pull:['Австралийские подтягивания под столом','«Супермен» с задержкой','Лодочка','Сгибания рук с рюкзаком'],
+    legs:['Воздушные приседания','Выпады на месте','Болгарские сплит-приседания','Ягодичный мостик','Приседания с паузой','Приседания на одной ноге с опорой','Ягодичный мостик на одной ноге','Подъём на носки (на пороге)','Выпады назад'],
+    core:['Планка на локтях','«Мёртвый жук» (Dead Bug)','Боковая планка','Велосипед (скручивания)','Альпинист (Mountain Climbers)','Обратная планка','Скручивания'],
+    cardio:['Быстрая ходьба','Марш на месте с высоким коленом','Бег на месте','Прыжки на месте','Ходьба по лестнице вверх-вниз']
+  },
+  home: {
+    push:['Жим гантелей лёжа на полу','Жим гантелей сидя','Разводка гантелей лёжа','Отжимания от пола','Отжимания узкой постановкой','Жим гантелей вверх','Французский жим гантели','Махи гантелями в стороны','Обратные отжимания от стула'],
+    pull:['Подтягивания','Тяга гантели в наклоне','Тяга двух гантелей в наклоне','Австралийские подтягивания под столом','Шраги с гантелями','Сгибания на бицепс','Молотки','«Супермен» с задержкой'],
+    legs:['Приседания с гантелью (гоблет)','Румынская тяга с гантелями','Болгарские выпады с гантелями','Выпады с гантелями','Ягодичный мостик с блином','Становая на прямых ногах','Подъём на носки с гантелями','Воздушные приседания','Выпады на месте','Болгарские сплит-приседания','Ягодичный мостик','Подъём на носки (на пороге)'],
+    core:['Планка с блином','Планка на локтях','«Мёртвый жук» (Dead Bug)','Боковая планка','Велосипед (скручивания)','Альпинист (Mountain Climbers)','Обратная планка'],
+    cardio:['Скакалка','Интервальный бег 30/60','Быстрая ходьба','Марш на месте с высоким коленом','Бег на месте','Прыжки на месте']
+  },
+  gym: {
+    push:['Жим штанги лёжа','Жим гантелей на наклонной','Жим в тренажёре «Хаммер»','Брусья с весом (или жим в тренажёре)','Сведения в кроссовере','Французский жим со штангой','Разгибания на блоке','Жим штанги стоя','Махи гантелями в стороны','Отжимания от пола'],
+    pull:['Становая тяга','Подтягивания с весом','Тяга штанги в наклоне','Тяга верхнего блока к груди','Тяга нижнего блока к поясу','Шраги со штангой','Сгибания со штангой','Тяга гантели в наклоне','Молотки'],
+    legs:['Приседания со штангой','Жим ногами в тренажёре','Румынская тяга со штангой','Гакк-приседания','Выпады со штангой','Разгибания и сгибания ног','Подъём на носки в тренажёре','Воздушные приседания','Ягодичный мостик'],
+    core:['Скручивания на блоке','Подъём ног в висе','Планка с блином','Планка на локтях','«Мёртвый жук» (Dead Bug)','Боковая планка','Альпинист (Mountain Climbers)'],
+    cardio:['Велотренажёр','Беговая дорожка (интервалы)','Гребной тренажёр','Быстрая ходьба','Интервальный бег 30/60']
+  }
+};
+// Ключ упражнения для истории и рабочего веса: регистр, «ё» и лишние пробелы не должны
+// делать из одного упражнения два.
+function trainKey(name){ return String(name == null ? '' : name).trim().toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' '); }
+// Список дней здесь свой, а не из TRAIN_DAYS: эту функцию зовёт чтение данных
+// (normalizeData), а оно выполняется раньше, чем объявлена таблица дней. Обращение к
+// ней в тот момент — ошибка «до объявления», из-за которой чтение данных падало и
+// сохранённое пропадало. Свой список делает функцию независимой от порядка объявлений.
+function trainIsDayKey(k){ return ['mon','tue','wed','thu','fri','sat','sun'].indexOf(String(k)) >= 0; }
+// Описания и видео из стартовых программ: их писал человек, и второй раз их писать незачем.
+let _trainMeta = null;
+function trainMetaIndex(){
+  if(_trainMeta) return _trainMeta;
+  const out = {};
+  const put = day => {
+    if(!day || !Array.isArray(day.exercises)) return;
+    day.exercises.forEach(ex => {
+      if(!ex || !ex.name) return;
+      const k = trainKey(ex.name);
+      if(out[k]) return;
+      out[k] = { target:String(ex.target || ''), detail:String(ex.detail || ''), videoFile:String(ex.videoFile || '') };
+    });
+  };
+  TRAIN_DAYS.forEach(d => put(STARTER_TRAINING[d]));
+  ['body','home','gym'].forEach(e => TRAIN_DAYS.forEach(d => put((STARTER_TRAINING_GAIN[e] || {})[d])));
+  _trainMeta = out;
+  return _trainMeta;
+}
+function trainPool(equip, pattern){
+  const set = TRAIN_POOLS[equip] || TRAIN_POOLS.home;
+  return ((set && set[pattern]) || []).filter(n => !!TRAIN_LIB[n]);
+}
+function trainTemplateBase(key){ return String(key || '').replace(/B$/,''); }
+function trainTemplateVariant(key){ return /B$/.test(String(key || '')) ? 1 : 0; }
+// На похудении день начинается с упражнения на своём весе: это разминочный комплекс,
+// после которого идёт работа по снарядам. Поэтому один и тот же план понятен и дома,
+// и в зале, и без снарядов вовсе.
+function trainLead(pool, goal){
+  if(goal !== 'lose') return pool.slice();
+  const i = pool.findIndex(n => !!(TRAIN_LIB[n] || {}).b);
+  if(i <= 0) return pool.slice();
+  const out = pool.slice();
+  out.unshift(out.splice(i, 1)[0]);
+  return out;
+}
+// Выбор упражнений дня: главное — всегда, остальные меняются от недели к неделе,
+// внутри недели не повторяются, а на следующий день не переезжают.
+function trainPick(pool, want, goal, rng, usedAll, prevSet){
+  if(!pool.length || want <= 0) return [];
+  const n = Math.min(want, pool.length);
+  const ordered = trainLead(pool, goal);
+  const out = [];
+  const add = x => { if(x && out.indexOf(x) < 0) out.push(x); };
+  // Главное упражнение дня обычно первое в списке. Но если оно уже было в прошлый
+  // тренировочный день, берём равноценную замену из того же списка: два дня подряд не
+  // должны быть одной тренировкой. Характер дня при этом сохраняется — на похудении
+  // первым остаётся упражнение на своём весе.
+  let lead = ordered[0];
+  if(prevSet && prevSet[lead]){
+    const alt = ordered.find(n => !prevSet[n] && (goal !== 'lose' || !!(TRAIN_LIB[n] || {}).b));
+    if(alt) lead = alt;
+  }
+  add(lead);
+  const start = Math.floor(rng() * ordered.length);
+  for(let pass = 0; pass < 2 && out.length < n; pass++){
+    for(let i = 0; i < ordered.length && out.length < n; i++){
+      const name = ordered[(start + i) % ordered.length];
+      if(out.indexOf(name) >= 0) continue;
+      if(prevSet && prevSet[name]) continue;          // изо дня в день не повторяем
+      if(pass === 0 && usedAll && usedAll[name]) continue;   // внутри недели — по возможности без повторов
+      add(name);
+    }
+  }
+  return out;
+}
+function trainExercise(name, pattern){
+  const lib = TRAIN_LIB[name] || {};
+  const meta = trainMetaIndex()[trainKey(name)] || {};
+  return {
+    name: name,
+    sets: Math.max(1, Number(lib.s) || 3),
+    reps: String(lib.r || '10–12'),
+    // Отдых 0 — это осознанное «отдыхать не нужно» (кардио), а не пропущенное поле:
+    // иначе кардио-день показывал бы отдых между подходами, которого нет.
+    rest: (lib.t === undefined ? 60 : Math.max(0, Number(lib.t) || 0)),
+    kg: Math.max(0, Number(lib.kg) || 0),
+    step: Math.max(0, Number(lib.st) || 0),
+    p: String(pattern || ''),
+    target: String(lib.tg || meta.target || ''),
+    detail: String(lib.d || meta.detail || ''),
+    videoFile: String(meta.videoFile || ''),
+    // Пустое поле остаётся в записи всегда: иначе набор полей у собранного упражнения
+    // и у прочитанного из памяти различался бы, и «то же самое» перестало бы совпадать.
+    setsText: ''
+  };
+}
+function trainRestDay(day){
+  const sun = day === 'sun';
+  return {
+    title: TRAIN_DAYS_SHORT[day] + ' — ' + (sun ? 'Отдых и растяжка' : 'Активный отдых'),
+    type:'rest', warm:'', cool:'',
+    exercises:[ sun
+      ? { name:'Растяжка всего тела', sets:1, reps:'15–20 мин', rest:0, kg:0, step:0, p:'rest', setsText:'',
+          target:'Гибкость', detail:'Мягкая растяжка всех групп по 30–45 секунд. Без боли, дыхание ровное.', videoFile:'' }
+      : { name:'Прогулка 60–90 мин', sets:1, reps:'60–90 мин', rest:0, kg:0, step:0, p:'rest', setsText:'',
+          target:'Восстановление', detail:'Шаги и свежий воздух. Силовой нагрузки сегодня нет: мышцы растут в отдыхе.', videoFile:'' } ]
+  };
+}
+function trainDayExercises(key, par, wk, day, usedAll, prevSet){
+  const base = trainTemplateBase(key);
+  const tpl = TRAIN_TEMPLATES[base] || TRAIN_TEMPLATES.fullA;
+  const rng = menuRng(menuSeed(wk + '#' + day + '#' + base + '#' + trainTemplateVariant(key) + '#' + par.equip + '#' + par.goal + '#' + par.days));
+  const out = [];
+  tpl.parts.forEach(part => {
+    const names = trainPick(trainPool(par.equip, part[0]), part[1], par.goal, rng, usedAll, prevSet);
+    names.forEach(n => { out.push(trainExercise(n, part[0])); usedAll[n] = true; });
+  });
+  return out;
+}
+// План недели — чистая функция от параметров и номера недели: одни и те же данные
+// всегда дают один и тот же план, поэтому внутри недели он не «прыгает».
+function trainBuildDays(par, wk){
+  const goal = TRAIN_SPLIT[par.goal] ? par.goal : 'lose';
+  const split = TRAIN_SPLIT[goal][par.days] || TRAIN_SPLIT[goal][3];
+  const place = TRAIN_PLACE[par.days] || TRAIN_PLACE[3];
+  const usedAll = {}, out = {};
+  let prevSet = null;
+  place.forEach((day, i) => {
+    const key = split[i] || 'fullA';
+    const base = trainTemplateBase(key);
+    const type = (TRAIN_TEMPLATES[base] || {}).type || 'strength';
+    // Название берём по полному ключу («Всё тело, круг B»), а если своего названия у
+    // варианта нет — по основному движению дня.
+    const title = TRAIN_TITLES[goal][key] || TRAIN_TITLES[goal][base] || 'Тренировка';
+    const exercises = trainDayExercises(key, {goal:goal, equip:par.equip, days:par.days}, wk, day, usedAll, prevSet);
+    out[day] = {
+      title: TRAIN_DAYS_SHORT[day] + ' — ' + title,
+      type: type,
+      warm: TRAIN_WARM[type] || '', cool: TRAIN_COOL[type] || '',
+      exercises: exercises
+    };
+    // Набор упражнений ушедшего дня: на следующий день он не повторяется.
+    const set = {};
+    exercises.forEach(ex => { set[ex.name] = true; });
+    prevSet = set;
+  });
+  TRAIN_DAYS.forEach(day => { if(!out[day]) out[day] = trainRestDay(day); });
+  return out;
+}
+function trainParams(t, d){
   const p = profileOf(d || data);
-  // В data.plan теперь живёт только программа тренировок: меню переехало в data.menu
-  // и собирается на неделю под личную норму (см. «МЕНЮ НЕДЕЛИ»).
-  if(!isGain(p)) return STARTER_TRAINING;
-  return STARTER_TRAINING_GAIN[equipmentOf(p)] || STARTER_TRAINING_GAIN.home;
+  const activity = ACTIVITY[p.activity] ? p.activity : 'light';
+  let days = Number(t && t.days) || 0;
+  if(days < 2 || days > 6) days = TRAIN_DAYS_BY_ACTIVITY[activity] || 3;
+  return { goal: isGain(p) ? 'gain' : 'lose', equip: equipmentOf(p), activity: activity, days: days };
 }
-// Свой маленький merge: раздел программы не должен зависеть от порядка, в котором
-// объявлены функции синхронизации — при запуске они ещё не готовы.
-const planIsObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
-function planMerge(a, b){
-  if(!planIsObj(a)) return b;
-  if(!planIsObj(b)) return a;
-  const out = {...a};
-  Object.keys(b).forEach(k => { out[k] = (planIsObj(a[k]) && planIsObj(b[k])) ? planMerge(a[k], b[k]) : b[k]; });
+function trainWeekIndex(weekKey){
+  const a = new Date(String(TRAIN_CYCLE_EPOCH) + 'T00:00:00');
+  const b = new Date(String(weekKey || '') + 'T00:00:00');
+  if(isNaN(a.getTime()) || isNaN(b.getTime())) return 0;
+  return Math.floor(Math.round((b.getTime() - a.getTime()) / 86400000) / 7);
+}
+function trainPhase(weekKey){
+  const n = trainWeekIndex(weekKey);
+  return ((n % 3) + 3) % 3;
+}
+function trainCycleNumber(weekKey){
+  return Math.max(0, Math.floor(trainWeekIndex(weekKey) / 3));
+}
+// Нагрузка по кругу растёт: первый подход объёма добавляется со второго круга.
+// Дальше её поднимает рабочий вес — по оценкам человека, а не по календарю: наращивать
+// подходы вслепую, без данных о восстановлении, было бы вредительством.
+function trainCycleBonus(weekKey){ return Math.min(trainCycleNumber(weekKey), 1); }
+function trainRound25(v){ return Math.round((Number(v) || 0) * 2) / 2; }
+function trainKgText(kg){ const v = Math.round((Number(kg) || 0) * 10) / 10; return String(v).replace('.', ','); }
+function trainPlural(n, forms){
+  const a = Math.abs(Number(n) || 0) % 100, b = a % 10;
+  if(a > 10 && a < 20) return forms[2];
+  if(b > 1 && b < 5) return forms[1];
+  if(b === 1) return forms[0];
+  return forms[2];
+}
+// Прибавка к повторениям: своё «плюс одно повторение» и неделя плотности. Набор
+// повторений от календаря не зависит: на своём весе человек растит их сам оценкой
+// «слишком легко», иначе новичок сразу получил бы непосильные числа.
+function trainRepBonus(t, ex, wk){
+  const rec = trainRec(t, ex.name, false);
+  let b = rec ? Number(rec.repBonus) || 0 : 0;
+  if(ex.p === 'cardio') return b;                     // у кардио тот же счётчик — это минуты
+  if(trainPhase(wk) === 2) b += 1;
+  return b;
+}
+function trainRepsText(text, bonus){
+  const s = String(text || '');
+  if(!bonus) return s;
+  const m = /^(\d+)(\s*[–-]\s*(\d+))?([\s\S]*)$/.exec(s);
+  if(!m) return s;
+  return String(Number(m[1]) + bonus) + (m[3] ? '–' + (Number(m[3]) + bonus) : '') + (m[4] || '');
+}
+function trainRepNum(ex, t, wk){
+  const reps = trainRepsText(ex.reps, trainRepBonus(t, ex, wk));
+  const hi = /^\d+\s*[–-]\s*(\d+)/.exec(reps);
+  if(hi) return Number(hi[1]) || 0;
+  const lo = /^(\d+)/.exec(reps);
+  return lo ? Number(lo[1]) || 0 : 0;
+}
+function trainSets(t, ex, wk){
+  const rec = trainRec(t, ex.name, false);
+  const base = Math.max(1, Number(ex.sets) || 1);
+  const bonus = trainCycleBonus(wk) + (trainPhase(wk) === 1 ? 1 : 0);
+  const own = Math.max(-6, rec ? Number(rec.setBonus) || 0 : 0);
+  return Math.max(1, base + bonus + own);
+}
+function trainRest(ex, wk){
+  const base = Math.max(0, Number(ex.rest) || 0);
+  if(!base) return 0;
+  return trainPhase(wk) === 2 && ex.p !== 'cardio' ? Math.max(30, base - 15) : base;
+}
+// ---- Рабочий вес и история по упражнению ----
+function trainRec(t, name, create){
+  const k = trainKey(name);
+  if(!k) return null;
+  if(!t.weights || typeof t.weights !== 'object') t.weights = {};
+  let r = t.weights[k];
+  if((!r || typeof r !== 'object' || Array.isArray(r)) && create){
+    r = t.weights[k] = { name:String(name), kg:0, repBonus:0, setBonus:0, heavy:0, deload:'', hist:[] };
+  }
+  if(!r || typeof r !== 'object' || Array.isArray(r)) return null;
+  if(create && !r.name) r.name = String(name);
+  return r;
+}
+function trainRecKg(t, ex){
+  const rec = trainRec(t, ex.name, false);
+  const own = rec ? Number(rec.kg) || 0 : 0;
+  return own > 0 ? own : Math.max(0, Number(ex.kg) || 0);
+}
+// Что предлагается сегодня. Вес меняет только человек своими оценками; план добавляет
+// к нему разгрузочную неделю, если упражнение три занятия подряд шло тяжело.
+function trainTodayKg(t, ex, wk){
+  const rec = trainRec(t, ex.name, false);
+  let kg = trainRecKg(t, ex);
+  if(kg > 0 && rec && rec.deload && rec.deload === wk) kg = trainRound25(kg * 0.8);
+  return kg > 0 ? kg : 0;
+}
+function trainLastOf(rec){
+  if(!rec || !Array.isArray(rec.hist) || !rec.hist.length) return null;
+  const h = rec.hist[rec.hist.length - 1];
+  return { kg:Number(h.kg) || 0, reps:Number(h.reps) || 0, d:String(h.d || ''), feel:String(h.feel || ''),
+           today: String(h.d || '') === localDateKey() };
+}
+function trainProgressText(rec){
+  if(!rec || !Array.isArray(rec.hist) || rec.hist.length < 2) return '';
+  const a = rec.hist[0], b = rec.hist[rec.hist.length - 1];
+  const dk = (Number(b.kg) || 0) - (Number(a.kg) || 0);
+  const dr = (Number(b.reps) || 0) - (Number(a.reps) || 0);
+  const parts = [];
+  if(dk > 0.001) parts.push('+' + trainKgText(dk) + ' кг');
+  else if(dk < -0.001) parts.push('−' + trainKgText(-dk) + ' кг');
+  if(dr) parts.push((dr > 0 ? '+' : '−') + Math.abs(dr) + ' ' + trainPlural(Math.abs(dr), ['повторение','повторения','повторений']));
+  if(!parts.length) parts.push('без изменений');
+  return 'Прогресс за ' + rec.hist.length + ' ' + trainPlural(rec.hist.length, ['занятие','занятия','занятий']) + ': ' + parts.join(', ');
+}
+function trainHasDays(plan){
+  return !!plan && TRAIN_DAYS.every(d => plan[d] && Array.isArray(plan[d].exercises));
+}
+function trainSave(){ try { saveData(data); } catch(e){} }
+// Отработанная разгрузочная неделя: −20% становится новым рабочим весом, счётчик
+// «тяжело» обнуляется. Так после разгрузки человек начинает с честно сниженного веса,
+// а не возвращается к тому, что не поддалось.
+function trainFinalizeDeloads(t, wk){
+  if(!t || !t.weights || typeof t.weights !== 'object') return;
+  Object.keys(t.weights).forEach(k => {
+    const r = t.weights[k];
+    if(!r || !r.deload || r.deload === wk) return;
+    r.kg = trainRound25((Number(r.kg) || 0) * 0.8);
+    r.deload = ''; r.heavy = 0; r.setBonus = 0;
+  });
+}
+function trainRebuild(wk, par){
+  const t = (data && data.training && typeof data.training === 'object') ? data.training : (data.training = {});
+  trainFinalizeDeloads(t, wk);
+  t.week = wk; t.goal = par.goal; t.equip = par.equip; t.activity = par.activity; t.days = par.days;
+  t.plan = trainBuildDays(par, wk);
+  t.edited = {};
+  trainSave();
+  return t;
+}
+// Разовый перенос прежних планов: раньше день тренировок правили прямо в data.plan.training.
+// День человека переносится как есть (название, упражнения, подходы) и помечается — как
+// «состав уточнить» у меню: подходы и отдых в старых записях были свободным текстом,
+// поэтому их не пересчитываем молча, а просим проверить. Живёт такой день в data.training.legacy
+// и не пропадает на новой неделе: иначе работа человека исчезла бы в первый же понедельник.
+function trainParseSets(text){
+  const s = String(text == null ? '' : text).trim();
+  const m = /^(\d+)\s*[×x]\s*(.+)$/.exec(s);
+  if(m) return { sets: Math.min(12, Math.max(1, Number(m[1]) || 1)), reps: String(m[2]).trim().slice(0, 24), setsText:'' };
+  return { sets: 1, reps:'', setsText: s.slice(0, 32) };
+}
+function trainLegsName(name){ return /присед|выпад|ног|икр|ягодиц|станов|гоблет|бедр|румынск/i.test(String(name || '')); }
+function trainStepFor(name, kg){
+  const lib = TRAIN_LIB[name];
+  if(lib) return Math.max(0, Number(lib.st) || 0);
+  if(!(Number(kg) > 0)) return 0;
+  return trainLegsName(name) ? 5 : 2.5;
+}
+function trainFromLegacyExercise(e, dayType){
+  const name = String((e && e.name) || '').slice(0, 80);
+  const lib = TRAIN_LIB[name] || {};
+  const meta = trainMetaIndex()[trainKey(name)] || {};
+  // В прежней версии подходы и повторения лежали отдельными полями (4 и «8»), а в самых
+  // ранних записях — одной строкой «4×8». Читаем оба вида, иначе чужие цифры превращались
+  // бы в «1 подход без повторений» — то есть перенос портил бы работу человека.
+  const setsNum = Math.min(12, Math.max(1, Math.round(Number(e && e.sets)) || 0));
+  const parsed = setsNum > 0
+    ? { sets: setsNum, reps: String((e && e.reps) != null && String(e.reps).trim() !== ''
+        ? e.reps : (lib.r || '')).trim().slice(0, 24), setsText: '' }
+    : trainParseSets(e && e.sets);
+  // Свои вес, отдых и шаг человека важнее справочника: в прежнем плане они уже подобраны.
+  const kg = Math.max(0, Number(e && e.kg) || Number(lib.kg) || 0);
+  const rest = Math.max(0, Number(e && e.rest) ||
+    (lib.t === undefined ? 60 : Math.max(0, Number(lib.t) || 0)));
+  return {
+    name: name, sets: parsed.sets, reps: parsed.reps, setsText: parsed.setsText,
+    rest: rest, kg: kg, step: Math.max(0, Number(e && e.step) || trainStepFor(name, kg)),
+    p: (e && e.p) ? String(e.p).slice(0, 16) : (dayType === 'cardio' ? 'cardio' : String(lib.pat || '')),
+    target: String((e && e.target) || lib.tg || meta.target || ''),
+    detail: String((e && e.detail) || lib.d || meta.detail || ''),
+    videoFile: String((e && e.videoFile) || meta.videoFile || '')
+  };
+}
+function trainImportLegacy(t){
+  const src = (data && data.plan && data.plan.training && typeof data.plan.training === 'object'
+               && !Array.isArray(data.plan.training)) ? data.plan.training : null;
+  if(!src) return false;
+  const days = TRAIN_DAYS.filter(d => src[d] && typeof src[d] === 'object' && !Array.isArray(src[d]));
+  if(!days.length){ data.plan.training = {}; return false; }
+  let moved = 0;
+  days.forEach(day => {
+    const old = src[day];
+    delete src[day];
+    // Свежая работа в новом плане важнее старой записи, а уже перенесённый день
+    // второй раз не переносится — повторный запуск ничего не делает.
+    if(t.edited && t.edited[day]) return;
+    if(t.legacy && t.legacy[day]) return;
+    const type = ['strength','cardio','rest'].indexOf(old.type) >= 0 ? old.type : 'strength';
+    const exercises = (Array.isArray(old.exercises) ? old.exercises : [])
+      .filter(e => e && e.name).map(e => trainFromLegacyExercise(e, type));
+    if(!exercises.length) return;
+    t.legacy[day] = {
+      title: String(old.title || (TRAIN_DAYS_SHORT[day] + ' — Тренировка')),
+      type: type, warm: TRAIN_WARM[type] || '', cool: TRAIN_COOL[type] || '',
+      exercises: exercises, legacy: true
+    };
+    moved++;
+  });
+  if(!Object.keys(src).length) data.plan.training = {};
+  if(moved){
+    trainSave();
+    showToast('План тренировок из прежней версии перенесён — проверь подходы и повторения', 'warn');
+  }
+  return moved > 0;
+}
+function trainPlanOf(t){
+  const out = {};
+  TRAIN_DAYS.forEach(day => {
+    const edited = !!(t.edited && t.edited[day]);
+    out[day] = (edited ? t.plan[day] : ((t.legacy && t.legacy[day]) || t.plan[day])) || trainRestDay(day);
+  });
   return out;
 }
+function trainEnsure(){
+  const t = (data && data.training && typeof data.training === 'object' && !Array.isArray(data.training))
+    ? data.training : (data.training = {});
+  ['plan','edited','legacy','weights'].forEach(k => {
+    if(!t[k] || typeof t[k] !== 'object' || Array.isArray(t[k])) t[k] = {};
+  });
+  const par = trainParams(t);
+  const wk = menuWeekKey();
+  if(t.week !== wk || t.goal !== par.goal || t.equip !== par.equip ||
+     t.activity !== par.activity || Number(t.days) !== par.days || !trainHasDays(t.plan)){
+    trainRebuild(wk, par);
+  }
+  trainImportLegacy(t);
+  return t;
+}
+function trainBaseKg(ex){ return Math.max(0, Number(ex && ex.kg) || 0); }
+// База недели без правок человека. Её читают и приложение, и проверки: одинаковые
+// параметры и одна и та же неделя всегда дают один и тот же план.
+function planBase(kind, d){
+  if(kind !== 'training') return {};
+  return trainBuildDays(trainParams(null, d || data), menuWeekKey());
+}
+// Действующий план: база недели плюс правки человека в этом дне и перенесённые дни.
 function planOf(d, kind){
-  const custom = ((d && d.plan && d.plan[kind]) || {});
-  const base = planBase(kind, d), out = {};
-  Object.keys(base).forEach(k => { out[k] = custom[k] ? planMerge(base[k], custom[k]) : base[k]; });
-  Object.keys(custom).forEach(k => { if(!out[k]) out[k] = custom[k]; });
-  return out;
+  if(kind !== 'training') return {};
+  return trainPlanOf(trainEnsure());
 }
 function refreshPlans(){
   trainingPlan = planOf(data, 'training');
@@ -3086,71 +3811,91 @@ function refreshPlans(){
   // места, что и раньше, и в приложении не завелось два разных меню.
   mealPlan = menuEnsure().days;
 }
-function planEdited(kind, day){ return !!(data.plan && data.plan[kind] && data.plan[kind][day]); }
+// Правлен ли день человеком в этом плане. Пометка живёт в data.training, потому что
+// программа тренировок переехала туда из data.plan (см. trainImportLegacy).
+function planEdited(kind, day){
+  return !!(kind === 'training' && data.training && data.training.edited && data.training.edited[day]);
+}
 const DAY_NAMES = {mon:'Понедельник',tue:'Вторник',wed:'Среда',thu:'Четверг',fri:'Пятница',sat:'Суббота',sun:'Воскресенье'};
 
 // ---- Редактор программы ----
 // Редактор ровно один и он про тренировки: меню правится своим редактором
 // (openMenuEditor), который считает калории по базе. Двух разных «правок меню»
 // в приложении не осталось — иначе человек правил бы одно, а видел другое.
-// Правим только то, что человек и правда меняет: название, подходы, описание.
-// Ссылка на видео и прочие поля дня сохраняются сами, иначе правка одного
-// упражнения незаметно ломала бы видео техники.
-function planVideo(day, idx){
-  const ex = ((trainingPlan[day] || {}).exercises || [])[Number(idx)];
-  return (ex && ex.videoFile) || '';
+// Правим то, что человек и правда меняет: упражнение, подходы, повторения, отдых,
+// рабочий вес, описание и сам день недели. Видео техники и порядок упражнений
+// сохраняются сами, иначе правка одного упражнения незаметно ломала бы видео.
+function trainRetitle(obj, day){
+  if(!obj || typeof obj !== 'object') return obj;
+  if(obj.type === 'rest'){
+    obj.title = TRAIN_DAYS_SHORT[day] + ' — ' + (day === 'sun' ? 'Отдых и растяжка' : 'Активный отдых');
+    return obj;
+  }
+  const rest = String(obj.title || '').replace(/^[^—]*—\s*/, '').trim() || 'Тренировка';
+  obj.title = TRAIN_DAYS_SHORT[day] + ' — ' + rest;
+  return obj;
 }
-function planRowTraining(ex, i){
-  return '<div class="pe-row" data-i="'+i+'">'+
+function planRowTraining(ex, i, day){
+  return '<div class="pe-row" data-i="'+i+'" data-day="'+day+'">'+
     '<input class="set-in pe-name" type="text" value="'+pfEsc(ex.name||'')+'" placeholder="Упражнение">'+
     '<div class="pe-grid">'+
-      '<input class="set-in pe-sets" type="text" value="'+pfEsc(ex.sets||'')+'" placeholder="3×12">'+
+      '<input class="set-in pe-sets" type="number" inputmode="numeric" min="1" max="12" value="'+Math.max(1, Number(ex.sets)||3)+'" placeholder="подходы" aria-label="Подходы">'+
+      '<input class="set-in pe-reps" type="text" value="'+pfEsc(String(ex.setsText || ex.reps || ''))+'" placeholder="10–12" aria-label="Повторения">'+
+      '<input class="set-in pe-rest" type="number" inputmode="numeric" min="0" max="600" step="5" value="'+Math.max(0, Number(ex.rest)||0)+'" placeholder="отдых, с" aria-label="Отдых, секунды">'+
+      '<input class="set-in pe-kg" type="number" inputmode="decimal" min="0" step="0.5" value="'+(Number(ex.kg)>0?pfEsc(trainKgText(ex.kg)):'')+'" placeholder="вес, кг" aria-label="Рабочий вес, килограммы">'+
       '<input class="set-in pe-target" type="text" value="'+pfEsc(ex.target||'')+'" placeholder="Что качает">'+
     '</div>'+
     '<input class="set-in pe-detail" type="text" value="'+pfEsc(ex.detail||'')+'" placeholder="Как делать">'+
     '<button class="btn btn-outline btn-xs pe-del" type="button" onclick="this.closest(\'.pe-row\').remove()">Убрать</button></div>';
 }
-function planBlankRow(kind, i){
-  return planRowTraining({}, i);
-}
+function planBlankRow(kind, i, day){ return planRowTraining({}, 'new', day || trainingDay || 'mon'); }
 function openPlanEditor(kind, day){
   if(kind !== 'training') return;
   refreshPlans();
   const cur = trainingPlan[day];
   if(!cur) return;
   const old = document.getElementById('plan-modal'); if(old) old.remove();
-  const rows = (cur.exercises||[]).map(planRowTraining);
+  const rows = (cur.exercises||[]).map((ex, i) => planRowTraining(ex, i, day));
+  const note = cur.legacy
+    ? '<p class="set-lead">🔁 Этот день перенесён из прежней версии: упражнения и подходы сохранены как были, поэтому проверь повторения и отдых — в старых записях это был свободный текст.</p>'
+    : '<p class="set-lead">Правь под себя: упражнения, подходы, повторения, отдых и рабочий вес. План недели остаётся образцом — вернуть его можно кнопкой внизу.</p>';
   const modal = document.createElement('div');
   modal.className = 'modal-overlay'; modal.id = 'plan-modal';
   modal.innerHTML = '<div class="modal">'+
     '<span class="close" onclick="this.parentElement.parentElement.remove()">✕</span>'+
     '<h3>✏ Тренировка — '+DAY_NAMES[day]+'</h3>'+
-    '<p class="set-lead">Правь под себя: название, подходы, описание. Стартовая программа остаётся образцом — вернуться можно кнопкой внизу.</p>'+
+    note+
     '<div class="set-group"><label class="set-lbl" for="pe-title">Название дня</label>'+
-      '<input class="set-in" id="pe-title" type="text" value="'+pfEsc(cur.title||'')+'"></div>'+
+      '<input class="set-in" id="pe-title" type="text" value="'+pfEsc(String(cur.title||'').replace(/^[^—]*—\s*/,''))+'"></div>'+
     '<div class="set-group"><label class="set-lbl" for="pe-type">Тип нагрузки</label>'+
       '<select class="set-in" id="pe-type">'+
         [['strength','Сила'],['cardio','Кардио'],['rest','Отдых']].map(t =>
           '<option value="'+t[0]+'"'+(cur.type===t[0]?' selected':'')+'>'+t[1]+'</option>').join('')+
       '</select></div>'+
+    '<div class="set-group"><label class="set-lbl" for="pe-move">Перенести день на другой день недели</label>'+
+      '<select class="set-in" id="pe-move">'+
+        '<option value="">оставить на месте</option>'+
+        TRAIN_DAYS.filter(d => d !== day).map(d => '<option value="'+d+'">'+DAY_NAMES[d]+'</option>').join('')+
+      '</select>'+
+      '<p class="set-hint">Дни поменяются местами: ничего не потеряется, а название дня подстроится.</p></div>'+
     '<div class="pe-rows" id="pe-rows">'+rows.join('')+'</div>'+
     '<div class="set-btns" style="margin-top:12px">'+
-      '<button class="btn btn-outline" type="button" onclick="planAddRow(\'training\')">+ Добавить</button>'+
+      '<button class="btn btn-outline" type="button" onclick="planAddRow(\'training\',\''+day+'\')">+ Добавить</button>'+
       '<button class="btn btn-primary" type="button" onclick="savePlanEditor(\'training\',\''+day+'\')">Сохранить</button>'+
     '</div>'+
     (planEdited('training', day)
-      ? '<div class="pe-foot"><button class="btn btn-outline btn-xs" type="button" onclick="resetPlanDay(\'training\',\''+day+'\')">↺ Вернуть стартовую программу</button></div>'
+      ? '<div class="pe-foot"><button class="btn btn-outline btn-xs" type="button" onclick="resetPlanDay(\'training\',\''+day+'\')">↺ Вернуть план недели</button></div>'
       : '')+
     '</div>';
   modal.addEventListener('click', e => { if(e.target === modal) modal.remove(); });
   document.body.appendChild(modal);
 }
-function planAddRow(kind){
+function planAddRow(kind, day){
   const box = document.getElementById('pe-rows');
   if(!box) return;
   // Новому упражнению заведомо не соответствует видео из стартовой программы.
   const div = document.createElement('div');
-  div.innerHTML = planBlankRow(kind, box.children.length + 1000);
+  div.innerHTML = planBlankRow(kind, 'new', day);
   const row = div.firstElementChild;
   box.appendChild(row);
   const first = row.querySelector('input'); if(first) first.focus();
@@ -3160,32 +3905,77 @@ function savePlanEditor(kind, day){
   if(kind !== 'training') return;
   const box = document.getElementById('plan-modal');
   if(!box) return;
+  const t = trainEnsure();
+  const cur = trainingPlan[day] || t.plan[day] || trainRestDay(day);
   const rows = [...box.querySelectorAll('.pe-row')];
-  const val = (r, sel) => { const el = r.querySelector(sel); return el ? el.value.trim() : ''; };
-  const exercises = rows.map(r => ({
-    name: val(r,'.pe-name'), sets: val(r,'.pe-sets'), target: val(r,'.pe-target'),
-    detail: val(r,'.pe-detail'), videoFile: planVideo(day, r.dataset.i)
-  })).filter(ex => ex.name);
-  const title = ((box.querySelector('#pe-title')||{}).value||'').trim() || trainingPlan[day].title;
-  const type = (box.querySelector('#pe-type')||{}).value || trainingPlan[day].type;
-  data.plan = data.plan || {}; data.plan.training = data.plan.training || {};
-  data.plan.training[day] = { title, type, exercises };
-  saveData(data); refreshPlans(); box.remove();
+  const val = (r, sel) => { const el = r.querySelector(sel); return el ? String(el.value).trim() : ''; };
+  const num = (r, sel) => { const v = Number(val(r, sel).replace(',', '.')); return isNaN(v) ? 0 : v; };
+  // Своё упражнение запоминается вместе с рабочим весом и участвует в прогрессе так же,
+  // как упражнение из плана: ключ — название, и оно остаётся в data.training.weights.
+  const exercises = rows.map(r => {
+    const n = val(r, '.pe-name');
+    if(!n) return null;
+    const kg = Math.max(0, num(r, '.pe-kg'));
+    const idx = String(r.dataset.i || '');
+    const src = /^\d+$/.test(idx) ? ((cur.exercises || [])[Number(idx)] || {}) : {};
+    return {
+      name: n.slice(0, 80),
+      sets: Math.min(12, Math.max(1, Math.round(num(r, '.pe-sets')) || 1)),
+      reps: val(r, '.pe-reps').slice(0, 24),
+      rest: Math.min(600, Math.max(0, Math.round(num(r, '.pe-rest')))),
+      kg: kg, step: trainStepFor(n, kg),
+      p: String(src.p || ''), target: val(r, '.pe-target').slice(0, 60),
+      detail: val(r, '.pe-detail').slice(0, 200),
+      videoFile: String(src.videoFile || ''), setsText: ''
+    };
+  }).filter(Boolean);
+  const titleEl = box.querySelector('#pe-title'), typeEl = box.querySelector('#pe-type'), moveEl = box.querySelector('#pe-move');
+  const bare = String((titleEl && titleEl.value) || '').trim() ||
+    (String(cur.title || '').replace(/^[^—]*—\s*/, '').trim() || 'Тренировка');
+  const type = ['strength','cardio','rest'].indexOf(String((typeEl || {}).value)) >= 0 ? typeEl.value : cur.type;
+  const moveTo = String((moveEl && moveEl.value) || '');
+  const dayObj = {
+    title: TRAIN_DAYS_SHORT[day] + ' — ' + bare, type: type,
+    warm: (cur.type === type && cur.warm) ? cur.warm : (TRAIN_WARM[type] || ''),
+    cool: (cur.type === type && cur.cool) ? cur.cool : (TRAIN_COOL[type] || ''),
+    exercises: exercises
+  };
+  let moved = '';
+  if(trainIsDayKey(moveTo) && moveTo !== day){
+    // День меняется местами с выбранным: так ни один день недели не теряется.
+    const other = t.plan[moveTo] || trainRestDay(moveTo);
+    t.plan[moveTo] = dayObj;
+    t.plan[day] = other;
+    t.edited[moveTo] = true;
+    delete t.plan[day].legacy; delete t.plan[moveTo].legacy;
+    if(t.legacy){ delete t.legacy[moveTo]; delete t.legacy[day]; }
+    trainRetitle(t.plan[day], day);
+    trainRetitle(t.plan[moveTo], moveTo);
+    moved = DAY_NAMES[day] + ' ⇄ ' + DAY_NAMES[moveTo];
+  } else {
+    t.plan[day] = dayObj;
+  }
+  t.edited[day] = true;
+  if(t.legacy) delete t.legacy[day];
+  trainSave(); refreshPlans(); box.remove();
   renderTraining();
   renderDashboard();
-  showToast('Тренировка обновлена');
+  showToast(moved ? ('Дни поменялись местами: ' + moved) : 'Тренировка обновлена');
 }
 function resetPlanDay(kind, day){
   if(kind !== 'training') return;
-  if(data.plan && data.plan.training){
-    delete data.plan.training[day];
-    if(!Object.keys(data.plan.training).length) delete data.plan.training;
-  }
-  saveData(data); refreshPlans();
+  const t = trainEnsure();
+  delete t.edited[day];
+  if(t.legacy) delete t.legacy[day];
+  // День собирается заново тем же зерном, что и в начале недели: тем же способом,
+  // каким menuResetDay возвращает день меню.
+  const fresh = trainBuildDays(trainParams(t), t.week || menuWeekKey());
+  t.plan[day] = fresh[day] || trainRestDay(day);
+  trainSave(); refreshPlans();
   const m = document.getElementById('plan-modal'); if(m) m.remove();
   renderTraining();
   renderDashboard();
-  showToast('Вернул стартовую программу');
+  showToast('Вернул план недели для этого дня');
 }
 
 // Recipe details for modal
@@ -3583,9 +4373,10 @@ function onbOpen(){
   onbMsg('');
   onbRestoreShow(false);
   card.hidden = false;
-  // Пока знакомство открыто, страница под ним стоит на месте: тот же приём, что и
-  // у окна с видео, — прокручивается только само окно. Снимаем ровно в onbClose().
-  document.body.style.overflow = 'hidden';
+  // Пока знакомство открыто, страница под ним стоит на месте: общее правило для всех
+  // окон (см. «ОКНА ПОВЕРХ СТРАНИЦЫ»). Запрет снимается только когда закрылось
+  // последнее окно — настройки поверх знакомства не отпускают прокрутку раньше времени.
+  pfScrollLockSync();
   onbShow(1);
 }
 function onbIsOpen(){ const c = onbEl('onb-card'); return !!c && !c.hidden; }
@@ -3593,8 +4384,9 @@ function onbClose(){
   const c = onbEl('onb-card'); if(c) c.hidden = true;
   // Прокрутку возвращаем здесь, а не по месту: окно закрывается из нескольких
   // путей (кнопка «Начать», вход в аккаунт, сохранение настроек), и забыть про
-  // одно из них означало бы залипшую страницу.
-  if(!onbIsOpen()) document.body.style.overflow = '';
+  // одно из них означало бы залипшую страницу. Если поверх знакомства осталось
+  // открытым другое окно, запрет не снимется.
+  pfScrollLockSync();
 }
 function onbShow(n){
   const card = onbEl('onb-card'); if(!card) return;
@@ -4523,49 +5315,150 @@ function renderDashboard() {
 // «следующую» неделю убрано — содержимое у них было одинаковым.
 let trainingDay = null;
 function todayDow(){ return ['sun','mon','tue','wed','thu','fri','sat'][new Date().getDay()]; }
+function trainExLabel(ex, t, wk){
+  if(ex.setsText) return ex.setsText;
+  const sets = trainSets(t, ex, wk);
+  const reps = trainRepsText(ex.reps, trainRepBonus(t, ex, wk));
+  return sets > 1 ? sets + '×' + reps : reps;
+}
+function trainSetsToday(day){
+  const plan = (trainingPlan && trainingPlan[day]) || null;
+  if(!plan) return 0;
+  const t = trainEnsure();
+  const wk = t.week || menuWeekKey();
+  let n = 0;
+  (plan.exercises || []).forEach(ex => { n += trainSets(t, ex, wk); });
+  return n;
+}
+// Подзаголовок страницы: из чего собран план. Раньше здесь была жёстко вписана
+// чужая программа «дома, без инвентаря» — она не имела отношения к человеку.
+function trainSubHTML(day){
+  const par = trainParams(trainEnsure());
+  const sets = trainSetsToday(day);
+  return 'Цель: ' + pfEsc(TRAIN_GOAL_LABEL[par.goal] || '') + ' | ' +
+    pfEsc((EQUIPMENT[par.equip] || {}).label || '') + ' | ' + par.days + ' ' +
+    trainPlural(par.days, ['тренировка','тренировки','тренировок']) + ' в неделю | Подходов: ' +
+    '<span id="total-sets-today">' + (sets ? '~' + sets : '—') + '</span>';
+}
+// Параметры плана: их видно и их можно поменять, не уходя в настройки.
+function trainHeadHTML(){
+  const t = trainEnsure();
+  const par = trainParams(t);
+  const wk = t.week || menuWeekKey();
+  const phase = trainPhase(wk);
+  const sel = [2,3,4,5,6].map(n => '<option value="'+n+'"'+(n===Number(par.days)?' selected':'')+'>'+n+'</option>').join('');
+  return '<div class="tr-params">'+
+    '<div class="tr-head">📋 План недели <span class="tag tag-green">'+pfEsc(TRAIN_GOAL_LABEL[par.goal]||'')+'</span>'+
+      '<span class="tag tag-blue">'+pfEsc((EQUIPMENT[par.equip]||{}).label||'')+'</span></div>'+
+    '<p class="tr-note">Собирается сам по цели, активности и снарядам. Неделя <b>'+(phase+1)+
+      ' из 3</b> — «'+TRAIN_PHASES[phase]+'»: '+TRAIN_PHASE_HINT[phase]+'.</p>'+
+    '<div class="tr-days">Тренировок в неделю: <select class="set-in" id="train-days" onchange="trainSetDays(this.value)" aria-label="Тренировок в неделю">'+sel+'</select>'+
+      '<span class="tr-week">Неделя '+pfEsc(menuWeekRange(wk))+'</span></div>'+
+    '<p class="tr-note">Внутри недели план не меняется, в понедельник приходит следующий. Любой день можно поправить кнопкой «Изменить».</p>'+
+  '</div>';
+}
 function renderTraining() {
-  refreshPlans();
   data = loadData();
-  if(!trainingDay) trainingDay = todayDow();
-  const dn = {mon:'Пн',tue:'Вт',wed:'Ср',thu:'Чт',fri:'Пт',sat:'Сб',sun:'Вс'};
+  refreshPlans();
+  if(!trainingDay || !trainIsDayKey(trainingDay)) trainingDay = todayDow();
+  const head = document.getElementById('training-head');
+  if(head) head.innerHTML = trainHeadHTML();
   const weekId = getWeekId(new Date());
   let tabs = '';
-  Object.keys(trainingPlan).forEach(day=>{
+  TRAIN_DAYS.forEach(day => {
     const done = (data.trainingLog[weekId+'-'+day]||{}).done;
-    tabs += '<div class="tab'+(day===trainingDay?' active':'')+'" data-day="'+day+'">'+dn[day]+(done?' ✓':'')+'</div>';
+    tabs += '<div class="tab'+(day===trainingDay?' active':'')+'" data-day="'+day+'">'+TRAIN_DAYS_SHORT[day]+(done?' ✓':'')+'</div>';
   });
   const box = document.getElementById('week-tabs');
-  box.innerHTML = tabs;
-  box.querySelectorAll('.tab').forEach(tab => {
-    tab.addEventListener('click',()=>{
-      trainingDay = tab.dataset.day;
-      box.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
-      tab.classList.add('active');
-      renderTrainingDay(trainingDay);
+  if(box){
+    box.innerHTML = tabs;
+    box.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click',()=>{
+        trainingDay = tab.dataset.day;
+        box.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+        tab.classList.add('active');
+        renderTrainingDay(trainingDay);
+      });
     });
-  });
+  }
   renderTrainingDay(trainingDay);
 }
+// Нагрузка по упражнению: что предлагается сегодня, что было в прошлый раз и как
+// меняется рабочий вес. Это и есть «прогресс, который видно».
+function trainLoadHTML(ex, t, wk){
+  const rec = trainRec(t, ex.name, false);
+  const sets = trainSets(t, ex, wk);
+  const reps = trainRepsText(ex.reps, trainRepBonus(t, ex, wk));
+  const rest = trainRest(ex, wk);
+  const kg = trainTodayKg(t, ex, wk);
+  const cut = !!(rec && rec.deload && rec.deload === wk);
+  let h = '<div class="ex-load">';
+  h += '<span>Сегодня: <b>'+(kg > 0 ? pfEsc(trainKgText(kg)) + ' кг × ' : '') + pfEsc(reps) + '</b>' +
+    (sets > 1 ? ' · ' + sets + ' ' + trainPlural(sets, ['подход','подхода','подходов']) : '') +
+    (rest > 0 ? ' · отдых ' + rest + ' с' : '') + '</span>';
+  const prev = trainLastOf(rec);
+  if(prev){
+    h += '<span class="ex-prev">' + (prev.today ? 'Сегодня: ' : 'В прошлый раз: ') +
+      (prev.kg > 0 ? pfEsc(trainKgText(prev.kg)) + ' кг × ' : '') + prev.reps +
+      (prev.d && !prev.today ? ' · ' + pfEsc(ruDayMonth(prev.d)) : '') + '</span>';
+  }
+  const prog = trainProgressText(rec);
+  if(prog) h += '<span class="ex-prog">' + pfEsc(prog) + '</span>';
+  if(cut) h += '<span class="ex-cut">Разгрузочная неделя: рабочий вес −20%</span>';
+  h += '</div>';
+  return h;
+}
+function trainExHTML(day, j, ex, plan, t, wk, log){
+  const strength = plan.type === 'strength', cardio = plan.type === 'cardio';
+  const feel = (log.feel && (log.feel[trainKey(ex.name)] || '')) || '';
+  const kg = trainTodayKg(t, ex, wk);
+  let h = '<div class="exercise-card'+ (log.done?' done':'') +'">';
+  h += '<div class="ex-header"><span class="ex-name">'+pfEsc(ex.name)+
+    (ex.videoFile ? ' <span class="vid-icon" onclick="event.stopPropagation();openVideo(\''+attrEsc(ex.videoFile)+'\')" title="Видео техники">📹</span>' : '')+
+    ' <span class="tag tag-'+(strength?'orange':(cardio?'blue':'green'))+'">'+(strength?'Сила':(cardio?'Кардио':'Отдых'))+'</span></span>'+
+    '<span style="color:var(--text2)">'+pfEsc(trainExLabel(ex, t, wk))+'</span></div>';
+  h += '<div class="ex-detail">'+(ex.target ? '🎯 '+pfEsc(ex.target)+' | ' : '')+pfEsc(ex.detail||'')+'</div>';
+  h += trainLoadHTML(ex, t, wk);
+  if(strength || cardio){
+    h += '<div class="ex-edit">';
+    if(strength) h += '<label>Рабочий вес, кг<input class="set-in" id="pf-kg-'+day+'-'+j+'" type="number" inputmode="decimal" min="0" step="0.5" value="'+(kg>0?pfEsc(trainKgText(kg)):'')+'"></label>';
+    h += '<label>'+(cardio?'Сделано, мин':'Сделано повторов')+'<input class="set-in" id="pf-rp-'+day+'-'+j+'" type="number" inputmode="numeric" min="0" value="'+trainRepNum(ex, t, wk)+'"></label>';
+    h += '</div>';
+    h += '<div class="feel-row">'+['easy','ok','hard'].map(f =>
+      '<button class="btn btn-outline btn-xs feel-btn'+(feel===f?' on-'+f:'')+'" type="button" onclick="trainFeel(\''+day+'\','+j+',\''+f+'\')">'+TRAIN_FEEL_LABEL[f]+'</button>').join('')+'</div>';
+    h += '<p class="ex-note">Это подсказка по нагрузке, а не медицинская рекомендация. Вес и повторения подбираются по самочувствию.</p>';
+  }
+  h += '</div>';
+  return h;
+}
 function renderTrainingDay(day) {
-  const plan = trainingPlan[day];
-  const names = {mon:'Понедельник',tue:'Вторник',wed:'Среда',thu:'Четверг',fri:'Пятница',sat:'Суббота',sun:'Воскресенье'};
-  const key = getWeekId(new Date())+'-'+day;
-  const log = data.trainingLog[key]||{done:false,notes:''}, doneClass = log.done?' done':'';
-  let html = '', totalSets = 0;
+  const t = trainEnsure();
+  const plan = (trainingPlan && trainingPlan[day]) || (t.plan||{})[day] || trainRestDay(day);
+  const wk = t.week || menuWeekKey();
+  const key = wk + '-' + day;
+  const log = (data.trainingLog[key] && typeof data.trainingLog[key] === 'object') ? data.trainingLog[key] : {done:false};
+  const doneClass = log.done ? ' done' : '';
   // В плане заголовок уже начинается с «Пт — », поэтому префикс убираем.
-  html += '<div class="day-block'+doneClass+'"><h3>'+names[day]+' — '+plan.title.replace(/^[^—]+—\s*/,'')+'</h3>';
-  plan.exercises.forEach((ex,j)=>{
-    if(plan.type==='strength') totalSets += parseInt(ex.sets)||0;
-    html += '<div class="exercise-card'+doneClass+'"><div class="ex-header"><span class="ex-name">'+ex.name+(ex.videoFile?' <span class="vid-icon" onclick="event.stopPropagation();openVideo(\''+ex.videoFile+'\')" title="Видео техники">📹</span>':'')+' <span class="tag tag-'+(plan.type==='strength'?'orange':'blue')+'">'+(plan.type==='strength'?'Сила':'Кардио')+'</span></span><span style="color:var(--text2)">'+ex.sets+'</span></div><div class="ex-detail">'+(ex.target?'🎯 '+ex.target+' | ':'')+(ex.detail||'')+'</div>'
-      +(plan.type==='strength'
-        ?'<div class="ex-tools"><span style="font-size:11px;color:var(--text2)">Повторений:</span><input type="number" value="'+(log['w'+j]||'')+'" placeholder="повт" style="width:65px" onchange="noteWeight(\''+key+'\','+j+',this.value)" class="btn-xs"><button class="btn btn-outline btn-xs" onclick="openTimer(60)">⏱ Отдых 60″</button></div>'
-        :'')
-      +'</div>';
+  const title = String(plan.title || '').replace(/^[^—]+—\s*/, '');
+  let html = '', totalSets = 0, totalEx = 0;
+  html += '<div class="day-block'+doneClass+'"><h3>'+DAY_NAMES[day]+' — '+pfEsc(title)+'</h3>';
+  if(plan.legacy) html += '<p class="mn-note">🔁 День перенесён из прежней версии: упражнения сохранены как были — проверь повторения и отдых.</p>';
+  if(plan.warm) html += '<div class="ex-phase">🔥 <b>Разминка.</b> '+pfEsc(plan.warm)+'</div>';
+  (plan.exercises||[]).forEach((ex,j) => {
+    totalSets += trainSets(t, ex, wk);
+    totalEx++;
+    html += trainExHTML(day, j, ex, plan, t, wk, log);
   });
+  if(plan.cool) html += '<div class="ex-phase">🧘 <b>Заминка.</b> '+pfEsc(plan.cool)+'</div>';
+  if(!totalEx) html += '<p class="set-hint">В этом дне пока нет упражнений. Добавь их в редакторе или выбери день с тренировкой.</p>';
   html += '<div class="day-actions"><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" class="checkbox" '+(log.done?'checked':'')+' onchange="toggleTraining(\''+key+'\',this.checked)"><span>'+(log.done?'✅ Выполнено':'Отметить')+'</span></label>'+
     '<button class="btn btn-outline btn-xs" onclick="openPlanEditor(\'training\',\''+day+'\')">✏ '+(planEdited('training',day)?'Изменено':'Изменить')+'</button></div></div>';
-  document.getElementById('training-content').innerHTML = html;
-  document.getElementById('total-sets-today').textContent = '~'+totalSets+' подходов';
+  const content = document.getElementById('training-content');
+  if(content) content.innerHTML = html;
+  const sub = document.getElementById('training-sub');
+  if(sub) sub.innerHTML = trainSubHTML(day);
+  const setsEl = document.getElementById('total-sets-today');
+  if(setsEl) setsEl.textContent = totalSets ? '~' + totalSets : '—';
 }
 function toggleTraining(key,done) {
   if(!data.trainingLog[key]) data.trainingLog[key]={}; data.trainingLog[key].done=done; saveData(data);
@@ -4574,7 +5467,94 @@ function toggleTraining(key,done) {
   // тренировка не должна напоминать о себе, а снятая — снова должна.
   if(typeof notifyPlanTraining === 'function') notifyPlanTraining();
 }
-function noteWeight(key,idx,val) { if(!data.trainingLog[key]) data.trainingLog[key]={}; data.trainingLog[key]['w'+idx]=val; saveData(data); }
+// Оценка нагрузки. Правило одно на все упражнения с весом: «слишком тяжело» — минус
+// один подход, а не минус вес. Причины в отчёте: подход можно вернуть в любой день без
+// пересчёта блинов, а решение о снижении веса принимает разгрузочная неделя — после
+// трёх занятий подряд с оценкой «слишком тяжело» вес падает на 20% на неделю.
+function trainFeel(day, idx, feel){
+  const t = trainEnsure();
+  const plan = (trainingPlan && trainingPlan[day]) || (t.plan||{})[day];
+  const ex = plan && (plan.exercises||[])[idx];
+  if(!ex) return;
+  const wk = t.week || menuWeekKey();
+  const rec = trainRec(t, ex.name, true);
+  if(!rec) return;
+  // Что человек сделал на самом деле: берём из полей, а если их не трогали — то, что
+  // было предложено. Без этого «слишком тяжело» ничего не говорило бы о нагрузке.
+  const kgEl = document.getElementById('pf-kg-'+day+'-'+idx);
+  const rpEl = document.getElementById('pf-rp-'+day+'-'+idx);
+  const doneKg = kgEl && String(kgEl.value).trim() !== '' ? Math.max(0, Number(String(kgEl.value).replace(',','.'))||0) : trainTodayKg(t, ex, wk);
+  const doneReps = rpEl && String(rpEl.value).trim() !== '' ? Math.max(0, Number(rpEl.value)||0) : trainRepNum(ex, t, wk);
+  rec.name = String(ex.name);
+  if(!Array.isArray(rec.hist)) rec.hist = [];
+  rec.hist = rec.hist.slice(-7);
+  rec.hist.push({ d: localDateKey(), kg: doneKg, reps: doneReps, feel: feel });
+  let msg = '';
+  if(feel === 'easy'){
+    if(ex.p === 'cardio'){
+      rec.repBonus = Math.min(120, (Number(rec.repBonus)||0) + 5);
+      msg = 'Слишком легко — прибавлю 5 минут';
+    } else {
+      rec.repBonus = Math.min(20, (Number(rec.repBonus)||0) + 1);
+      const step = Math.max(0, Number(ex.step)||0);
+      if(step > 0){
+        rec.kg = trainRound25(trainRecKg(t, ex) + step);
+        msg = 'Слишком легко — прибавлю повторение и ' + trainKgText(step) + ' кг';
+      } else {
+        msg = 'Слишком легко — прибавлю повторение';
+      }
+    }
+    rec.heavy = 0;
+  } else if(feel === 'hard'){
+    if(ex.p === 'cardio'){
+      const lo = Number((/^(\d+)/.exec(String(ex.reps))||[])[1]) || 0;
+      rec.repBonus = Math.max(lo > 12 ? -(lo - 10) : 0, (Number(rec.repBonus)||0) - 5);
+      msg = 'Слишком тяжело — сокращу на 5 минут, ниже 10 минут не опускаю';
+    } else {
+      rec.setBonus = Math.max(-(Math.max(1, Number(ex.sets)||1) - 1), (Number(rec.setBonus)||0) - 1);
+      rec.heavy = Math.min(9, (Number(rec.heavy)||0) + 1);
+      msg = 'Слишком тяжело — минус один подход';
+      if(rec.heavy >= 3){
+        // Три занятия подряд «слишком тяжело» — значит дело не в отговорке, а в весе.
+        // Вес записываем в личную запись до разгрузки: у упражнения, которое человек ещё
+        // не подкручивал, своей цифры нет, и без этого шага −20% считались бы от нуля и
+        // на следующей неделе потерялись бы вместе с разгрузкой.
+        if(!(Number(rec.kg) > 0)) rec.kg = trainTodayKg(t, ex, wk);
+        rec.deload = wk; rec.heavy = 0; rec.setBonus = 0;
+        msg = 'Три раза подряд «слишком тяжело» — на эту неделю вес минус 20%';
+      }
+    }
+  } else {
+    rec.heavy = 0;
+    msg = 'Оставил как есть';
+  }
+  // Оценка и сделанное уезжают в trainingLog: этот раздел уже синхронизируется, поэтому
+  // история нагрузки переживает переустановку и второе устройство.
+  const logKey = String(wk) + '-' + day;
+  if(!data.trainingLog[logKey] || typeof data.trainingLog[logKey] !== 'object') data.trainingLog[logKey] = {};
+  const L = data.trainingLog[logKey];
+  if(!L.feel || typeof L.feel !== 'object') L.feel = {};
+  if(!L.set || typeof L.set !== 'object') L.set = {};
+  L.feel[trainKey(ex.name)] = feel;
+  L.set[trainKey(ex.name)] = { kg: doneKg, reps: doneReps };
+  saveData(data);
+  renderTrainingDay(day);
+  renderDashboard();
+  showToast(msg);
+}
+// Явный выбор числа тренировок в неделю: план пересобирается, прогресс по упражнениям
+// при этом остаётся — рабочий вес хранится отдельно от плана.
+function trainSetDays(v){
+  const t = trainEnsure();
+  const n = Math.min(6, Math.max(2, Math.round(Number(v) || 0)));
+  if(n === Number(t.days)) return;
+  t.days = n;
+  trainRebuild(menuWeekKey(), trainParams(t));
+  refreshPlans();
+  renderTraining();
+  renderDashboard();
+  showToast(n + ' ' + trainPlural(n, ['тренировка','тренировки','тренировок']) + ' в неделю — план собран заново');
+}
 
 // ==================== ТАЙМЕР ОТДЫХА ====================
 // Открывается кнопкой, а не висит поверх страницы всё время.
@@ -4627,7 +5607,8 @@ function openVideo(videoFile){
   document.getElementById('video-fallback').href='https://www.youtube.com/results?search_query='+encodeURIComponent(videoFile.replace(/-/g,'+'))+' +техника';
   document.getElementById('video-status').textContent='📁 '+videoFile+'.mp4';
   document.getElementById('video-modal').style.display='flex';
-  document.body.style.overflow='hidden';
+  // Общее правило для всех окон: страница под видео стоит на месте.
+  pfScrollLockSync();
   cacheVideo(path);
   if(timerRunning){clearInterval(timerInterval);timerRunning=false;document.getElementById('timer-start-btn').textContent='▶';}
 }
@@ -4635,7 +5616,7 @@ function closeVideo(){
   const player=document.getElementById('video-player');
   player.pause(); player.src='';
   document.getElementById('video-modal').style.display='none';
-  document.body.style.overflow='';
+  pfScrollLockSync();
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeVideo();});
 startTimer(60);
@@ -7423,6 +8404,9 @@ initFoodCalc();
 initNotes();
 initHub();
 initDashMeals();
+// Общее правило окон: следим за разметкой с самого начала, чтобы ни одно окно
+// (знакомство, список покупок, настройки) не отпускало фон без запрета прокрутки.
+pfWatchOverlays();
 
 // Periodic refresh
 setInterval(()=>{if(document.getElementById('page-dashboard').classList.contains('active'))renderDashboard();},30000);
@@ -7557,7 +8541,7 @@ const SYNC_CFG = {
   docId:     'pf-918749c2241cc97a34817a0c'
 };
 const SYNC_DOCS = [
-  { sections:['profile','measurements','calorieLog','trainingLog','weekStart','notifyEnabled','notes','plan','menu'] },
+  { sections:['profile','measurements','calorieLog','trainingLog','weekStart','notifyEnabled','notes','plan','menu','training'] },
   { sections:['photos','photoDates'] }
 ];
 let syncBusy=false, syncStatus='idle', syncDetail='', syncPushTimer=null, syncLastAt=0, syncFailCount=0;
@@ -7833,8 +8817,10 @@ function mergeSection(section, local, remote, remoteNewer, localTouched){
     const fresh = remoteNewer ? remote : local, old = remoteNewer ? local : remote;
     return isEmptyValue(fresh) ? (old || fresh) : fresh;
   }
-  // deepMergeFilled(старшее, свежее): свежая сторона идёт второй.
-  if(section==='photoDates' || section==='trainingLog' || section==='plan')
+  // deepMergeFilled(старшее, свежее): свежая сторона идёт второй. План тренировок
+  // сливается так же, как меню: у каждого дня и упражнения свои поля, и терять
+  // правки только потому, что на другом устройстве менялся другой день, нельзя.
+  if(section==='photoDates' || section==='trainingLog' || section==='plan' || section==='training')
     return remoteNewer ? deepMergeFilled(local, remote) : deepMergeFilled(remote, local);
   // Обычные значения (тема, начало недели, уведомления): свежее побеждает, но
   // пустая строка не затирает заполненную.

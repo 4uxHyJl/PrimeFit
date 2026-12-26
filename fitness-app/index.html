@@ -360,6 +360,8 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .card-value small{font-weight:500;color:var(--text3);font-size:13px}
   .card-delta{font-size:12px;display:flex;align-items:center;gap:4px;font-weight:600}
   .card-delta.good{color:var(--green)}.card-delta.bad{color:var(--red)}.card-delta.neutral{color:var(--text3)}
+  /* Ссылка в подписи: ведёт туда, где не хватающие цифры можно вписать. */
+  .card-delta.link{cursor:pointer;color:var(--accent);text-decoration:underline;text-underline-offset:2px}
   .card.metric-calories .card-icon{color:var(--yellow)}
   .card.metric-workouts .card-icon{color:var(--blue)}
 
@@ -1165,7 +1167,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     <!-- Первого запуска здесь больше нет: знакомство переехало в отдельное окно
          на четыре шага (#onb-card, ниже основного содержимого). -->
     <div class="diary-summary">
-      <div class="ring" id="dash-ring" style="--p:0%"><div class="ring-hole"><b id="dash-cal">—</b><span id="dash-norm-note">из 2000 ккал</span></div></div>
+      <div class="ring" id="dash-ring" style="--p:0%"><div class="ring-hole"><b id="dash-cal">—</b><span id="dash-norm-note">—</span></div></div>
       <div class="facts">
         <div class="fact hero">
           <div class="row"><span class="fact-k" id="dash-left-label">Осталось сегодня</span><span class="fact-v" id="dash-cal-delta">—</span></div>
@@ -1196,7 +1198,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
       <div class="card metric-workouts"><div class="card-icon"><svg viewBox="0 0 24 24"><path d="M4 9.5v5M7 7v10M17 7v10M20 9.5v5M7 12h10"/></svg></div><div class="card-label">Тренировок на неделе</div><div class="week-gauge" id="dash-wo-gauge" style="--gauge-angle:0deg"><strong id="dash-wo">0</strong><span>/ 5</span></div><div class="card-delta neutral">выполнено из 5 занятий</div></div>
       <div class="mini-stats">
         <div class="mini-stat"><span class="mini-icon"><svg viewBox="0 0 24 24"><path d="M3 8.5h18M6.5 8.5v7M17.5 8.5v7M3 12h18"/></svg></span><span class="mini-label">Талия</span><strong id="dash-waist">— <small>см</small></strong><span class="mini-note">цель 80–85 см</span></div>
-        <div class="mini-stat"><span class="mini-icon"><svg viewBox="0 0 24 24"><path d="M12 3.5S7 9.2 7 13.2a5 5 0 0 0 10 0c0-4-5-9.7-5-9.7Z"/></svg></span><span class="mini-label">Жировая масса</span><strong id="dash-bf">30.4 <small>%</small></strong><span class="mini-note">цель 15–18%</span></div>
+        <div class="mini-stat"><span class="mini-icon"><svg viewBox="0 0 24 24"><path d="M12 3.5S7 9.2 7 13.2a5 5 0 0 0 10 0c0-4-5-9.7-5-9.7Z"/></svg></span><span class="mini-label">Жировая масса</span><strong id="dash-bf">— <small>%</small></strong><span class="mini-note">цель 15–18%</span></div>
         <div class="mini-stat"><span class="mini-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.4"/></svg></span><span class="mini-label">До цели</span><strong id="dash-remain">16.0 <small>кг</small></strong><span class="mini-note" id="dash-eta">~6–8 месяцев</span></div>
       </div>
     </div>
@@ -1564,6 +1566,12 @@ function showToast(msg,type=''){
 }
 const STORAGE_KEY = 'primefit_data';
 function localDateKey(d=new Date()){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+// «23 декабря» — для подписей, где важно, за какую дату взяты цифры.
+function ruDayMonth(key){
+  const d = new Date(String(key||'')+'T12:00:00');
+  if(isNaN(d.getTime())) return String(key||'');
+  return new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long'}).format(d);
+}
 // Всё личное приложение узнаёт от человека, а не из кода: у нового пользователя
 // профиль пустой, и экраны честно показывают прочерки вместо чужих цифр.
 const defaultProfile = {
@@ -1723,6 +1731,19 @@ function latestWeight(d){
   const m = (d && d.measurements) || [];
   return m.length ? Number(m[m.length-1].weight)||0 : 0;
 }
+// Последнее непустое значение поля по замерам. Замер бывает неполным: в свежем может
+// быть только вес, — и тогда талия с шеей берутся из предыдущего замера, который их
+// сохранил, а не показываются прочерком.
+function lastMeasValue(d, key){
+  const m = (d && d.measurements) || [];
+  for(let i = m.length-1; i >= 0; i--){ const v = Number(m[i] && m[i][key])||0; if(v) return v; }
+  return 0;
+}
+function lastMeasDate(d, key){
+  const m = (d && d.measurements) || [];
+  for(let i = m.length-1; i >= 0; i--){ if(Number(m[i] && m[i][key])||0) return String((m[i]||{}).date||''); }
+  return '';
+}
 function calcKcalNorm(p, weight){
   const w = Number(weight)||0, h = Number(p.height)||0, a = Number(p.age)||0;
   const goal = goalOf(p);
@@ -1744,6 +1765,19 @@ function profileOf(d){
   if(!(Number(p.kcalNorm) > 0)) p.kcalNorm = calcKcalNorm(p, w);
   if(!(Number(p.proteinNorm) > 0)) p.proteinNorm = calcProteinNorm(w, p);
   return p;
+}
+// Норма бывает личной и «общей». Личная считается из роста, возраста и веса; если
+// хоть одного нет, calcKcalNorm подставляет общую цифру — и показывать её как свою
+// нельзя. Спрашиваем об этом отдельно, чтобы на экране было объяснение, а не число.
+function normIsPersonal(p, d){
+  const w = Number((p && p.weight) || 0) || latestWeight(d || data);
+  return !!(p && p.height && p.age && w);
+}
+function normMissingText(p, d){
+  const w = Number((p && p.weight) || 0) || latestWeight(d || data);
+  if(!w && !(p && p.height) && !(p && p.age)) return 'нужны вес, рост и возраст';
+  if(!w) return 'нужен вес';
+  return 'нужны рост и возраст';
 }
 // Сколько килограммов отделяет от цели: от первого замера, а не от зашитого числа.
 // Набор веса — путь вверх, поэтому и расстояние считается вверх.
@@ -2962,10 +2996,14 @@ function onbGreet(){
   const lead = onbEl('onb-greet-lead');
   if(lead){
     const bits = [];
-    if(p.kcalNorm) bits.push(p.kcalNorm+' ккал');
+    // Общую норму за свою не выдаём: не хватает роста или возраста — так и скажем.
+    const personal = normIsPersonal(p, data);
+    if(personal && p.kcalNorm) bits.push(p.kcalNorm+' ккал');
     if(p.proteinNorm) bits.push(p.proteinNorm+' г белка');
-    lead.textContent = (bits.length ? 'Твой день: '+bits.join(' и ')+'. ' : '')+
-      'Вот что есть внутри и куда нажимать. Загляни — займёт минуту.';
+    const head = bits.length ? 'Твой день: '+bits.join(' и ')+'. '
+      : (personal ? '' : 'Норму пока не считаю: '+normMissingText(p, data)+
+          ' — впиши их в настройках, и цифры появятся. ');
+    lead.textContent = head+'Вот что есть внутри и куда нажимать. Загляни — займёт минуту.';
   }
 }
 function onbFinish(){
@@ -3070,7 +3108,8 @@ async function onbPasswordReset(){
   onbMsg('Отправка письма…');
   try{
     await authPasswordReset(e);
-    onbMsg('Письмо отправлено на '+e+'. Открой его, задай новый пароль — и возвращайся входить.');
+    onbMsg('Письмо отправлено на '+e+'. Открой его, задай новый пароль — и возвращайся входить. '+
+      'Если письма нет — загляни в папку «Спам»: оно приходит от firebaseapp.com.');
   }catch(err){
     const m = onbErrText(err);
     onbMsg(/адреса нет/i.test(m) ? 'Такого адреса нет — проверь написание или создай аккаунт.' : m, true);
@@ -3179,23 +3218,44 @@ function showSettings(firstRun){
     '<option value="'+k+'"'+(k===prof.activity?' selected':'')+'>'+ACTIVITY_LABELS[k]+'</option>').join('');
   // Замеры: по обхватам считается процент жира, сухая масса и ИМТ.
   // Вес и талию спрашиваем при знакомстве, шею — всегда, бёдра — только женщинам.
+  //
+  // Поля показываем не пустыми, а с последним замером и датой: после входа в аккаунт
+  // пустые поля выглядят как потерянные записи. Значение ищем по каждому полю
+  // отдельно — замер бывает неполным (внесли только вес), и тогда талия с шеей
+  // берутся из предыдущего заполненного замера, а из профиля — в последнюю очередь.
+  const pick = key => {
+    const v = lastMeasValue(data, key);
+    if(v) return { v: v, date: lastMeasDate(data, key) };
+    const p = Number(prof[key])||0;
+    return p ? { v: p, date: '' } : null;
+  };
+  const value = key => { const p = pick(key); return p ? String(p.v) : ''; };
+  // Даты тех замеров, из которых взяты цифры: одна — так и пишем, разные — перечисляем.
+  const usedDates = [...new Set(['weight','waist','neck','hips']
+    .map(k => { const p = pick(k); return p && p.date; })
+    .filter(Boolean))].sort().reverse();
   const bodyFields =
     '<div class="set-group"><span class="set-lbl">Замеры тела</span>'+
       '<span class="set-hint">Обхваты — для расчёта процента жира, сухой массы и ИМТ. '+
         'Мерить нечего — оставь пустым: будет прочерк, а не выдуманное число.</span>'+
+      (usedDates.length ? '<span class="set-hint" id="set-meas-note">'+
+        (usedDates.length === 1
+          ? 'Последний замер '+ruDayMonth(usedDates[0])+' — поля заполнены из него.'
+          : 'Из замеров: '+usedDates.map(ruDayMonth).join(', ')+' — поля заполнены из них.')+
+        '</span>' : '')+
       (firstRun
         ? '<div class="set-grid" style="margin-top:10px">'+
             '<div class="set-group"><label class="set-lbl" for="set-weight">Текущий вес</label>'+
-              '<input class="set-in" id="set-weight" type="number" inputmode="decimal" placeholder="кг"></div>'+
+              '<input class="set-in" id="set-weight" type="number" inputmode="decimal" placeholder="кг" value="'+value('weight')+'"></div>'+
             '<div class="set-group"><label class="set-lbl" for="set-waist">Обхват талии</label>'+
-              '<input class="set-in" id="set-waist" type="number" inputmode="decimal" placeholder="см"></div>'+
+              '<input class="set-in" id="set-waist" type="number" inputmode="decimal" placeholder="см" value="'+value('waist')+'"></div>'+
           '</div>'
         : '')+
       '<div class="set-grid" style="margin-top:10px">'+
         '<div class="set-group"><label class="set-lbl" for="set-neck">Обхват шеи</label>'+
-          '<input class="set-in" id="set-neck" type="number" inputmode="decimal" placeholder="см" value="'+num(prof.neck)+'"></div>'+
+          '<input class="set-in" id="set-neck" type="number" inputmode="decimal" placeholder="см" value="'+value('neck')+'"></div>'+
         '<div class="set-group" id="set-hips-group"><label class="set-lbl" for="set-hips">Обхват бёдер</label>'+
-          '<input class="set-in" id="set-hips" type="number" inputmode="decimal" placeholder="см" value="'+num(prof.hips)+'">'+
+          '<input class="set-in" id="set-hips" type="number" inputmode="decimal" placeholder="см" value="'+value('hips')+'">'+
           '<span class="set-hint">Нужен женщинам: без него формула процента жира не считается.</span></div>'+
       '</div>'+
       '<div class="set-calc" id="set-body" style="margin-top:10px">—</div>'+
@@ -3438,7 +3498,9 @@ function syncDayNav(){
   document.querySelectorAll('[data-day-today]').forEach(el => { el.style.display = past ? '' : 'none'; });
   document.querySelectorAll('[data-day-form]').forEach(el => { el.textContent = dayLabel(d); });
   const left = document.getElementById('dash-left-label');
-  if(left) left.textContent = past ? 'Осталось за день' : 'Осталось сегодня';
+  // Без личной нормы «осталось» считать не от чего — и подпись честнее назвать иначе.
+  if(left) left.textContent = normIsPersonal(profileOf(data), data)
+    ? (past ? 'Осталось за день' : 'Осталось сегодня') : 'Норма калорий';
 }
 // Дневник дня: четыре блока приёмов, как в макете «Дневник».
 function renderDashMeals(todayCal){
@@ -3508,11 +3570,13 @@ function renderProfileLabels(){
   const greet = document.getElementById('dash-greeting');
   if(greet) greet.textContent = name ? 'Привет, '+name+' 👋' : 'Привет! 👋';
   const sub = document.getElementById('dash-subtitle');
+  // Норму называем своей только тогда, когда она посчитана из роста, возраста и веса.
+  const personal = normIsPersonal(prof, data);
   if(sub){
     if(profileFilled(data)){
       const bits=[];
       if(prof.goalWeight) bits.push('цель '+prof.goalWeight+' кг');
-      if(prof.kcalNorm) bits.push('питание '+prof.kcalNorm+' ккал');
+      if(prof.kcalNorm && personal) bits.push('питание '+prof.kcalNorm+' ккал');
       bits.push('тренировки дома');
       const line = bits.join(' · ');
       sub.textContent = 'Твой прогресс — шаг за шагом. '+line.charAt(0).toUpperCase()+line.slice(1);
@@ -3521,7 +3585,10 @@ function renderProfileLabels(){
     }
   }
   const normNote = document.getElementById('dash-norm-note');
-  if(normNote) normNote.textContent = 'из '+prof.kcalNorm+' ккал';
+  if(normNote){
+    // Вместо выдуманной нормы — что именно мешает её посчитать.
+    normNote.textContent = personal ? 'из '+prof.kcalNorm+' ккал' : normMissingText(prof, data);
+  }
   const goalNote = document.getElementById('dash-goal-note');
   if(goalNote) goalNote.textContent = prof.goalWeight ? 'цель '+prof.goalWeight+' кг' : 'цель —';
   document.title = name ? 'PrimeFit — '+name : 'PrimeFit — Фитнес-трекер';
@@ -3537,12 +3604,16 @@ function renderDashboard() {
   const start = meas.length ? meas[0] : null;
   const totalLoss = (start && latest) ? start.weight - latest.weight : 0;
   const goal = Number(prof.goalWeight)||0;
-  const curWeight = latest ? Number(latest.weight)||0 : 0;
+  // Каждое поле берём из последнего замера, где оно вообще заполнено: свежий замер
+  // бывает только с весом, и тогда талия с жировой массой не должны пропадать.
+  const curWeight = lastMeasValue(data, 'weight');
+  const curWaist = lastMeasValue(data, 'waist');
+  const curBf = lastMeasValue(data, 'bf');
 
   // Замеров ещё нет — показываем прочерк, а не чужие килограммы.
-  document.getElementById('dash-weight').innerHTML = (latest && curWeight) ? curWeight.toFixed(1)+' <small>кг</small>' : '—';
+  document.getElementById('dash-weight').innerHTML = curWeight ? curWeight.toFixed(1)+' <small>кг</small>' : '—';
   const dEl = document.getElementById('dash-weight-delta');
-  if(!latest || !curWeight){
+  if(!curWeight){
     dEl.className='card-delta neutral'; dEl.textContent='внеси первый замер';
   } else {
     const delta = curWeight - ((meas.length>8?meas[meas.length-8]:start).weight || curWeight);
@@ -3551,21 +3622,35 @@ function renderDashboard() {
     else{dEl.className='card-delta neutral';dEl.textContent='без изменений за неделю';}
   }
 
-  document.getElementById('dash-waist').innerHTML = (latest && latest.waist) ? latest.waist+' <small>см</small>' : '—';
-  document.getElementById('dash-bf').innerHTML = (latest && latest.bf) ? latest.bf.toFixed(1)+' <small>%</small>' : '—';
+  document.getElementById('dash-waist').innerHTML = curWaist ? curWaist+' <small>см</small>' : '—';
+  document.getElementById('dash-bf').innerHTML = curBf ? curBf.toFixed(1)+' <small>%</small>' : '—';
 
   const todayCal = data.calorieLog[viewDay()];
   const kcalTotal = (todayCal&&todayCal.total)||0;
   const proteinTotal = (todayCal&&todayCal.meals)?todayCal.meals.reduce((s,m)=>s+(m.protein||0),0):0;
-  const norm = prof.kcalNorm, protNorm = prof.proteinNorm;
-  const kcalPct = Math.min(100, kcalTotal/norm*100);
-  const left = Math.max(0, norm-kcalTotal);
+  // Нет личной нормы — нет и «осталось столько-то»: вместо неё путь вписать данные.
+  const personalNorm = normIsPersonal(prof, data);
+  const norm = personalNorm ? prof.kcalNorm : 0, protNorm = prof.proteinNorm;
+  const kcalPct = norm ? Math.min(100, kcalTotal/norm*100) : 0;
+  const left = norm ? Math.max(0, norm-kcalTotal) : 0;
   document.getElementById('dash-cal').textContent = kcalTotal>0?kcalTotal:'—';
   const ringEl = document.getElementById('dash-ring');
   if(ringEl) ringEl.style.setProperty('--p', kcalPct.toFixed(1)+'%');
-  document.getElementById('dash-cal-delta').textContent = left>0 ? left+' ккал' : 'Норма закрыта';
+  const deltaEl = document.getElementById('dash-cal-delta');
+  if(!norm){
+    // Ссылка на настройки: человек видит, чего не хватает, и сразу может вписать.
+    deltaEl.className = 'card-delta neutral link';
+    deltaEl.textContent = 'впиши '+normMissingText(prof, data).replace(/^нужн[ыо] /, '');
+    deltaEl.title = 'Открыть настройки';
+    deltaEl.onclick = () => showSettings();
+  } else {
+    deltaEl.className = 'card-delta neutral';
+    deltaEl.textContent = left>0 ? left+' ккал' : 'Норма закрыта';
+    deltaEl.title = '';
+    deltaEl.onclick = null;
+  }
   document.getElementById('dash-cal-bar').style.width=kcalPct+'%';
-  document.getElementById('dash-cal-bar').className='progress-bar-fill '+(kcalTotal>norm?'orange':'green');
+  document.getElementById('dash-cal-bar').className='progress-bar-fill '+((norm&&kcalTotal>norm)?'orange':'green');
   document.getElementById('dash-protein').innerHTML = proteinTotal+' <small>'+(protNorm?'из '+protNorm+' г':'норма не задана')+'</small>';
   const protBar = document.getElementById('dash-protein-bar');
   protBar.style.width = Math.min(100, protNorm?proteinTotal/protNorm*100:0)+'%';
@@ -3604,8 +3689,10 @@ function renderDashboard() {
   if(planToday.type==='rest'){summary='Сегодня — '+planToday.title+'. Восстановление тоже часть прогресса.';todayIcon='🛌';}
   else if(trainDone){summary=planToday.title+' — тренировка выполнена. Отличная работа!';todayIcon='✅';}
   else summary='Сегодня: '+planToday.title+'. В плане '+planToday.exercises.length+' упражнений.';
-  if(todayCal&&todayCal.total>0)summary+=' Сейчас записано '+todayCal.total+' из '+norm+' ккал.';
-  document.getElementById('dash-plan-calories').textContent=((todayCal&&todayCal.total)||0)+' / '+norm+' ккал';
+  if(todayCal&&todayCal.total>0)summary+=' Сейчас записано '+todayCal.total+(norm?' из '+norm+' ккал.':' ккал.');
+  document.getElementById('dash-plan-calories').textContent=norm
+    ? (((todayCal&&todayCal.total)||0)+' / '+norm+' ккал')
+    : (((todayCal&&todayCal.total)||0)+' ккал');
   const workoutTitle=document.getElementById('dash-workout-title'),workoutCopy=document.getElementById('dash-workout-copy'),planDot=document.getElementById('dash-plan-dot');
   if(planToday.type==='rest'){workoutTitle.textContent='День восстановления';workoutCopy.textContent='Лёгкая прогулка и отдых помогут восстановиться.';planDot.style.color='var(--text3)';}
   else if(trainDone){workoutTitle.textContent='Тренировка готова!';workoutCopy.textContent='Ты уже выполнил план на сегодня. Отличная работа!';planDot.style.color='var(--green)';}
@@ -4309,8 +4396,14 @@ function renderChart(id,labels,values,label,color,target){
 function renderChartCal(id,labels,values,label){
   if(chartInstances[id]) chartInstances[id].destroy();
   const ctx=document.getElementById(id); if(!ctx) return;
-  const norm=profileOf(data).kcalNorm;
-  chartInstances[id]=new Chart(ctx,{type:'bar',data:{labels,datasets:[{label,data:values,backgroundColor:values.map(v=>v>norm?themeColor('--chart-over'):themeColor('--chart-ok')),borderRadius:6},{label:'Норма '+norm,data:Array(labels.length).fill(norm),type:'line',borderColor:themeColor('--chart-norm'),borderDash:[6,3],pointRadius:0}]},options:{responsive:true,plugins:{legend:{labels:{color:themeColor('--chart-legend')}}},scales:{x:{ticks:{color:themeColor('--chart-tick')},grid:{color:themeColor('--chart-grid')}},y:{ticks:{color:themeColor('--chart-tick')},grid:{color:themeColor('--chart-grid')}}}}});
+  // Линию нормы рисуем только для личной нормы: общая цифра на графике выглядела бы
+  // как цель, которой человек не задавал.
+  const p = profileOf(data);
+  const norm = normIsPersonal(p, data) ? p.kcalNorm : 0;
+  const bars = {label,data:values,backgroundColor:values.map(v=>(norm&&v>norm)?themeColor('--chart-over'):themeColor('--chart-ok')),borderRadius:6};
+  const ds = [bars];
+  if(norm) ds.push({label:'Норма '+norm,data:Array(labels.length).fill(norm),type:'line',borderColor:themeColor('--chart-norm'),borderDash:[6,3],pointRadius:0});
+  chartInstances[id]=new Chart(ctx,{type:'bar',data:{labels,datasets:ds},options:{responsive:true,plugins:{legend:{labels:{color:themeColor('--chart-legend')}}},scales:{x:{ticks:{color:themeColor('--chart-tick')},grid:{color:themeColor('--chart-grid')}},y:{ticks:{color:themeColor('--chart-tick')},grid:{color:themeColor('--chart-grid')}}}}});
 }
 function addMeasurement(){
   const w=parseFloat(document.getElementById('quick-weight').value), wa=parseFloat(document.getElementById('quick-waist').value);
@@ -4729,20 +4822,66 @@ async function fsWriteDoc(i, payload){
   }
 }
 const isPlainObj = v => !!v && typeof v==='object' && !Array.isArray(v);
-function deepMerge(a,b){
-  if(!isPlainObj(a)) return b;
-  if(!isPlainObj(b)) return a;
-  const out = {...a};
-  Object.keys(b).forEach(k => {
-    out[k] = (isPlainObj(a[k]) && isPlainObj(b[k])) ? deepMerge(a[k],b[k]) : b[k];
+// Пустое значение — это отсутствие данных, а не данные. Нулю и пустой строке в поле
+// верить нельзя: так выглядит незаполненное поле на новом устройстве. А «выключено»
+// (false) — наоборот, осознанный выбор: тренировку можно снять с отметки.
+function isEmptyValue(v){
+  if(v === undefined || v === null) return true;
+  if(typeof v === 'string') return v.trim() === '';
+  if(typeof v === 'boolean') return false;
+  if(Array.isArray(v)) return v.length === 0;
+  if(isPlainObj(v)) return Object.keys(v).length === 0;
+  return Number(v) === 0;
+}
+// Свежая сторона побеждает, но пустое значение не затирает непустое. Иначе пустое
+// поле на новом устройстве стирало бы заполненное на другом — и в облаке тоже.
+// Размен осознанный: намеренно очищенное поле вернётся из облака, зато рост,
+// возраст и шея не теряются из-за того, что их не вводили на телефоне.
+function mergeFilled(older, newer){
+  const out = {...(newer || {})};
+  Object.keys(older || {}).forEach(k => {
+    if(isEmptyValue(out[k]) && !isEmptyValue(older[k])) out[k] = older[k];
   });
   return out;
 }
-function mergeByKey(primary,secondary,keyFn){
+// Вложенные разделы (тренировки, план, отметки о фото) — то же правило, рекурсивно:
+// своими ключами свежая сторона перекрывает, пустыми — не перекрывает.
+function deepMergeFilled(older, newer){
+  if(!isPlainObj(older) || !isPlainObj(newer))
+    return (isEmptyValue(newer) && !isEmptyValue(older)) ? older : newer;
+  const out = {...newer};
+  Object.keys(older).forEach(k => {
+    if(isPlainObj(older[k]) && isPlainObj(out[k])) out[k] = deepMergeFilled(older[k], out[k]);
+    else if(isEmptyValue(out[k]) && !isEmptyValue(older[k])) out[k] = older[k];
+  });
+  return out;
+}
+// Профиль сливается по полям, а не целиком: незаполненное поле на устройстве больше
+// не вытесняет облачную копию с ростом, возрастом и обхватами.
+function mergeProfile(local, remote, remoteNewer){
+  return mergeFilled(remoteNewer ? local : remote, remoteNewer ? remote : local);
+}
+// Ключ замера — дата. Замер без даты не выбрасываем: ключ строим по содержимому,
+// иначе такая запись исчезала бы при каждом обмене.
+function measKey(m){
+  if(!m) return '';
+  const d = String(m.date || '');
+  return d || '~' + [m.weight, m.waist, m.neck, m.bf].map(v => Number(v)||0).join(':');
+}
+// Замеры: по датам, поля — по тому же правилу. Свежий замер с пустыми полями
+// (вес и обхваты не перезаписали) не стирает цифры, которые уже пришли из облака.
+function mergeMeasurements(local, remote, remoteNewer){
+  const older = (remoteNewer ? remote : local) || [];
+  const newer = (remoteNewer ? local : remote) || [];
   const map = new Map();
-  (primary||[]).forEach(x => { const k = x && keyFn(x); if(k) map.set(k,x); });
-  (secondary||[]).forEach(x => { const k = x && keyFn(x); if(k) map.set(k,x); });
-  return [...map.values()];
+  older.forEach(m => { const k = measKey(m); if(k) map.set(k, m); });
+  newer.forEach(m => { const k = measKey(m); if(!k) return;
+    const prev = map.get(k);
+    map.set(k, prev ? mergeFilled(prev, m) : m); });
+  return [...map.values()].sort((x,y) => {
+    const a = String((x||{}).date || ''), b = String((y||{}).date || '');
+    return a < b ? -1 : a > b ? 1 : 0;
+  });
 }
 // Ключ записи о еде. По нему слияние схлопывает повторы и узнаёт, что удалили.
 function mealKey(m){ return (m.meal||'')+'|'+(m.food||'')+'|'+(m.kcal||'')+'|'+(m.time||''); }
@@ -4764,7 +4903,11 @@ function mergeNotes(a,b){
   itemsOf(b).forEach(n => {
     if(!n || !n.id) return;
     const prev = map.get(n.id);
-    if(!prev || (Number(n.updated)||0) >= (Number(prev.updated)||0)) map.set(n.id, n);
+    if(!prev){ map.set(n.id, n); return; }
+    // Правит свежая версия, но пустые поля (например очищенный текст) не должны
+    // затирать уже написанное: их берём из прежней версии заметки.
+    const fresh = (Number(n.updated)||0) >= (Number(prev.updated)||0) ? n : prev;
+    map.set(n.id, mergeFilled(fresh === n ? prev : n, fresh));
   });
   Object.keys(removed).forEach(id => {
     const n = map.get(id);
@@ -4799,8 +4942,13 @@ function mergeMealLog(a,b,remoteNewer){
     const map = new Map();
     // fixMeal здесь обязателен: иначе испорченная копия приёма приезжает из облака
     // как отдельная запись и снова задваивает строку в списке.
-    collect(before).forEach(m => { const f = fixMeal(m); map.set(mealKey(f), f); });
-    collect(incoming).forEach(m => { const f = fixMeal(m); map.set(mealKey(f), f); });
+    // Записи с одинаковым ключом сливаем по полям: свежая копия побеждает, но её
+    // пустые поля (не заполнили белок) не стирают то, что уже записано.
+    const olderMeals = (remoteNewer ? collect(before) : collect(incoming)).map(fixMeal);
+    const newerMeals = (remoteNewer ? collect(incoming) : collect(before)).map(fixMeal);
+    olderMeals.forEach(m => map.set(mealKey(m), m));
+    newerMeals.forEach(m => { const k = mealKey(m); const prev = map.get(k);
+      map.set(k, prev ? mergeFilled(prev, m) : m); });
     Object.keys(removed).forEach(k => map.delete(k));
     const meals = [...map.values()];
     const day = { meals, total: meals.reduce((s,m) => s + (Number(m.kcal)||0), 0) };
@@ -4816,20 +4964,22 @@ function mergeSection(section, local, remote, remoteNewer, localTouched){
   // берём с сервера. Иначе данные-заглушки нового устройства (вес 90 кг из
   // defaultData) затирали бы реальную историю из облака.
   if(!localTouched && remote !== undefined) return remote;
-  if(section==='measurements'){
-    // second-аргумент перекрывает первый, поэтому сторона с более свежей правкой идёт второй
-    const sorted = mergeByKey(remoteNewer?local:remote, remoteNewer?remote:local, m => m && m.date);
-    return sorted.sort((x,y) => x.date < y.date ? -1 : x.date > y.date ? 1 : 0);
-  }
+  // Профиль — по полям: незаполненное поле не вытесняет заполненное.
+  if(section==='profile') return mergeProfile(local, remote, remoteNewer);
+  if(section==='measurements') return mergeMeasurements(local, remote, remoteNewer);
   if(section==='calorieLog') return mergeMealLog(local, remote, remoteNewer);
   if(section==='notes') return mergeNotes(local, remote);
   if(section==='photos'){
-    const empty = !local || Object.keys(local).length===0;
-    return (remoteNewer || empty) ? (remote || local) : local;
+    const fresh = remoteNewer ? remote : local, old = remoteNewer ? local : remote;
+    return isEmptyValue(fresh) ? (old || fresh) : fresh;
   }
+  // deepMergeFilled(старшее, свежее): свежая сторона идёт второй.
   if(section==='photoDates' || section==='trainingLog' || section==='plan')
-    return remoteNewer ? deepMerge(local,remote) : deepMerge(remote,local);
-  return remoteNewer ? remote : local;
+    return remoteNewer ? deepMergeFilled(local, remote) : deepMergeFilled(remote, local);
+  // Обычные значения (тема, начало недели, уведомления): свежее побеждает, но
+  // пустая строка не затирает заполненную.
+  const fresh = remoteNewer ? remote : local, old = remoteNewer ? local : remote;
+  return (isEmptyValue(fresh) && !isEmptyValue(old)) ? old : fresh;
 }
 async function pushDoc(i){
   const cfg = SYNC_DOCS[i], mk = (data.meta && data.meta.keys) || {};

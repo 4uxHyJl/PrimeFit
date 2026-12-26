@@ -1275,6 +1275,30 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .guide-row .mark{flex:none;font-size:13px;line-height:1.3}
   .guide-row .txt{color:var(--text2)}
   .guide-row .txt b{color:var(--text);font-weight:650}
+  /* ---- Обучающий тур: затемнение с прорезью и окошко у элемента ----
+     Затемнение — SVG на весь экран, прорезь — чёрный прямоугольник в маске. Место
+     прорези и окошка считает код по рамке элемента (tourLayout), числами ничего не
+     задано: так тур работает и в вертикальном положении экрана, и в горизонтальном.
+     Слой ниже окон приложения (9999) намеренно: служебные окна поверх тура не встают,
+     потому что тур и так не показывается одновременно с ними. */
+  /* Сам слой затемнения ничего не перехватывает: подсказка — подсказка, а приложение
+     под ней живое. Иначе человек видит кнопку, тянется к ней и не может нажать. */
+  .tour-overlay{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9000;pointer-events:none}
+  .tour-overlay[hidden]{display:none}
+  .tour-overlay svg#tour-mask{position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none}
+  #tour-box{position:fixed;z-index:9002;pointer-events:auto;background:var(--surface);border:1px solid var(--border-hover);
+    border-radius:14px;padding:14px 16px 12px;box-shadow:0 18px 46px rgba(var(--shadow-rgb),.55),0 0 0 1px rgba(var(--accent-rgb),.18);
+    box-sizing:border-box}
+  .tour-step{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:6px}
+  .tour-text{margin:0;font-size:13px;line-height:1.55;color:var(--text)}
+  .tour-btns{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:12px}
+  .tour-arrow{position:absolute;width:12px;height:12px;background:var(--surface);transform:rotate(45deg)}
+  .tour-arrow.top{top:-6px;border-left:1px solid var(--border-hover);border-top:1px solid var(--border-hover)}
+  .tour-arrow.bottom{bottom:-6px;border-right:1px solid var(--border-hover);border-bottom:1px solid var(--border-hover)}
+  @media(max-width:640px){
+    #tour-box{padding:12px 14px 10px}
+    .tour-text{font-size:12.5px}
+  }
   .gr-best{background:var(--green-bg);border:1px solid rgba(var(--green-rgb),.2)}
   .gr-mid{background:rgba(var(--yellow-rgb),.09);border:1px solid rgba(var(--yellow-rgb),.2)}
   .gr-bad{background:var(--red-bg);border:1px solid rgba(var(--red-rgb),.2)}
@@ -1689,7 +1713,9 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   <button class="btn btn-primary btn-sm" id="update-btn">Скачать</button>
 </div>
 
-<nav aria-label="Основная навигация">
+  <!-- id у полоски — для обучающего тура: подсветить её целиком одним прямоугольником
+       иначе нельзя, а три прямоугольника вместо одного читались бы как три разных шага. -->
+<nav id="main-nav" aria-label="Основная навигация">
   <div class="logo"><div class="mark">⚡</div><div class="brand">Prime<span>Fit</span></div></div>
   <label class="search" id="nav-search-wrap" aria-label="Поиск по разделам"><svg class="ic s" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="nav-search" type="search" placeholder="Поиск разделов…" autocomplete="off"><kbd>/</kbd></label>
   <div class="search-empty" id="nav-search-empty">Разделы не найдены</div>
@@ -1720,7 +1746,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     <p class="subtitle" id="dash-subtitle">Заполни профиль — и приложение начнёт считать твои цифры.</p></div></div>
     <!-- Первого запуска здесь больше нет: знакомство переехало в отдельное окно
          на четыре шага (#onb-card, ниже основного содержимого). -->
-    <div class="diary-summary">
+    <div class="diary-summary" id="dash-summary">
       <!-- Дата — подпись над кольцом, внутри карточки: отдельная верхняя строка
            с рамкой и шестерёнкой убрана, настройки переехали в меню с молнией. -->
       <div class="ring-col"><span class="page-date" id="dashboard-date"></span>
@@ -1772,7 +1798,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
       <div><label style="font-size:11px;color:var(--text2)">Вес (кг)</label><br><input type="number" id="quick-weight" step="0.1" placeholder="90.0" style="width:90px"></div>
       <div><label style="font-size:11px;color:var(--text2)">Талия (см)</label><br><input type="number" id="quick-waist" step="0.5" placeholder="90" style="width:90px"></div>
       <div><label style="font-size:11px;color:var(--text2)">Дата</label><br><input type="date" id="quick-date" style="width:140px"></div>
-      <button class="btn btn-primary" onclick="addMeasurement()">💾 Сохранить</button>
+      <button class="btn btn-primary" id="meas-save" onclick="addMeasurement()">💾 Сохранить</button>
     </div>
   </div>
 
@@ -1782,7 +1808,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     <p class="subtitle" id="training-sub">План собирается по цели, активности и снарядам | Подходов: <span id="total-sets-today">—</span></p>
     <div id="training-head"></div>
     <div class="tabs" id="week-tabs"></div>
-    <div style="margin-bottom:16px"><button class="btn btn-outline btn-sm" onclick="openTimer()">⏱ <span id="timer-btn-label">Таймер отдыха</span></button></div>
+    <div style="margin-bottom:16px"><button class="btn btn-outline btn-sm" id="timer-btn" onclick="openTimer()">⏱ <span id="timer-btn-label">Таймер отдыха</span></button></div>
     <div id="training-content"></div>
   </div>
 
@@ -1850,11 +1876,11 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     <h2 style="margin-top:32px">💾 Данные и резервная копия</h2>
     <div class="card" style="padding:20px 22px">
       <p style="font-size:13px;color:var(--text2);line-height:1.6;margin-bottom:15px">Скачай копию перед переносом на телефон, сменой браузера или очисткой истории. В файл попадает всё: замеры, питание, тренировки и фото.</p>
-      <div class="backup-actions">
+      <div class="backup-actions" id="backup-actions">
         <button class="btn btn-primary btn-sm" onclick="exportBackup()">💾 Скачать копию (JSON)</button>
         <button class="btn btn-outline btn-sm" onclick="document.getElementById('backup-input').click()">📂 Восстановить из копии</button>
         <button class="btn btn-outline btn-sm" onclick="exportData()">📊 Замеры в CSV</button>
-        <button class="btn btn-outline btn-sm btn-danger" onclick="resetAllData()">🔄 Сброс</button>
+        <button class="btn btn-outline btn-sm btn-danger" id="data-reset" onclick="resetAllData()">🔄 Сброс</button>
       </div>
       <p class="backup-info" id="backup-info"></p>
     </div>
@@ -1879,7 +1905,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     <input type="file" id="photo-input-front" accept="image/*" style="display:none" onchange="uploadPhoto('front',this)">
     <input type="file" id="photo-input-side" accept="image/*" style="display:none" onchange="uploadPhoto('side',this)">
     <input type="file" id="photo-input-back" accept="image/*" style="display:none" onchange="uploadPhoto('back',this)">
-    <p style="font-size:12px;color:var(--text2);margin-top:10px">Дата фото: <input type="date" id="photo-date" style="width:150px;margin-left:6px"> <button class="btn btn-outline btn-xs" onclick="savePhotoDate()">Сохранить дату</button></p>
+    <p style="font-size:12px;color:var(--text2);margin-top:10px">Дата фото: <input type="date" id="photo-date" style="width:150px;margin-left:6px"> <button class="btn btn-outline btn-xs" id="photo-date-save" onclick="savePhotoDate()">Сохранить дату</button></p>
     <h2 style="margin-top:28px">📅 Архив фото</h2>
     <div id="photo-archive" style="display:flex;flex-wrap:wrap;gap:12px"></div>
     <h2 style="margin-top:28px">🔍 Сравнение (до / после)</h2>
@@ -1887,7 +1913,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
       <select id="compare-date-a" style="width:150px"><option>—</option></select>
       <span style="color:var(--text2)">vs</span>
       <select id="compare-date-b" style="width:150px"><option>—</option></select>
-      <button class="btn btn-outline btn-sm" onclick="comparePhotos()">Сравнить</button>
+      <button class="btn btn-outline btn-sm" id="photo-compare" onclick="comparePhotos()">Сравнить</button>
     </div>
     <div id="photo-compare-area" class="photo-compare"></div>
   </div>
@@ -1902,7 +1928,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
       <div class="note-new-foot">
         <select id="note-tag"><option>Общее</option><option>Тренировка</option><option>Питание</option><option>Самочувствие</option><option>Идея</option></select>
         <span class="note-hint">Ctrl+Enter — добавить</span>
-        <button class="btn btn-primary" onclick="addNote()">Добавить</button>
+        <button class="btn btn-primary" id="note-add" onclick="addNote()">Добавить</button>
       </div>
     </div>
 
@@ -1912,20 +1938,23 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   </div>
 </main>
 
-<!-- ============ ПЕРВОЕ ЗНАКОМСТВО: ОКНО НА ЧЕТЫРЕ ШАГА ============ 
+<!-- ============ ПЕРВОЕ ЗНАКОМСТВО: ОКНО НА ТРИ ШАГА ============ 
      Показывается, пока в профиле нет отметки onboarded. Шаги: аккаунт, цель и данные,
-     расчёты, приветствие с мини-гидом. Ничего не требует: без аккаунта, без замеров
-     и без сети приложение работает полностью — окно лишь объясняет, что к чему.
-     Содержимое шагов переключает onbShow(), списки целей и снарядов собираются из
-     GOALS и EQUIPMENT, а числа на третьем шаге — из тех же расчётов, что и везде. -->
+     расчёты. Ничего не требует: без аккаунта, без замеров и без сети приложение
+     работает полностью — окно лишь объясняет, что к чему. Содержимое шагов переключает
+     onbShow(), списки целей и снарядов собираются из GOALS и EQUIPMENT, а числа на
+     третьем шаге — из тех же расчётов, что и везде.
+     Четвёртой страницы (приветствие и статичный мини-гид из семи строк) больше нет:
+     её текст переехал в подсказки обучающего тура — те самые, что показываются поверх
+     готовых экранов. Знакомство закрывается, следом начинается тур (см. ТУР). -->
 <div class="wiz-overlay" id="onb-card" hidden>
   <div class="modal wiz">
-    <div class="wiz-steps" id="onb-dots"><i class="on"></i><i></i><i></i><i></i></div>
+    <div class="wiz-steps" id="onb-dots"><i class="on"></i><i></i><i></i></div>
 
     <!-- Шаг 1. Аккаунт: нужен только ради синхронизации. -->
     <section class="wiz-pane" id="onb-pane-1">
       <div class="wiz-ico">🔐</div>
-      <h3 class="wiz-h">Шаг 1 из 4 · Аккаунт</h3>
+      <h3 class="wiz-h">Шаг 1 из 3 · Аккаунт</h3>
       <!-- Зачем аккаунт: сравнение «с аккаунтом / без аккаунта» без давления. Человек
            решает сам, поэтому «Продолжить без аккаунта» стоит сразу под объяснением. -->
       <div class="wiz-why">
@@ -1995,7 +2024,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     <!-- Шаг 2. Что человек хочет и что у него есть. -->
     <section class="wiz-pane" id="onb-pane-2" hidden>
       <div class="wiz-ico">🎯</div>
-      <h3 class="wiz-h">Шаг 2 из 4 · Цель и данные</h3>
+      <h3 class="wiz-h">Шаг 2 из 3 · Цель и данные</h3>
       <p class="wiz-lead">Из этого считаются норма калорий, белка и воды. Если чего-то не знаешь —
         оставь пустым: приложение просто не будет показывать цифру, которую не из чего взять.</p>
 
@@ -2060,34 +2089,20 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
       <button class="wiz-quiet" type="button" onclick="onboardNext()">Заполнить всё сразу в настройках</button>
     </section>
 
-    <!-- Шаг 3. Расчёты: у каждого числа видно, откуда оно. -->
+    <!-- Шаг 3. Расчёты: у каждого числа видно, откуда оно. Последний шаг: после него
+         знакомство закрывается и начинается тур по экранам. -->
     <section class="wiz-pane" id="onb-pane-3" hidden>
       <div class="wiz-ico">🧮</div>
-      <h3 class="wiz-h">Шаг 3 из 4 · Что получилось</h3>
+      <h3 class="wiz-h">Шаг 3 из 3 · Что получилось</h3>
       <p class="wiz-lead">Посчитано из того, что ты ввёл. Дальше приложение пересчитывает это само —
         по новым замерам и по цели, которую всегда можно поменять.</p>
       <div class="wiz-num" id="onb-num"></div>
+      <!-- Приветствие с четвёртой страницы переехало сюда: оно представительное, а не
+           обучающее, и место ему — в конце расчётов. Куда нажимать, покажет тур. -->
+      <p class="wiz-lead" id="onb-greet-lead"></p>
       <div class="wiz-foot">
         <button class="btn btn-outline" type="button" onclick="onbGo(2)">Назад</button>
-        <button class="btn btn-primary" type="button" onclick="onbGo(4)">Дальше</button>
-      </div>
-    </section>
-
-    <!-- Шаг 4. Приветствие и мини-гид: что лежит в приложении и куда нажимать. -->
-    <section class="wiz-pane" id="onb-pane-4" hidden>
-      <div class="wiz-ico">👋</div>
-      <h3 class="wiz-h" id="onb-greet-h">Всё готово</h3>
-      <p class="wiz-lead" id="onb-greet-lead"></p>
-      <div class="guide-row gr-best"><span class="mark">🏋️</span><span class="txt"><b>Тренировки</b> — нижняя полоска, «Тренировки»: программа на неделю, подходы и таймер отдыха.</span></div>
-      <div class="guide-row"><span class="mark">🍽️</span><span class="txt"><b>Дневник питания</b> — «Питание» или кнопка «＋ Записать еду» на главной: калории и белок за день.</span></div>
-      <div class="guide-row"><span class="mark">📏</span><span class="txt"><b>Замеры и фото</b> — раздел «Прогресс»: вес, талия, процент жира и фото «до и после».</span></div>
-      <div class="guide-row"><span class="mark">📈</span><span class="txt"><b>Графики прогресса</b> — там же: видно, как вес и талия идут к цели, а не только сегодняшнее число.</span></div>
-      <div class="guide-row"><span class="mark">🎨</span><span class="txt"><b>Темы</b> — в настройках, по кнопке с молнией внизу. Ночная и светлая открыты сразу, остальные — за достижения: у закрытой темы видно условие и сколько осталось.</span></div>
-      <div class="guide-row"><span class="mark">☁️</span><span class="txt"><b>Аккаунт и синхронизация</b> — в настройках: войти, выйти и отправить данные в облако вручную.</span></div>
-      <div class="guide-row"><span class="mark">🔔</span><span class="txt"><b>Напоминания</b> — в настройках: приложение напомнит о тренировке в дни занятий, когда разрешишь уведомления.</span></div>
-      <div class="wiz-foot">
-        <button class="btn btn-outline" type="button" onclick="onbGo(3)">Назад</button>
-        <button class="btn btn-primary" type="button" onclick="onbFinish()">Начать</button>
+        <button class="btn btn-primary" type="button" id="onb-start" onclick="onbFinish()">Начать</button>
       </div>
     </section>
   </div>
@@ -2479,6 +2494,7 @@ function themeDevPanel(){
       '<button class="btn btn-outline btn-sm" type="button" onclick="themeDevOpenAll()">Открыть все</button>' +
       '<button class="btn btn-outline btn-sm" type="button" onclick="themeDevCloseAll()">Закрыть все</button>' +
       '<button class="btn btn-outline btn-sm" type="button" onclick="themeDevReset()">Сбросить достижения</button>' +
+      (typeof tourResetButton === 'function' ? tourResetButton() : '') +
     '</div>' +
     // Промахи поиска: мелко и в самом низу панели — это служебная сводка, а не раздел.
     '<div class="dev-head" style="margin-top:12px">Чего не нашлось в базе еды</div>' +
@@ -4424,7 +4440,7 @@ function onbWire(card){
     if(e.key !== 'Enter' || tag !== 'INPUT') return;
     e.preventDefault();
     if(onbStepNow === 1) return;
-    if(onbStepNow >= 4) onbFinish(); else onbGo(onbStepNow + 1);
+    if(onbStepNow >= 3) onbFinish(); else onbGo(onbStepNow + 1);
   });
 }
 function onbOpen(){
@@ -4454,14 +4470,13 @@ function onbClose(){
 function onbShow(n){
   const card = onbEl('onb-card'); if(!card) return;
   onbStepNow = n;
-  for(let i = 1; i <= 4; i++){
+  for(let i = 1; i <= 3; i++){
     const pane = onbEl('onb-pane-'+i);
     if(pane) pane.hidden = (i !== n);
   }
   card.querySelectorAll('#onb-dots i').forEach((d,i) => d.classList.toggle('on', i < n));
   const box = card.querySelector('.modal'); if(box) box.scrollTop = 0;
-  if(n === 3) onbCalc();
-  if(n === 4) onbGreet();
+  if(n === 3){ onbCalc(); onbGreet(); }
 }
 function onbGo(n){
   // Перед расчётами сохраняем введённое: третьему шагу нужен уже настоящий профиль.
@@ -4537,18 +4552,22 @@ function onboardNext(){
   renderProfileLabels();
   showSettings(true);
 }
-// «Показать обучение заново» из настроек: отметка снимается, окно открывается.
+// «Показать обучение заново» из настроек: снимаются обе отметки — и знакомство, и тур.
+// Без второй владелец тур не увидел бы: знакомство он уже прошёл, а тур показывается
+// один раз на серию.
 function restartOnboarding(){
   data = loadData();
   data.profile = {...(data.profile||{}), onboarded:false};
+  data.profile.tour = {seen: [], stopped: null};
   saveData(data);
   // Человек сам попросил пройти знакомство заново: облачная отметка перестаёт быть
   // главной в этом сеансе, иначе окно закрылось бы на первой же синхронизации.
   onbResetThisSession = true;
   onbWaitCloud = false;
   const m = onbEl('settings-modal'); if(m) m.remove();
+  try{ tourPause(); }catch(e){}
   onbOpen();
-  showToast('Пройдём знакомство заново');
+  showToast('Пройдём знакомство и тур заново');
   scheduleSyncPush();
 }
 
@@ -4617,30 +4636,38 @@ function onbCalc(){
 
   box.innerHTML = rows.join('');
 }
-// ---- Четвёртый шаг: приветствие по имени и что получилось ----
+// ---- Третий шаг: приветствие под расчётами ----
+// Раньше это была отдельная четвёртая страница с мини-гидом из семи строк. Страницы
+// больше нет — текст переехал в подсказки тура (tourIntroText ниже), а сюда осталась
+// только строка «что получилось»: её собирают из тех же цифр, что и везде.
 function onbGreet(){
+  const lead = onbEl('onb-greet-lead');
+  if(lead) lead.textContent = onbGreetText();
+}
+// Приветствие по имени и итог знакомства. Возвращает строку, а не пишет в разметку:
+// та же фраза нужна и первому шагу тура (там профиль уже сохранён).
+function onbGreetText(){
   const p = profileOf(data);
   const name = String(p.name||'').trim();
-  const h = onbEl('onb-greet-h');
-  if(h) h.textContent = name ? (name+', всё готово 👋') : 'Всё готово 👋';
-  const lead = onbEl('onb-greet-lead');
-  if(lead){
-    const bits = [];
-    // Общую норму за свою не выдаём: не хватает роста или возраста — так и скажем.
-    const personal = normIsPersonal(p, data);
-    if(personal && p.kcalNorm) bits.push(p.kcalNorm+' ккал');
-    if(p.proteinNorm) bits.push(p.proteinNorm+' г белка');
-    const head = bits.length ? 'Твой день: '+bits.join(' и ')+'. '
-      : (personal ? '' : 'Норму пока не считаю: '+normMissingText(p, data)+
-          ' — впиши их в настройках, и цифры появятся. ');
-    lead.textContent = head+'Вот что есть внутри и куда нажимать. Загляни — займёт минуту.';
-  }
+  const bits = [];
+  // Общую норму за свою не выдаём: не хватает роста или возраста — так и скажем.
+  const personal = normIsPersonal(p, data);
+  if(personal && p.kcalNorm) bits.push(p.kcalNorm+' ккал');
+  if(p.proteinNorm) bits.push(p.proteinNorm+' г белка');
+  const head = bits.length ? 'Твой день: '+bits.join(' и ')+'. '
+    : (personal ? '' : 'Норму пока не считаю: '+normMissingText(p, data)+
+        ' — впиши их в настройках, и цифры появятся. ');
+  return (name ? name+', всё готово 👋 ' : 'Всё готово 👋 ')+head+
+    'Дальше — короткий тур по экранам: он покажет, куда нажимать. Загляни — займёт минуту.';
 }
 function onbFinish(){
   onbApply(true);
   onbClose();
   renderDashboard();
   showToast('Приятного пользования');
+  // Знакомство закрылось — сразу начинается тур по экранам. Внутри проверка inShell():
+  // в браузере тур не показывается никогда.
+  try{ tourStart('dashboard'); }catch(e){}
 }
 
 // ---- Аккаунт на первом шаге ----
@@ -4963,10 +4990,10 @@ function showSettings(firstRun){
     (firstRun ? '' : '<div class="set-group" style="margin-top:18px"><span class="set-lbl">Знакомство</span>'+
       '<div class="set-btns" style="margin-top:0"><button class="btn btn-outline" type="button" '+
         'onclick="restartOnboarding()">Показать обучение заново</button></div>'+
-      '<span class="set-hint">Четыре шага: аккаунт, цель и данные, расчёты и мини-гид.</span></div>')+
+      '<span class="set-hint">Три шага: аккаунт, цель и данные, расчёты — а следом тур по экранам.</span></div>')+
     '<div class="set-btns">'+
       (firstRun ? '<button class="btn btn-outline" type="button" onclick="skipOnboarding()">Позже</button>' : '')+
-      '<button class="btn btn-primary" type="button" onclick="saveSettings()">Сохранить</button>'+
+      '<button class="btn btn-primary" type="button" id="set-save" onclick="saveSettings()">Сохранить</button>'+
     '</div></div>';
   modal.addEventListener('click', e => {
     const seg = e.target.closest('#set-sex button');
@@ -9847,6 +9874,524 @@ function initPWA(){
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPWA);
 else initPWA();
+
+// ==================== ТУР ПО ЭКРАНАМ ====================
+// Обучающий тур: после знакомства поверх готовых экранов показываются короткие
+// подсказки — по одной за раз. Экран затемняется целиком, кроме одного элемента,
+// рядом с ним встаёт окошко со стрелкой на этот элемент и кнопками «Ок» и
+// «Пропустить». «Ок» — следующий шаг, «Пропустить» — пропустить шаг, а с
+// подтверждением — всю серию.
+//
+// Три правила, из которых следует всё остальное:
+//   1. Тур живёт только внутри приложения для Android. inShell() — та же проверка,
+//      что у уведомлений и обновлений; в браузере не показывается ни один шаг.
+//   2. Серия у каждого экрана своя и показывается при первом заходе на него.
+//      Настройки — не вкладка, а окно: их серия начинается при первом открытии окна,
+//      меню-полукруг — при первом открытии меню.
+//   3. Шаг, элемента которого сейчас нет (пустой журнал, нет «Повторить вчера»,
+//      день отдыха без полей веса), молча пропускается — поэтому у такого шага свой
+//      текст для пустого состояния (см. прогресс, шаг 1).
+//
+// Отметки о пройденном лежат в профиле (data.profile.tour) и едут в облако вместе
+// с ним: прерванный тур продолжается с того же места, а переустановка его не
+// возвращает. Именно поэтому тур не хранит ничего в localStorage отдельно.
+let tourSeriesActive = null, tourStepIndex = 0, tourPending = null;
+let tourRaf = 0, tourSettle = 0;
+
+// Строка приветствия с последнего шага знакомства. Раньше это была четвёртая
+// страница знакомства; страницу убрали, текст перенесли — его показывает шаг 1
+// серии «Главная». Знакомство и тур должны звучать одинаково, поэтому фраза
+// не переписана заново, а взята из onbGreetText().
+function tourIntroText(){ try{ return onbGreetText(); }catch(e){ return ''; } }
+
+// Списки пунктов меню-полукруга и разделов нижней полоски: подсказка перечисляет
+// их по разметке, а не по памяти — переименуют пункт, и текст не соврёт.
+function hubLabelsText(){
+  try{
+    return [...document.querySelectorAll('#hub-items .hub-item')]
+      .map(b => (b.textContent||'').trim()).filter(Boolean).join(', ');
+  }catch(e){ return ''; }
+}
+function navLabelsText(){
+  try{
+    return [...document.querySelectorAll('#main-nav .nav-item')]
+      .map(b => ((b.querySelector('span:last-child')||{}).textContent||'').trim())
+      .filter(Boolean).join(', ');
+  }catch(e){ return ''; }
+}
+// Есть ли за день хоть одна запись о еде: от этого зависит, показывать ли подсказку
+// про журнал дня — при пустом журнале она пустая по смыслу.
+function tourHasDayLog(){
+  try{
+    const log = (data.calorieLog||{})[viewDay()];
+    return !!(log && Array.isArray(log.meals) && log.meals.length);
+  }catch(e){ return false; }
+}
+function tourHasMeasurements(){
+  try{ return !!(data.measurements || []).length; }catch(e){ return false; }
+}
+// Есть ли хоть один сохранённый снимок: подсказка про архив без фото бессмысленна.
+function tourHasPhotos(){
+  try{
+    const pd = (data && data.photoDates) || {};
+    return Object.keys(pd).some(d => { const v = pd[d] || {}; return !!(v.front || v.side || v.back); });
+  }catch(e){ return false; }
+}
+
+// ---- Содержание тура: 8 серий ----
+// У шага: target — что подсвечивать (CSS-селектор), text — подсказка (1–2 предложения,
+// обращение на «ты»), found — условие показа, когда одного наличия элемента мало.
+// Текст бывает строкой и функцией: функцией — когда он зависит от данных (нет замеров,
+// приветствие по имени) или собирается по разметке (список разделов).
+function tourText(step){
+  const t = step && step.text;
+  let s;
+  if(typeof t === 'function'){ try{ s = String(t() || ''); }catch(e){ s = ''; } }
+  else s = String(t || '');
+  // Наследие от старой страницы знакомства: там текст был готовой разметкой с <p>.
+  // В подсказке разметка не нужна — иначе она ломает абзацы на самой странице.
+  return s.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+const TOUR_SERIES = [
+  { id:'dashboard', tab:'dashboard', title:'Главная', steps:[
+    // Порядок на Главной — решение владельца: плитка → полоска разделов → молния →
+    // блоки самой Главной.
+    { target:'#dash-summary', text:() => 'Вот что есть внутри и куда нажимать. Это плитка калорий и белка: дата, кольцо с калориями и строки «Норма калорий» и «Белок». Заполняй приёмы пищи, чтобы видеть, сколько осталось.' },
+    { target:'#main-nav .nav-item[data-page="dashboard"]', text:() => 'Основные разделы всегда внизу: '+(navLabelsText()||'Главная, Питание, Тренировки')+'. Нажми на раздел, чтобы перейти в него.' },
+    { target:'#nav-hub', text:'Это кнопка — нажми на молнию: из неё открываются Прогресс, Фото, Покупки, Настройки и «Другое».' },
+    { target:'#dash-meals', text:'Здесь приёмы пищи на день. Нажми «＋» у нужного приёма — откроется дневник, куда вписать еду.' },
+    { target:'.dashboard-lower', text:'План на сегодня: тренировка или день отдыха. Отсюда можно сразу открыть тренировку или записать приём пищи.' },
+    { target:'.dashboard-metrics', text:'Здесь видно, сколько тренировок уже отмечено на неделе, и что показывают замеры: талия, жировая масса, сколько осталось до цели.' },
+    { target:'#quick-weight', text:'Вес и талию можно внести прямо отсюда: заполни поля и нажми «Сохранить». Дальше они показываются в сводке выше — из замеров и живёт вся Главная.' },
+    { target:'#sync-indicator', text:'Круглая кнопка справа — обновление приложения. Когда выйдет новая версия, на ней загорится точка: нажми, чтобы скачать.' }
+  ]},
+  { id:'nutrition', tab:'nutrition', title:'Питание', steps:[
+    { target:'#fd-search', text:'Дневник питания начинается с поиска: начни вводить название продукта — калории и белок посчитаются по базе, дальше останется выбрать приём пищи.' },
+    { target:'#fd-scope', text:'Две вкладки: «Продукты» — справочник по граммам, «Готовые блюда» — то, что ешь целиком. Если блюда не нашлось среди продуктов, поищи его здесь.' },
+    { target:'.fd-foot', text:'Перед записью выбери приём пищи и нажми «Записать» — строка уйдёт в журнал дня.' },
+    { target:'#nutrition-week-tabs', text:'Меню на неделю с калориями и белком по дням. Под таблицей его можно изменить или выписать список покупок.' },
+    { target:'#page-nutrition .day-nav', text:'Здесь открыт сегодняшний день. Стрелками можно вернуться назад и записать вчерашнюю еду.' },
+    { target:'#today-cal-log', text:'Здесь всё, что записано за день, по часам. Лишнюю строку можно удалить крестиком.', found:() => tourHasDayLog() },
+    { target:'#fd-repeat', text:'Если день был похож на вчерашний, одна кнопка повторит вчерашние записи. Экономит самое частое действие.', found:() => { const b = document.getElementById('fd-repeat'); return !!(b && b.firstElementChild); } }
+  ]},
+  { id:'training', tab:'training', title:'Тренировки', steps:[
+    { target:'#training-content .exercise-card', text:'Это упражнения на выбранный день: сколько подходов и повторений, сколько отдыхать и что было в прошлый раз.', found:() => !!document.querySelector('#training-content .exercise-card') },
+    { target:'#training-content .ex-edit', text:'Впиши, сколько сделал на самом деле, и отметь, как прошло. В следующий раз приложение покажет эти цифры рядом.', found:() => !!document.querySelector('#training-content .ex-edit') },
+    { target:'.day-actions', text:'Отметь день, когда закончишь: отметка попадёт в счётчик тренировок на Главной. Рядом — «Изменить», если упражнение не подходит.' },
+    { target:'#week-tabs', text:'Дни недели: нажми, чтобы посмотреть другой день. Галочка на дне — тренировка уже отмечена.' },
+    { target:'#training-head', text:'План тренировок собирается сам по цели, активности и снарядам: упражнения на неделю, подходы и отдых. Число тренировок в неделю можно поменять здесь.' },
+    { target:'#timer-btn', text:'Таймер отдыха между подходами — нажми, когда начнёшь упражнение.' }
+  ]},
+  { id:'progress', tab:'progress', title:'Прогресс', steps:[
+    { target:'#chart-weight', text:() => tourHasMeasurements()
+        ? 'Графики: вес, талия и калории по дням — три штуки рядом. Тут видно, как вес и талия идут к цели, а не только сегодняшнее число.'
+        : 'Пока замеров нет, графики пустые. Внести вес и талию можно на Главной или в настройках.' },
+    { target:'#body-card', text:'Замеры и фото живут рядом с графиками: состав тела считается по обхватам — талия и шея. Их можно ввести в настройках, тогда здесь появятся процент жира и сухая масса.' },
+    { target:'#history-body', text:'Таблица замеров: дата, вес, талия, процент жира и изменение веса. Здесь проверяешь, что замер записался.' },
+    // Текст этой подсказки раньше стоял на четвёртой странице знакомства: в файл
+    // копии попадает всё — замеры, питание, тренировки и фото.
+    { target:'#backup-actions', text:'Скачай копию перед переносом на телефон или сменой браузера: В файл попадает всё — замеры, питание, тренировки и фото.' },
+    { target:'#data-reset', text:'«Сброс» стирает все записи на этом устройстве. Копия — единственный способ их вернуть.' }
+  ]},
+  { id:'photos', tab:'photos', title:'Фото', steps:[
+    { target:'#page-photos .photo-grid', text:'Три слота для фото: спереди, сбоку, сзади. Так снимки удобно сравнивать между собой.' },
+    { target:'#slot-front', text:'Нажми на слот — откроется галерея. Фото уменьшится само и сохранится в приложении.' },
+    { target:'#photo-date', text:'Проверь дату: по ней снимок попадёт в архив и в сравнение «до и после».' },
+    { target:'#photo-archive', text:'Архив: все загруженные снимки по датам. Здесь их видно рядом друг с другом.', found:() => tourHasPhotos() },
+    { target:'#photo-compare', text:'Сравнение «до и после»: выбери две даты и нажми «Сравнить».', found:() => Object.keys((data && data.photoDates) || {}).length >= 2 }
+  ]},
+  { id:'notes', tab:'notes', title:'Заметки', steps:[
+    { target:'#note-input', text:'Поле для заметки: что поменять в плане, как прошла тренировка, что заметил. Пиши своими словами.' },
+    { target:'#note-tag', text:'Выбери тему и нажми «Добавить» — по темам потом работают фильтры.' },
+    { target:'#notes-list', text:'Здесь лежат заметки. Закреплённые поднимаются наверх, любую можно поправить или удалить.' },
+    { target:'#note-filters', text:'Фильтры по темам: видно, сколько заметок в каждой. Пригодятся, когда записей станет много.' },
+    { target:'#note-search', text:'Поиск по тексту заметок — самая редкая операция, но с ним ничего не теряется.' }
+  ]},
+  { id:'hub', when:'hub', title:'Меню', steps:[
+    // Купол, пункты и закрытие — три подсказки вместо шести: перечислять каждый пункт
+    // подсказкой смысла нет, названия и так написаны на кнопках.
+    { target:'#hub-menu', text:() => 'Это меню-полукруг: '+(hubLabelsText()||'пять разделов')+' — то, что нужно реже остальных. Отсюда открывается всё, чего нет в нижней полоске.' },
+    { target:'#hub-menu .hub-items', text:'Тут же лежат Настройки и «Другое»: в «Другом» — Заметки, Памятка и экспорт списка покупок, а Прогресс, Фото и Покупки открываются прямо отсюда.' },
+    { target:'#hub-menu .hub-dome', text:'Закрыть меню можно так же, как открыть: нажми на молнию ещё раз или тапни по затемнённому месту вокруг.' }
+  ]},
+  { id:'settings', when:'settings', title:'Настройки', steps:[
+    { target:'#set-name', text:'Приложение берёт личные цифры только отсюда. Имя и пол — начало расчёта нормы калорий.' },
+    { target:'#set-goal-kind', text:'Цель: «Похудеть» или «Набрать вес». От неё зависят нормы и то, как соберётся план тренировок.' },
+    { target:'#set-age', text:'Возраст и рост — вторая половина расчёта нормы. Пустое поле просто не покажется.' },
+    { target:'#set-body', text:'Обхваты нужны для процента жира и ИМТ. Мерить нечего — оставь пустым: будет прочерк, а не выдуманное число.' },
+    { target:'#set-activity', text:'Активность влияет на норму. Нормы калорий и белка можно не трогать — посчитаются сами.' },
+    { target:'#accountBlock', text:'Аккаунт и синхронизация: войди, чтобы записи пережили смену телефона, — с компьютера будет видно те же данные, а вручную можно отправить их в облако.' },
+    { target:'#set-theme', text:() => 'Темы: здесь их '+(Object.keys(THEMES).length)+'. Ночная, светлая и «Вайс-Сити» открыты сразу, остальные — за достижения, и у закрытой видно условие.' },
+    { target:'#set-save', text:'Сохрани изменения — без этого они не применятся. Напоминания о тренировке работают только в приложении для Android и только когда разрешишь уведомления.' }
+  ]}
+];
+
+// Состояние тура в профиле: seen — серии, показанные до конца; stopped — серия и шаг,
+// на которых тур прервали, чтобы продолжить с того же места после перезагрузки.
+function tourMark(){
+  try{ data = loadData(); }catch(e){}
+  data.profile = data.profile || {};
+  if(!data.profile.tour || typeof data.profile.tour !== 'object'){
+    data.profile.tour = {seen: [], stopped: null};
+  }
+  const t = data.profile.tour;
+  if(!Array.isArray(t.seen)) t.seen = [];
+  return t;
+}
+function tourSave(){
+  try{ saveData(data); }catch(e){}
+  try{ scheduleSyncPush(); }catch(e){}
+}
+function tourIsSeen(id){ return tourMark().seen.indexOf(id) >= 0; }
+function tourMarkSeen(id){
+  const t = tourMark();
+  if(t.seen.indexOf(id) < 0) t.seen.push(id);
+  if(t.stopped && t.stopped.series === id) t.stopped = null;
+  tourSave();
+}
+// Отметка о серии, прерванной посредине: из неё тур продолжается после перезагрузки.
+function tourRemember(seriesId, stepIndex){
+  const t = tourMark();
+  t.stopped = {series: seriesId, step: stepIndex};
+  tourSave();
+}
+function tourFind(id){ for(const s of TOUR_SERIES) if(s.id === id) return s; return null; }
+// Нужен ли серии тур вообще: оболочка, знакомство пройдено, серия ещё не пройдена.
+function tourAllowed(){
+  try{ if(!inShell()) return false; }catch(e){ return false; }
+  try{ if(!(data.profile||{}).onboarded) return false; }catch(e){ return false; }
+  return true;
+}
+// Шаг годится, если его элемент есть на экране и он видим. Селектор может не найтись
+// вовсе (день отдыха без полей веса) — тогда шаг пропускается молча.
+function tourVisible(el){
+  if(!el) return false;
+  if(el.hidden) return false;
+  try{
+    const r = el.getBoundingClientRect();
+    if(r.width < 2 || r.height < 2) return false;
+    const st = window.getComputedStyle(el);
+    if(st.display === 'none' || st.visibility === 'hidden') return false;
+  }catch(e){ return false; }
+  return true;
+}
+function tourStepElement(step){
+  let el = null;
+  try{ el = document.querySelector(step.target); }catch(e){ el = null; }
+  if(!tourVisible(el)) return null;
+  if(step.found && !step.found()) return null;
+  return el;
+}
+function tourVisibleIndexes(series){
+  const out = [];
+  series.steps.forEach((s, i) => { if(tourStepElement(s)) out.push(i); });
+  return out;
+}
+
+// ---- Разметка окошка и затемнения ----
+// Затемнение — SVG на весь экран с «дыркой» ровно по элементу: без маски пришлось бы
+// поднимать элемент над затемнением, а он лежит внутри полоски и окон со своими
+// z-index. С маской элемент просто виден в прорези, и его ничего не перерисовывает.
+// Размеры маски считаются в координатах окна (position:fixed), поэтому подсветка
+// переживает и прокрутку к элементу, и поворот телефона.
+function tourOverlayHTML(){
+  return '<svg id="tour-mask" width="100%" height="100%" aria-hidden="true">'+
+    '<defs><mask id="tour-hole" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">'+
+      '<rect id="tour-mask-full" x="0" y="0" width="100%" height="100%" fill="#fff"/>'+
+      '<rect id="tour-mask-hole" x="0" y="0" width="0" height="0" rx="12" fill="#000"/>'+
+    '</mask></defs>'+
+    '<rect id="tour-dim" x="0" y="0" width="100%" height="100%" fill="rgba(0,0,0,.74)" mask="url(#tour-hole)"/>'+
+    '</svg>'+
+    '<div id="tour-box" role="dialog" aria-live="polite">'+
+      '<div class="tour-arrow" id="tour-arrow"></div>'+
+      '<div class="tour-step" id="tour-step"></div>'+
+      '<p class="tour-text" id="tour-text"></p>'+
+      '<div class="tour-btns">'+
+        '<button type="button" class="btn btn-outline btn-sm" id="tour-skip">Пропустить</button>'+
+        '<button type="button" class="btn btn-primary btn-sm" id="tour-next">Ок</button>'+
+      '</div>'+
+    '</div>';
+}
+function tourOverlay(){
+  let ov = document.getElementById('tour-overlay');
+  if(!ov){
+    ov = document.createElement('div');
+    ov.className = 'tour-overlay';
+    ov.id = 'tour-overlay';
+    document.body.appendChild(ov);
+  }
+  if(!ov.dataset.built){
+    ov.dataset.built = '1';
+    ov.innerHTML = tourOverlayHTML();
+    const next = ov.querySelector('#tour-next');
+    const skip = ov.querySelector('#tour-skip');
+    if(next) next.addEventListener('click', e => { e.stopPropagation(); tourNext(); });
+    if(skip) skip.addEventListener('click', e => { e.stopPropagation(); tourSkip(); });
+    // Затемнение ничего не перехватывает, но и само окошко кликов не раздаёт: тап по
+    // нему не должен случайно нажимать то, что под ним.
+    ov.addEventListener('click', e => e.stopPropagation());
+  }
+  return ov;
+}
+function tourLayout(){
+  if(!tourSeriesActive) return;
+  const el = tourStepElement(tourSeriesActive.steps[tourStepIndex]);
+  const box = document.getElementById('tour-box');
+  if(!el || !box){ tourNext(); return; }
+  const r = el.getBoundingClientRect();
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const pad = 6;
+  const x = Math.max(0, r.left - pad), y = Math.max(0, r.top - pad);
+  const w = Math.min(vw - x, r.width + pad*2), h = Math.min(vh - y, r.height + pad*2);
+  const hole = document.getElementById('tour-mask-hole');
+  if(hole){
+    hole.setAttribute('x', x); hole.setAttribute('y', y);
+    hole.setAttribute('width', Math.max(0, w)); hole.setAttribute('height', Math.max(0, h));
+  }
+  // Положение окошка: числами ничего не задано — берём рамку элемента. Правило владельца:
+  // окошко встаёт с той стороны, где элемента нет, — элемент в верхней половине экрана,
+  // значит окошко снизу, и наоборот. Место проверяем вторым шагом: выбранной стороны не
+  // хватило — берём другую; не хватило ни одной (элемент выше экрана) — ту, где места
+  // больше. Основа одна для обоих положений экрана.
+  const margin = 10;
+  const bw = Math.min(vw - margin*2, 360);
+  box.style.width = bw + 'px';
+  box.style.visibility = 'hidden';
+  box.style.left = '0px'; box.style.top = '0px';
+  const bh = box.offsetHeight || 150;
+  const roomBelow = vh - (y + h), roomAbove = y;
+  const need = bh + 16;
+  let below = (y + h/2) <= vh/2;
+  if(below && roomBelow < need) below = false;
+  else if(!below && roomAbove < need) below = true;
+  const noRoom = roomAbove < need && roomBelow < need;
+  if(noRoom) below = roomBelow >= roomAbove;
+  const top = below ? Math.min(y + h + 14, Math.max(margin, vh - bh - margin))
+                    : Math.max(margin, y - bh - 14);
+  let left = r.left + r.width/2 - bw/2;
+  left = Math.max(margin, Math.min(left, vw - bw - margin));
+  box.style.left = Math.round(left) + 'px';
+  box.style.top = Math.round(top) + 'px';
+  box.style.visibility = '';
+  const a = document.getElementById('tour-arrow');
+  if(a){
+    // Стрелка указывает на элемент. Если места не было ни с одной стороны, окошко
+    // вынужденно легло на элемент — тогда стрелку прячем, чтобы она не врала.
+    const overlaps = noRoom && ((below && top < y + h) || (!below && top + bh > y));
+    a.className = 'tour-arrow ' + (below ? 'top' : 'bottom');
+    a.style.display = overlaps ? 'none' : '';
+    const ax = Math.max(16, Math.min(r.left + r.width/2 - left, bw - 16));
+    a.style.left = Math.round(ax) + 'px';
+  }
+}
+function tourLayoutSoon(){
+  if(tourRaf) return;
+  tourRaf = requestAnimationFrame(() => { tourRaf = 0; tourLayout(); });
+}
+function tourRender(){
+  if(!tourSeriesActive) return;
+  // Шаг мог пропасть между кадрами (журнал дня опустел от удаления записи, открылся
+  // день отдыха) — тогда идём дальше, а не показываем пустое окошко.
+  const el = tourStepElement(tourSeriesActive.steps[tourStepIndex]);
+  if(!el){ tourNext(); return; }
+  const ov = tourOverlay();
+  ov.hidden = false;
+  const t = document.getElementById('tour-text');
+  if(t) t.textContent = tourText(tourSeriesActive.steps[tourStepIndex]);
+  const s = document.getElementById('tour-step');
+  if(s) s.textContent = 'Шаг '+(tourStepIndex+1)+' из '+tourSeriesActive.steps.length;
+  // Прокручиваем экран к элементу: он бывает ниже видимой части, и подсветка уехала
+  // бы за край. Ждём кадр: после прокрутки рамка элемента уже новая.
+  try{ el.scrollIntoView({block:'center', inline:'nearest'}); }catch(e){ try{ el.scrollIntoView(); }catch(e2){} }
+  tourLayout();
+  requestAnimationFrame(() => tourLayout());
+  // Раскладка внутри элемента может доехать позже (меню-полукруг разворачивается
+  // анимацией): через четверть секунды пересчитываем ещё раз.
+  clearTimeout(tourSettle);
+  tourSettle = setTimeout(tourLayout, 260);
+}
+function tourShowStep(i){
+  if(!tourSeriesActive) return;
+  tourStepIndex = i;
+  tourRemember(tourSeriesActive.id, i);
+  tourRender();
+}
+function tourNext(){
+  if(!tourSeriesActive) return;
+  let i = tourStepIndex + 1;
+  while(i < tourSeriesActive.steps.length && !tourStepElement(tourSeriesActive.steps[i])) i++;
+  if(i >= tourSeriesActive.steps.length){
+    // Серия кончилась. Если человек уже ушёл в другой раздел, следующая серия
+    // начинается сразу — окно не мигнёт и не закроется между двумя подсказками.
+    const next = tourPending;
+    tourPending = null;
+    tourMarkSeen(tourSeriesActive.id);
+    if(next && tourFind(next) && !tourIsSeen(next)){
+      tourSeriesActive = null; tourStepIndex = 0;
+      if(tourStart(next)) return;
+    } else {
+      tourFinishSeries();
+      return;
+    }
+  }
+  tourShowStep(i);
+}
+function tourSkip(){
+  if(!tourSeriesActive) return;
+  const ok = window.confirm('Пропустить весь тур по этому экрану? Дальше по одному шагу можно пропускать кнопкой «Пропустить».');
+  if(ok) tourFinishSeries();
+  else tourNext();
+}
+function tourHide(){
+  const ov = document.getElementById('tour-overlay');
+  if(ov) ov.remove();
+  clearTimeout(tourSettle);
+}
+function tourFinishSeries(){
+  const s = tourSeriesActive;
+  tourSeriesActive = null; tourStepIndex = 0;
+  if(s) tourMarkSeen(s.id);
+  tourHide();
+  tourAfterClose();
+}
+// Пауза без отметки «пройдено»: так ведёт себя сброс из настроек — человек попросил
+// знакомство заново, и тур должен начаться сначала, а не с середины.
+function tourPause(){
+  if(!tourSeriesActive){ tourHide(); return; }
+  tourRemember(tourSeriesActive.id, tourStepIndex);
+  tourSeriesActive = null; tourStepIndex = 0;
+  tourHide();
+}
+// Бывает, что во время тура человек успел перейти в другой раздел: серию этого
+// раздела не бросаем, а включаем, когда закончилась текущая.
+function tourQueue(id){ tourPending = id; }
+function tourAfterClose(){
+  const id = tourPending; tourPending = null;
+  if(id) setTimeout(() => tourStart(id), 60);
+}
+function tourStart(id, force){
+  if(!tourAllowed()) return false;
+  const series = tourFind(id);
+  if(!series) return false;
+  if(!force && tourIsSeen(id)) return false;
+  if(tourSeriesActive) return false;
+  // Окно настроек живёт только пока открыто, меню — пока раскрыто: без своего
+  // состояния серию для них начинать не из чего.
+  if(series.when === 'settings' && !document.getElementById('settings-modal')) return false;
+  if(series.when === 'hub' && !document.getElementById('hub-menu')) return false;
+  const idx = tourVisibleIndexes(series);
+  if(!idx.length) return false;             // показывать нечего — молчим, но и не метим
+  // Прерванный тур продолжается с того же места, а не с начала серии.
+  const t = tourMark(), stopped = t.stopped;
+  let from = idx[0];
+  if(stopped && stopped.series === id && Number(stopped.step) > 0){
+    const upto = idx.filter(i => i >= Number(stopped.step));
+    if(upto.length) from = upto[0];
+  }
+  tourSeriesActive = series;
+  tourStepIndex = from;
+  tourPending = null;
+  tourShowStep(from);
+  return true;
+}
+function tourActive(){ return !!tourSeriesActive; }
+function tourActiveSeries(){ return tourSeriesActive ? tourSeriesActive.id : ''; }
+function tourStepNow(){ return tourStepIndex; }
+function tourStepCount(){
+  return tourSeriesActive ? tourVisibleIndexes(tourSeriesActive).length : 0;
+}
+// Сброс из служебной панели: убирает и знакомство, и тур. Без тура кнопка была бы
+// бессмысленной: владелец знакомство уже прошёл и увидел бы только его.
+function tourResetButton(){
+  try{
+    if(!themeDevMode()) return '';
+    return '<button class="btn btn-outline btn-sm" type="button" id="set-reset-tour" '+
+      'onclick="restartOnboarding()">Показать знакомство и тур заново</button>';
+  }catch(e){ return ''; }
+}
+function tourInit(){
+  tourOverlay().hidden = true;
+  // Экран к элементу прокручивает сам тур, а вот случайное движение пальцем во время
+  // подсказки ничего не должно сдвигать: подсветка и окошко разъехались бы.
+  window.addEventListener('resize', tourLayoutSoon);
+  window.addEventListener('orientationchange', () => setTimeout(tourLayoutSoon, 220));
+  // Прокрутка содержимого тоже двигает подсветку: элемент уезжает, а прорезь посчитана
+  // в координатах экрана. Событие scroll не всплывает, поэтому слушаем в фазе перехвата —
+  // так ловятся прокрутки любых внутренних контейнеров, а не только самой страницы.
+  document.addEventListener('scroll', tourLayoutSoon, true);
+  // Окно настроек или меню закрыли — серия закрывается вместе с ними.
+  if(typeof MutationObserver === 'function'){
+    new MutationObserver(() => {
+      if(!tourSeriesActive) return;
+      const w = tourSeriesActive.when;
+      if((w === 'settings' && !document.getElementById('settings-modal')) ||
+         (w === 'hub' && !document.getElementById('hub-menu'))) tourFinishSeries();
+    }).observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:['hidden','class']});
+  }
+  tourResume();
+}
+// Продолжение после перезагрузки. Серия для окна или меню сама не восстановится:
+// окно настроек закрыто, меню свёрнуто. Для вкладок — можно, но только если человек
+// стоит на той же вкладке; иначе ждём, когда он на неё вернётся (отметка не стирается).
+function tourResume(){
+  if(!tourAllowed() || tourSeriesActive) return;
+  const t = tourMark();
+  if(!t.stopped || !t.stopped.series) return;
+  const series = tourFind(t.stopped.series);
+  if(!series){ t.stopped = null; tourSave(); return; }
+  if(series.when === 'hub' || series.when === 'settings') return;
+  const active = document.querySelector('.section.active');
+  if(!active || active.id !== 'page-'+series.tab) return;
+  setTimeout(() => tourStart(series.id), 700);
+}
+// Запуск тура при заходе на вкладку: goToPage — единственный вход во все разделы.
+const tourGoToPage = goToPage;
+goToPage = function(page){
+  const r = tourGoToPage.apply(this, arguments);
+  try{
+    const s = TOUR_SERIES.find(x => !x.when && x.tab === page);
+    if(s){
+      if(tourSeriesActive){ if(tourSeriesActive.id !== s.id) tourQueue(s.id); }
+      else if(tourAllowed() && !tourIsSeen(s.id)) setTimeout(() => tourStart(s.id), 320);
+    }
+  }catch(e){}
+  return r;
+};
+// Меню-полукруг: серия начинается при первом открытии. Ждём, пока дуга нарисуется:
+// layoutHub расставляет пункты, но у них ещё идёт анимация появления.
+// Если в этот момент человека ведёт другая серия (типичный случай — подсказка про
+// молнию на Главной), серию меню не бросаем, а ставим в очередь: две подсказки разом
+// не показываются никогда. Очередь доедет, когда закончится текущая серия.
+const tourOpenHub = openHub;
+openHub = function(){
+  const was = hubOpen;
+  const r = tourOpenHub.apply(this, arguments);
+  if(!was && hubOpen){
+    try{
+      if(tourAllowed() && !tourIsSeen('hub')){
+        if(tourSeriesActive) tourQueue('hub');
+        else setTimeout(() => tourStart('hub'), 340);
+      }
+    }catch(e){}
+  }
+  return r;
+};
+// Настройки: не вкладка, а окно — серию привязываем к открытию окна. Если человека
+// в этот момент ведёт другая серия, ставим в очередь: серия настроек начнётся, когда
+// закончится текущая, — окно к тому времени ещё открыто.
+const tourShowSettings = showSettings;
+showSettings = function(){
+  const r = tourShowSettings.apply(this, arguments);
+  try{
+    if(tourAllowed() && !tourIsSeen('settings')){
+      if(tourSeriesActive) tourQueue('settings');
+      else setTimeout(() => tourStart('settings'), 340);
+    }
+  }catch(e){}
+  return r;
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tourInit);
+else tourInit();
 </script>
 </body>
 </html>

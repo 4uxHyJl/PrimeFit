@@ -16,7 +16,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
 <meta name="apple-mobile-web-app-title" content="PrimeFit">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<script>window.__CHAT_MEALS={"2026-12-23":{"meals":[{"meal":"Завтрак","kcal":710,"protein":15,"food":"Тарелка куриного супа (~350 мл) + яблоко + квас Тёплый дар 1.5 л"},{"meal":"Ужин","kcal":520,"protein":37,"food":"Сердечки куриные 180 г + гречневые макароны 60 г + морковь 100 г"},{"meal":"Поздний","kcal":140,"protein":30,"food":"Протеин 2 скупа на воде"}]},"2026-12-24":{"meals":[{"meal":"Завтрак","kcal":536,"protein":48,"food":"Творог 5% 200 г + йогурт домашний 40 г + 2 яйца варёных + яблоко + кофе 2 порции"},{"meal":"Перекус (работа)","kcal":220,"protein":31,"food":"Протеин 2 скупа на воде + яблоко"},{"meal":"Ужин","kcal":833,"protein":59,"food":"Сердечки куриные 250 г + гречневые макароны 60 г + морковь 100 г + варёное яйцо + чёрный хлеб 60 г"},{"meal":"Поздний","kcal":78,"protein":7,"food":"Варёное яйцо"},{"meal":"Поздний","kcal":67,"protein":2,"food":"Салат 150 г: морковь 45 г + капуста 60 г + свёкла 37 г + масло оливковое 2 г + уксус яблочный 5 г + лимонный сок 2 г"}]}};</script>
+<script>window.__CHAT_MEALS={};</script>
 <script src="chart.umd.min.js"></script>
 <style>
   /* ============================================================
@@ -1147,7 +1147,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     <div class="dashboard-metrics">
       <div class="card metric-workouts"><div class="card-icon"><svg viewBox="0 0 24 24"><path d="M4 9.5v5M7 7v10M17 7v10M20 9.5v5M7 12h10"/></svg></div><div class="card-label">Тренировок на неделе</div><div class="week-gauge" id="dash-wo-gauge" style="--gauge-angle:0deg"><strong id="dash-wo">0</strong><span>/ 5</span></div><div class="card-delta neutral">выполнено из 5 занятий</div></div>
       <div class="mini-stats">
-        <div class="mini-stat"><span class="mini-icon"><svg viewBox="0 0 24 24"><path d="M3 8.5h18M6.5 8.5v7M17.5 8.5v7M3 12h18"/></svg></span><span class="mini-label">Талия</span><strong id="dash-waist">102 <small>см</small></strong><span class="mini-note">цель 80–85 см</span></div>
+        <div class="mini-stat"><span class="mini-icon"><svg viewBox="0 0 24 24"><path d="M3 8.5h18M6.5 8.5v7M17.5 8.5v7M3 12h18"/></svg></span><span class="mini-label">Талия</span><strong id="dash-waist">— <small>см</small></strong><span class="mini-note">цель 80–85 см</span></div>
         <div class="mini-stat"><span class="mini-icon"><svg viewBox="0 0 24 24"><path d="M12 3.5S7 9.2 7 13.2a5 5 0 0 0 10 0c0-4-5-9.7-5-9.7Z"/></svg></span><span class="mini-label">Жировая масса</span><strong id="dash-bf">30.4 <small>%</small></strong><span class="mini-note">цель 15–18%</span></div>
         <div class="mini-stat"><span class="mini-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.4"/></svg></span><span class="mini-label">До цели</span><strong id="dash-remain">16.0 <small>кг</small></strong><span class="mini-note" id="dash-eta">~6–8 месяцев</span></div>
       </div>
@@ -1163,7 +1163,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     <h2>📝 Быстрый ввод замеров</h2>
     <div class="card" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
       <div><label style="font-size:11px;color:var(--text2)">Вес (кг)</label><br><input type="number" id="quick-weight" step="0.1" placeholder="90.0" style="width:90px"></div>
-      <div><label style="font-size:11px;color:var(--text2)">Талия (см)</label><br><input type="number" id="quick-waist" step="0.5" placeholder="102" style="width:90px"></div>
+      <div><label style="font-size:11px;color:var(--text2)">Талия (см)</label><br><input type="number" id="quick-waist" step="0.5" placeholder="90" style="width:90px"></div>
       <div><label style="font-size:11px;color:var(--text2)">Дата</label><br><input type="date" id="quick-date" style="width:140px"></div>
       <button class="btn btn-primary" onclick="addMeasurement()">💾 Сохранить</button>
     </div>
@@ -3135,7 +3135,7 @@ const FOOD_DB = [
   {n:'Кофе чёрный',k:1,p:0.0,pw:250},{n:'Кофе с молоком',k:35,p:1.5},{n:'Чай без сахара',k:1,p:0.0},
   {n:'Суп куриный',k:45,p:3.0},{n:'Борщ',k:50,p:2.5},{n:'Солянка',k:75,p:4.5}
 ];
-// Что чаще всего ест Гоша — вынесено в один тап.
+// Что чаще всего ест пользователь — вынесено в один тап.
 const FD_CHIPS = ['Творог 5%','Яйцо варёное','Куриная грудка (сырая)','Гречка (сухая)',
   'Протеин (1 скуп)','Яблоко','Протеиновый батончик','Оливковое масло'];
 let plate = [];
@@ -4065,7 +4065,7 @@ function mergeNotes(a,b){
   return out;
 }
 function mergeMealLog(a,b,remoteNewer){
-  // Структура: calorieLog['2026-12-24'] = { meals:[...], total: 1734, removed:{ключ:время} }
+  // Структура: calorieLog['2026-01-15'] = { meals:[...], total: 2000, removed:{ключ:время} }
   const out = {...(a||{})};
   const collect = day => (day && Array.isArray(day.meals)) ? day.meals : [];
   const removedOf = day => (day && day.removed && typeof day.removed === 'object') ? day.removed : {};

@@ -1,0 +1,18 @@
+{
+  "appId": "ru.primefit.app",
+  "appName": "PrimeFit",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_icon",
+      "iconColor": "#4ade80"
+    }
+  }
+}

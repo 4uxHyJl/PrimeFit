@@ -1,0 +1,7 @@
+# Мусор сборки: всё это создаётся заново
+node_modules/
+www/
+android/
+out/
+*.keystore
+*.jks

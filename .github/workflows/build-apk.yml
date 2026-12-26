@@ -1,0 +1,139 @@
+# Сборка APK в облаке: на своём компьютере не нужно ничего ставить.
+#
+# Что происходит по шагам:
+#   1. страница из fitness-app копируется в apk/www;
+#   2. создаётся проект Android (в репозитории он не хранится — только исходники);
+#   3. в него прописывается ключ подписи из секретов и номер версии;
+#   4. gradle собирает APK, готовый файл появляется в артефактах сборки.
+#
+# Один раз нужно завести секреты (Settings → Secrets and variables → Actions):
+#   KEYSTORE_BASE64 — файл ключа подписи в base64
+#   STORE_PASSWORD  — пароль хранилища ключей
+#   KEY_ALIAS       — имя ключа (например, primefit)
+#   KEY_PASSWORD    — пароль ключа
+# Как их сделать — в apk/README.md.
+
+name: APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Сборка приложения
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Код
+        uses: actions/checkout@v4
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Собрать веб-часть
+        working-directory: apk
+        run: node scripts/sync-www.js
+
+      - name: Узнать версию страницы
+        working-directory: apk
+        run: |
+          V=$(node -e "console.log(JSON.parse(require('fs').readFileSync('www/version.json','utf8')).version)")
+          echo "PF_VERSION=$V" >> "$GITHUB_ENV"
+          echo "версия страницы: $V"
+
+      - name: Зависимости Capacitor
+        working-directory: apk
+        run: npm install --no-audit --no-fund
+
+      - name: Создать проект Android
+        working-directory: apk
+        run: npx cap add android
+
+      - name: Иконки и заставка
+        working-directory: apk
+        run: npx @capacitor/assets generate --android
+        continue-on-error: true
+
+      - name: Ключ подписи из секретов
+        working-directory: apk
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error title=Нет ключа подписи::Не заведён секрет KEYSTORE_BASE64. Как его сделать — в apk/README.md"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/primefit.keystore
+          ls -l android/app/primefit.keystore
+
+      - name: Прописать подпись и номер версии
+        working-directory: apk
+        env:
+          PF_VERSION_CODE: ${{ github.run_number }}
+          PF_VERSION_NAME: ${{ env.PF_VERSION }}
+          PF_KEYSTORE_PATH: primefit.keystore
+          PF_STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          PF_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          PF_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: node scripts/patch-android.js
+
+      - name: Синхронизировать веб-часть с проектом
+        working-directory: apk
+        run: npx cap sync android
+
+      - name: Собрать APK
+        working-directory: apk/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Переложить готовый файл
+        working-directory: apk
+        run: |
+          mkdir -p out
+          SRC=android/app/build/outputs/apk/release
+          ls -l "$SRC"
+          APK=$(ls "$SRC"/*.apk | head -1)
+          cp "$APK" "out/PrimeFit-${PF_VERSION}.apk"
+          ls -lh out
+
+      - name: Выложить артефакт
+        uses: actions/upload-artifact@v4
+        with:
+          name: PrimeFit-APK-${{ env.PF_VERSION }}
+          path: apk/out/*.apk
+          retention-days: 30
+
+      - name: Приложить файл к релизу
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: PrimeFit ${{ env.PF_VERSION }}
+          files: apk/out/*.apk
+          body: |
+            Приложение PrimeFit.
+
+            Скачай файл на телефон и открой его. Android спросит разрешение
+            на установку из неизвестных источников — разреши.
+
+            Данные прежние: войди в аккаунт в настройках, если хочешь синхронизацию.

@@ -18,9 +18,13 @@ const SIGNING = `    signingConfigs {
         release {
             // Пароли — только из окружения, в файле их нет.
             storeFile file(System.getenv("PF_KEYSTORE_PATH") ?: "primefit.keystore")
+            // Ключ собран OpenSSL в формате PKCS12 — говорим об этом прямо, иначе
+            // Gradle попробует прочитать его как JKS и сборка упадёт.
+            storeType System.getenv("PF_STORE_TYPE") ?: "PKCS12"
             storePassword System.getenv("PF_STORE_PASSWORD")
             keyAlias System.getenv("PF_KEY_ALIAS")
-            keyPassword System.getenv("PF_KEY_PASSWORD")
+            // В PKCS12 пароль ключа обычно тот же, что у хранилища.
+            keyPassword System.getenv("PF_KEY_PASSWORD") ?: System.getenv("PF_STORE_PASSWORD")
         }
     }
 `;
@@ -72,6 +76,7 @@ fs.writeFileSync(GRADLE, g);
 const check = fs.readFileSync(GRADLE, 'utf8');
 const ok = check.includes('signingConfig signingConfigs.release')
         && check.includes('PF_KEYSTORE_PATH')
+        && check.includes('storeType')
         && (!code || check.includes('versionCode ' + code));
 console.log(ok ? 'build.gradle готов к сборке' : 'ОШИБКА: правки не применились');
 process.exit(ok ? 0 : 1);

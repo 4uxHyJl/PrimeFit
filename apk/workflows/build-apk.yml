@@ -150,6 +150,26 @@ jobs:
         working-directory: apk
         run: npx cap sync android
 
+      - name: Проверить правки Android
+        working-directory: apk
+        run: |
+          # Патч идёт ДО синхронизации, а она теоретически может перезаписать
+          # файлы проекта. Проверяем результат после неё: иначе разрешение и
+          # значок потеряются молча, и напоминания приедут неточными, а вместо
+          # значка система покажет серую заглушку.
+          set -e
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          ICON=android/app/src/main/res/drawable/ic_stat_icon.png
+          if ! grep -q SCHEDULE_EXACT_ALARM "$MANIFEST"; then
+            echo "::error title=Пропало разрешение::в манифесте нет SCHEDULE_EXACT_ALARM — патч не пережил синхронизацию проекта"
+            exit 1
+          fi
+          if [ ! -s "$ICON" ]; then
+            echo "::error title=Пропал значок уведомления::нет android/app/src/main/res/drawable/ic_stat_icon.png — его кладёт node scripts/patch-android.js"
+            exit 1
+          fi
+          echo "разрешения и значок на месте: ic_stat_icon.png $(wc -c < "$ICON") байт"
+
       - name: Собрать APK
         working-directory: apk/android
         run: |

@@ -59,7 +59,10 @@ const code = String(process.env.PF_VERSION_CODE || '').trim();
 if (code) {
   const before = g;
   g = g.replace(/versionCode\s+\d+/, 'versionCode ' + code);
-  if (g === before) console.warn('внимание: не нашёл versionCode — номер версии не обновлён');
+  // Проверяем не «изменилось ли», а «то ли теперь»: при повторной сборке по
+  // тому же тегу номер уже стоит нужный, и это не повод для предупреждения.
+  if (!/versionCode\s+\d+/.test(g)) console.warn('внимание: не нашёл versionCode — номер версии не обновлён');
+  else if (g === before) console.log('versionCode уже ' + code);
   else console.log('versionCode: ' + code);
 } else {
   console.warn('внимание: PF_VERSION_CODE не задан, останется единица из шаблона');
@@ -74,11 +77,54 @@ if (name) {
 
 fs.writeFileSync(GRADLE, g);
 
+// ---- Разрешения и значок уведомлений ----
+// Манифест и ресурсы Android тоже создаются только на сборке, поэтому правки
+// вносим здесь же. Без разрешения на точные будильники Android 12 и новее
+// ставит напоминание неточным, а без своего значка показывает серую заглушку.
+const MANIFEST = path.join(__dirname, '..', 'android', 'app', 'src', 'main', 'AndroidManifest.xml');
+const DRAWABLE = path.join(__dirname, '..', 'android', 'app', 'src', 'main', 'res', 'drawable');
+const ICON_SRC = path.join(__dirname, '..', 'assets', 'notification.png');
+const ICON_DST = path.join(DRAWABLE, 'ic_stat_icon.png');
+
+if (!fs.existsSync(MANIFEST)) {
+  fail('нет android/app/src/main/AndroidManifest.xml — сначала `npx cap add android`');
+}
+
+let man = fs.readFileSync(MANIFEST, 'utf8');
+if (man.includes('SCHEDULE_EXACT_ALARM')) {
+  console.log('разрешение на точные будильники уже прописано — второй раз не нужно');
+} else {
+  const at = man.indexOf('<application');
+  if (at < 0) fail('в манифесте нет <application> — шаблон Capacitor изменился, правь скрипт');
+  man = man.slice(0, at) +
+    '    <!-- Точные напоминания. Без этого разрешения Android 12+ вправе\n' +
+    '         задержать уведомление о тренировке. Человек может отозвать его\n' +
+    '         в любой момент: приложение в этом случае честно говорит об этом. -->\n' +
+    '    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n\n' +
+    man.slice(at);
+  fs.writeFileSync(MANIFEST, man);
+  console.log('разрешение на точные будильники прописано');
+}
+
+if (!fs.existsSync(ICON_SRC)) {
+  fail('нет apk/assets/notification.png — запусти `python dev/make_apk_assets.py`');
+}
+fs.mkdirSync(DRAWABLE, { recursive: true });
+fs.copyFileSync(ICON_SRC, ICON_DST);
+console.log('значок уведомления скопирован: ic_stat_icon.png, ' + fs.statSync(ICON_DST).size + ' байт');
+
 // Проверяем, что получилось именно то, что нужно.
 const check = fs.readFileSync(GRADLE, 'utf8');
-const ok = check.includes('signingConfig signingConfigs.release')
-        && check.includes('PF_KEYSTORE_PATH')
-        && check.includes('storeType')
-        && (!code || check.includes('versionCode ' + code));
-console.log(ok ? 'build.gradle готов к сборке' : 'ОШИБКА: правки не применились');
+const manOk = fs.readFileSync(MANIFEST, 'utf8').includes('SCHEDULE_EXACT_ALARM');
+const iconOk = fs.existsSync(ICON_DST) && fs.statSync(ICON_DST).size > 0;
+const gradleOk = check.includes('signingConfig signingConfigs.release')
+              && check.includes('PF_KEYSTORE_PATH')
+              && check.includes('storeType')
+              && (!code || check.includes('versionCode ' + code));
+if (!gradleOk) console.error('ОШИБКА: build.gradle не получил подпись или номер версии');
+if (!manOk) console.error('ОШИБКА: в манифесте нет SCHEDULE_EXACT_ALARM');
+if (!iconOk) console.error('ОШИБКА: значок уведомления не на месте');
+const ok = gradleOk && manOk && iconOk;
+console.log(ok ? 'проект готов к сборке: подпись, версия, разрешения, значок'
+               : 'ОШИБКА: правки не применились');
 process.exit(ok ? 0 : 1);

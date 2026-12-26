@@ -1515,7 +1515,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
       <div class="guide-row"><span class="mark">📈</span><span class="txt"><b>Графики прогресса</b> — там же: видно, как вес и талия идут к цели, а не только сегодняшнее число.</span></div>
       <div class="guide-row"><span class="mark">🎨</span><span class="txt"><b>Темы</b> — шестерёнка на главной: ночная, светлая и «Вайс-Сити».</span></div>
       <div class="guide-row"><span class="mark">☁️</span><span class="txt"><b>Аккаунт и синхронизация</b> — в настройках: войти, выйти и отправить данные в облако вручную.</span></div>
-      <div class="guide-row"><span class="mark">🔔</span><span class="txt"><b>Уведомления</b> — тоже в настройках: напоминание о тренировке, если разрешишь уведомления.</span></div>
+      <div class="guide-row"><span class="mark">🔔</span><span class="txt"><b>Напоминания</b> — в настройках: приложение напомнит о тренировке в дни занятий, когда разрешишь уведомления.</span></div>
       <div class="wiz-foot">
         <button class="btn btn-outline" type="button" onclick="onbGo(3)">Назад</button>
         <button class="btn btn-primary" type="button" onclick="onbFinish()">Начать</button>
@@ -3312,6 +3312,7 @@ function showSettings(firstRun){
           '<i class="th-dot" style="background:'+THEMES[k].swatch+'"></i>'+THEMES[k].label+'</button>').join('')+
       '</div>'+
       '<span class="set-hint" id="set-theme-hint">'+THEMES[currentTheme()].hint+'</span></div>'+
+    notifyBox()+
     (firstRun ? '' : accountBlock())+
     (firstRun ? '' : '<div class="set-group" style="margin-top:18px"><span class="set-lbl">Знакомство</span>'+
       '<div class="set-btns" style="margin-top:0"><button class="btn btn-outline" type="button" '+
@@ -3333,12 +3334,21 @@ function showSettings(firstRun){
       gbtn.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === gbtn));
       renderGoalPickers(); return;
     }
+    // Напоминания: включение спрашивает разрешение у системы, поэтому решение
+    // принимает не разметка, а notifySetEnabled.
+    const nbtn = e.target.closest('#set-notify button');
+    if(nbtn){
+      nbtn.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === nbtn));
+      notifySetEnabled(nbtn.dataset.v === 'on');
+      return;
+    }
     if(e.target === modal && !firstRun) modal.remove();
   });
   modal.addEventListener('input', settingsPreview);
   modal.addEventListener('change', settingsPreview);
   document.body.appendChild(modal);
   renderGoalPickers();
+  initNotifyBox();
   if(firstRun){ const n = document.getElementById('set-name'); if(n && !n.value) n.focus(); }
 }
 function saveSettings(){
@@ -3759,6 +3769,9 @@ function renderTrainingDay(day) {
 function toggleTraining(key,done) {
   if(!data.trainingLog[key]) data.trainingLog[key]={}; data.trainingLog[key].done=done; saveData(data);
   renderTraining(); renderDashboard();
+  // Отметку сняли или поставили — расписание напоминаний меняется: выполненная
+  // тренировка не должна напоминать о себе, а снятая — снова должна.
+  if(typeof notifyPlanTraining === 'function') notifyPlanTraining();
 }
 function noteWeight(key,idx,val) { if(!data.trainingLog[key]) data.trainingLog[key]={}; data.trainingLog[key]['w'+idx]=val; saveData(data); }
 
@@ -3790,7 +3803,8 @@ function toggleTimer() {
     timerSeconds--; updateTimerDisplay();
     if(timerSeconds<=0){ clearInterval(timerInterval); timerRunning=false; document.getElementById('timer-start-btn').textContent='▶';
       document.getElementById('timer-box').classList.remove('running','resting'); beep(); updateTimerDisplay();
-      if(Notification.permission==='granted') new Notification('PrimeFit',{body:'Отдых окончен! Следующий подход.',icon:'🏋️'});
+      // В оболочке веб-уведомлений нет: уведомление покажет система.
+      notifyInstant('PrimeFit','Отдых окончен! Следующий подход.');
     }
   },1000);
 }
@@ -4581,43 +4595,314 @@ function comparePhotos(){
   area.innerHTML=html||'<p style="color:var(--text2)">Нет фото для сравнения</p>';
 }
 
-// ==================== NOTIFICATIONS ====================
-function requestNotifications(){
-  if(!('Notification' in window)) return;
-  // Already asked before — don't ask again
-  if(localStorage.getItem('pf_notify_asked')==='1') return;
-  if(Notification.permission==='default'){
-    Notification.requestPermission().then(p=>{
-      localStorage.setItem('pf_notify_asked','1');
-      if(p==='granted') data.notifyEnabled=true; saveData(data);
+// ==================== УВЕДОМЛЕНИЯ ====================
+// Внутри собранного приложения веб-уведомлений нет вообще: Android WebView не
+// реализует объект Notification. Из-за этого прежний код молча ничего не делал,
+// а обращение к Notification.permission роняло проверку с ошибкой.
+// Зато в оболочке есть родные уведомления Android — системный будильник,
+// который срабатывает даже при закрытом приложении.
+//
+// Поэтому напоминания ставит плагин Capacitor, а не таймер страницы: в фоне
+// таймеры засыпают, а при закрытом приложении их нет вовсе.
+//
+// В браузере расписаний нет и быть не может: без push-сервера система не даёт
+// показать уведомление в назначенный час. Там доступны только мгновенные —
+// например, «отдых окончен».
+//
+// «Есть разрешение» и «человек хочет напоминания» — разные вещи:
+//   data.notifyEnabled — желание человека, оно ездит в облако;
+//   notifyPerm — разрешение системы на этом устройстве, в облако не уезжает.
+// Напоминания ставятся, только когда верно и то, и другое: облако не может
+// включить их само, а разрешение, выданное на телефоне, не включает их
+// на планшете, где его не спрашивали.
+const NOTIFY_CHANNEL = 'reminders';
+const NOTIFY_HOUR = 18;          // во сколько напоминаем о тренировке
+const NOTIFY_DAYS = 14;          // на сколько дней вперёд ставим будильники
+const NOTIFY_FIRST_ID = 100000;  // свой диапазон id, чтобы не тронуть чужие
+let notifyPerm = 'unknown';      // unknown | granted | denied | prompt | unsupported
+let notifyExact = 'unknown';     // granted | denied | unknown
+let notifySeq = 0;               // нумерация мгновенных уведомлений
+let notifyLastRefresh = 0;       // когда в последний раз пересобирали расписание
+
+function notifyPlugin(){
+  try{
+    const p = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+    return (p && typeof p.schedule === 'function') ? p : null;
+  }catch(e){ return null; }
+}
+function notifyIsNative(){ return !!notifyPlugin(); }
+
+// Разрешение спрашиваем у системы, а не у себя: человек мог выключить
+// уведомления в настройках телефона уже после того, как разрешил их приложению.
+async function notifyCheckPermission(){
+  const p = notifyPlugin();
+  if(p){
+    try{
+      const st = await p.checkPermissions();
+      const d = st && st.display;
+      notifyPerm = (d === 'granted') ? 'granted' : (d === 'denied') ? 'denied' : 'prompt';
+    }catch(e){ notifyPerm = 'unknown'; }
+    return notifyPerm;
+  }
+  if('Notification' in window){
+    notifyPerm = Notification.permission === 'granted' ? 'granted'
+               : Notification.permission === 'denied'  ? 'denied' : 'prompt';
+    return notifyPerm;
+  }
+  notifyPerm = 'unsupported';
+  return notifyPerm;
+}
+async function notifyRequestPermission(){
+  const p = notifyPlugin();
+  if(p){
+    try{
+      const st = await p.requestPermissions();
+      notifyPerm = (st && st.display === 'granted') ? 'granted' : 'denied';
+    }catch(e){ notifyPerm = 'denied'; }
+    return notifyPerm;
+  }
+  if('Notification' in window && Notification.permission !== 'denied'){
+    try{ notifyPerm = (await Notification.requestPermission()) === 'granted' ? 'granted' : 'denied'; }
+    catch(e){ notifyPerm = 'denied'; }
+    return notifyPerm;
+  }
+  notifyPerm = ('Notification' in window) ? 'denied' : 'unsupported';
+  return notifyPerm;
+}
+
+// Свой канал нужен до первого планирования: если указать несуществующий канал,
+// система уведомление не покажет. Создаём один раз за запуск; «канал уже есть»
+// плагин сообщает ошибкой, и это не повод что-то менять.
+let notifyChannelReady = false;
+async function notifyEnsureChannel(){
+  const p = notifyPlugin();
+  if(!p || notifyChannelReady) return;
+  notifyChannelReady = true;
+  if(typeof p.createChannel !== 'function') return;
+  try{
+    await p.createChannel({ id: NOTIFY_CHANNEL, name: 'Напоминания',
+      description: 'Напоминания о тренировках', importance: 4, visibility: 1, vibration: true });
+  }catch(e){ /* канал уже создан — это не ошибка */ }
+}
+
+// id будильника привязан к дате: перепланирование перезапишет тот же id,
+// а не наплодит дублей, и по нему же можно снять напоминание на один день.
+function notifyIdFor(dateKey){
+  const days = Math.floor(new Date(dateKey + 'T00:00:00').getTime() / 86400000);
+  return NOTIFY_FIRST_ID + (((days % 40000) + 40000) % 40000);
+}
+function notifyAt(dateKey){
+  const p = String(dateKey).split('-').map(Number);
+  return new Date(p[0], p[1] - 1, p[2], NOTIFY_HOUR, 0, 0, 0);
+}
+
+// Снимаем всё, что ставили раньше. Кроме своего списка id чистим и весь
+// диапазон ближайших дней: список мог не сохраниться, а будильники остаться.
+async function notifyCancelTraining(){
+  const p = notifyPlugin(); if(!p) return;
+  const ids = new Set();
+  try{ (JSON.parse(localStorage.getItem('pf_notify_ids') || '[]') || []).forEach(id => ids.add(Number(id))); }catch(e){}
+  const now = new Date();
+  for(let i = -1; i <= NOTIFY_DAYS; i++){
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    ids.add(notifyIdFor(localDateKey(d)));
+  }
+  if(!ids.size) return;
+  try{
+    await p.cancel({ notifications: [...ids].map(id => ({ id: id })) });
+    try{ localStorage.removeItem('pf_notify_ids'); }catch(e){}
+  }catch(e){}
+}
+
+// Ставим напоминания на ближайшие дни тренировок конкретными датами, а не
+// повтором: повтор в Android — намеренно неточный будильник, а allowWhileIdle
+// к нему не применяется. Отмеченные тренировки пропускаем.
+async function notifyPlanTraining(){
+  const p = notifyPlugin();
+  if(!p || !data.notifyEnabled || notifyPerm !== 'granted') return 0;
+  const now = new Date(), list = [];
+  for(let i = 0; i < NOTIFY_DAYS; i++){
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+    const dateKey = localDateKey(d);
+    if(notifyAt(dateKey).getTime() <= now.getTime()) continue;  // в прошлое не планируем: плагин такое молча пропустит
+    const day = getDayId(d), plan = trainingPlan[day];
+    if(!plan || plan.type === 'rest') continue;
+    const key = getWeekId(d) + '-' + day;
+    const log = (data.trainingLog || {})[key];
+    if(log && log.done) continue;
+    const n = (plan.exercises || []).length;
+    list.push({
+      id: notifyIdFor(dateKey),
+      title: '🏋️ Пора тренироваться!',
+      body: 'Сегодня: ' + plan.title + (n ? '. ' + n + ' упражнений ждут.' : '.'),
+      channelId: NOTIFY_CHANNEL,
+      smallIcon: 'ic_stat_icon',
+      schedule: { at: notifyAt(dateKey), allowWhileIdle: true }
     });
-  } else if(Notification.permission==='granted'){
-    localStorage.setItem('pf_notify_asked','1');
-    data.notifyEnabled=true; saveData(data);
-  } else {
-    // denied
-    localStorage.setItem('pf_notify_asked','1');
+  }
+  await notifyCancelTraining();
+  if(!list.length) return 0;
+  await notifyEnsureChannel();
+  try{
+    await p.schedule({ notifications: list });
+    try{ localStorage.setItem('pf_notify_ids', JSON.stringify(list.map(n => n.id))); }catch(e){}
+    return list.length;
+  }catch(e){
+    // Плагин отклоняет планирование, если уведомления выключили в системе уже
+    // после выдачи разрешения. Молчать нельзя — иначе человек ждёт напоминания,
+    // которых не будет.
+    console.warn('[уведомления] расписание не поставлено:', e && e.message);
+    notifyPerm = 'denied';
+    return 0;
   }
 }
-// Don't ask immediately — wait for user interaction
-document.addEventListener('click', function askOnce(){
-  requestNotifications();
-  document.removeEventListener('click', askOnce);
-}, {once:true});
 
-// Training reminder: show notification at 18:00 on training days
-function checkTrainingReminder(){
-  const now = new Date();
-  const hour = now.getHours(), minute = now.getMinutes();
-  if(hour!==18||minute!==0) return; // Only at 18:00
-  const weekday = getDayId(now), plan = trainingPlan[weekday];
-  if(!plan||plan.type==='rest') return;
-  const weekId=getWeekId(now), key=weekId+'-'+weekday;
-  const done=data.trainingLog[key]&&data.trainingLog[key].done;
-  if(done||!data.notifyEnabled||Notification.permission!=='granted') return;
-  new Notification('🏋️ Пора тренироваться!',{body:'Сегодня: '+plan.title+'. '+plan.exercises.length+' упражнений ждут.',icon:'🏋️'});
+// Мгновенное уведомление: «отдых окончен» и подобное. В оболочке это родное
+// уведомление системы, в браузере — только через service worker: в Chrome для
+// Android конструктор new Notification() всегда бросает ошибку.
+function notifyInstant(title, body){
+  const p = notifyPlugin();
+  if(p){
+    const id = 900000 + (notifySeq++ % 900);
+    const fire = () => {
+      try{
+        p.schedule({ notifications: [{ id: id, title: title, body: body,
+          channelId: NOTIFY_CHANNEL, smallIcon: 'ic_stat_icon',
+          schedule: { at: new Date(Date.now() + 1200) } }] }).catch(()=>{});
+      }catch(e){}
+    };
+    // Канал может быть ещё не создан: планирование по несуществующему каналу
+    // система молча проглотит, и уведомления человек не увидит.
+    if(notifyChannelReady) fire();
+    else notifyEnsureChannel().then(fire).catch(fire);
+    return;
+  }
+  if(!('Notification' in window)) return;   // в оболочке без плагина уведомлений нет
+  try{
+    const show = reg => reg.showNotification(title, { body: body, tag: 'primefit', icon: 'icons/icon-192.png' });
+    if(navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(show).catch(()=>{});
+    else if(Notification.permission === 'granted') new Notification(title, { body: body });
+  }catch(e){}
 }
-setInterval(checkTrainingReminder, 60000); // Check every minute
+
+// Прежняя проверка «ровно в 18:00» опиралась на таймер страницы: в фоне он
+// засыпает, а при закрытом приложении его нет вовсе — напоминание могло не
+// прийти никогда. Время теперь назначает система. Заглушка оставлена, чтобы
+// не спотыкались старые вызовы.
+function checkTrainingReminder(){}
+
+// На Android 12 и новее точные будильники требуют отдельного разрешения
+// «Будильники и напоминания». Без него система вправе задержать уведомление,
+// поэтому обещать «ровно в 18:00» нельзя — говорим как есть.
+async function notifyCheckExact(){
+  const p = notifyPlugin();
+  if(!p || typeof p.checkExactNotificationSetting !== 'function'){ notifyExact = 'granted'; return notifyExact; }
+  try{
+    const st = await p.checkExactNotificationSetting();
+    notifyExact = (st && st.exact_alarm === 'granted') ? 'granted'
+                : (st && st.exact_alarm === 'denied')  ? 'denied' : 'unknown';
+  }catch(e){ notifyExact = 'unknown'; }
+  return notifyExact;
+}
+async function notifyOpenExactSettings(){
+  const p = notifyPlugin();
+  if(p && typeof p.changeExactNotificationSetting === 'function'){
+    try{ await p.changeExactNotificationSetting(); }catch(e){}
+  }
+}
+
+// Переключатель в настройках. Включение невозможно без разрешения системы —
+// просим его и честно говорим, если человек откажет, вместо того чтобы
+// показывать «включено» и молчать.
+async function notifySetEnabled(on){
+  if(!on){
+    data.notifyEnabled = false; saveData(data);
+    await notifyCancelTraining();
+    renderNotifyBox();
+    showToast('Напоминания выключены');
+    return;
+  }
+  if(!notifyIsNative()){
+    data.notifyEnabled = false; saveData(data);
+    renderNotifyBox();
+    showToast('Напоминания работают в приложении для Android', 'warn');
+    return;
+  }
+  if(notifyPerm === 'unknown') await notifyCheckPermission();
+  if(notifyPerm !== 'granted') await notifyRequestPermission();
+  if(notifyPerm !== 'granted'){
+    data.notifyEnabled = false; saveData(data);
+    renderNotifyBox();
+    showToast(notifyPerm === 'unsupported'
+      ? 'Здесь напоминания недоступны'
+      : 'Уведомления запрещены в настройках телефона', 'warn');
+    return;
+  }
+  data.notifyEnabled = true; saveData(data);
+  await notifyCheckExact();
+  const n = await notifyPlanTraining();
+  renderNotifyBox();
+  showToast(n ? 'Напомним о тренировках в ' + NOTIFY_HOUR + ':00' : 'Напоминания включены');
+}
+
+// Подсказка и состояние переключателя. Собираем отдельной функцией: разрешение
+// приходит из системы асинхронно, а разметка настроек строится строкой.
+function notifyBox(){
+  return '<div class="set-group" style="margin-top:18px" id="set-notify-box">'+
+    '<span class="set-lbl">Напоминания</span>'+
+    '<div class="set-seg" id="set-notify">'+
+      '<button type="button" data-v="off" class="'+(data.notifyEnabled ? '' : 'active')+'">Выключены</button>'+
+      '<button type="button" data-v="on" class="'+(data.notifyEnabled ? 'active' : '')+'">Включены</button>'+
+    '</div>'+
+    '<span class="set-hint" id="set-notify-hint"></span>'+
+    '<div class="set-btns" id="set-notify-btns" style="margin-top:8px" hidden>'+
+      '<button class="btn btn-outline btn-sm" type="button" onclick="notifyOpenExactSettings()">Разрешить точное время</button>'+
+    '</div></div>';
+}
+function notifyHintText(){
+  if(!notifyIsNative())
+    return 'Напоминания работают в приложении PrimeFit для Android: браузер не умеет ставить их заранее.';
+  if(data.notifyEnabled && notifyPerm === 'granted'){
+    if(notifyExact === 'denied')
+      return 'Напомним о тренировке около ' + NOTIFY_HOUR + ':00 в дни занятий. Точное время система не разрешает — уведомление может прийти позже.';
+    return 'Напомним о тренировке в ' + NOTIFY_HOUR + ':00 в дни занятий — даже если приложение закрыто.';
+  }
+  if(data.notifyEnabled)
+    return 'Разрешение системы не выдано — напоминания не придут. Разреши уведомления в настройках телефона.';
+  return 'Напоминание о тренировке в дни занятий. Выключено по умолчанию: приложение не спрашивает разрешение само.';
+}
+function renderNotifyBox(){
+  const hint = document.getElementById('set-notify-hint');
+  if(hint) hint.textContent = notifyHintText();
+  const seg = document.getElementById('set-notify');
+  if(seg) seg.querySelectorAll('button').forEach(b =>
+    b.classList.toggle('active', (b.dataset.v === 'on') === !!data.notifyEnabled));
+  const btns = document.getElementById('set-notify-btns');
+  if(btns) btns.hidden = !(notifyIsNative() && data.notifyEnabled && notifyPerm === 'granted' && notifyExact === 'denied');
+}
+async function initNotifyBox(){
+  if(!document.getElementById('set-notify')) return;
+  await notifyCheckPermission();
+  await notifyCheckExact();
+  renderNotifyBox();
+}
+
+// Расписание пересобираем при запуске и при возврате в приложение: программу
+// могли поправить, тренировку — отметить, а день смениться.
+async function notifyRefresh(){
+  if(!notifyIsNative()) return;
+  await notifyCheckPermission();
+  await notifyCheckExact();
+  await notifyPlanTraining();
+  notifyLastRefresh = Date.now();
+  renderNotifyBox();
+}
+async function notifyOnVisible(){
+  if(document.visibilityState !== 'visible') return;
+  if(!data.notifyEnabled) return;
+  if(Date.now() - notifyLastRefresh < 5 * 60000) return;   // не чаще раза в пять минут
+  await notifyRefresh();
+}
 
 // ==================== INIT ====================
 applyTheme(currentTheme());
@@ -5231,6 +5516,12 @@ function initPWA(){
   } else if (location.protocol === 'file:') {
     console.info('[PWA] Открыто как локальный файл — офлайн-режим и установка недоступны. Нужен https или localhost.');
   }
+
+  // Расписание напоминаний пересобираем при запуске и при каждом возврате
+  // в приложение: мог смениться день, программу могли поправить, тренировку —
+  // отметить. В браузере это ничего не делает: там расписаний нет.
+  notifyRefresh();
+  document.addEventListener('visibilitychange', notifyOnVisible);
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPWA);
 else initPWA();

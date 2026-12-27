@@ -975,6 +975,31 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .fd-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .manual-entry summary{cursor:pointer;font-size:13px;color:var(--text2);padding:12px 0}
   .manual-entry summary:hover{color:var(--text)}
+  /* ---------- Свои продукты: добавленное человеком ---------- */
+  .mine-entry summary{cursor:pointer;font-size:13px;color:var(--text2);padding:12px 0}
+  .mine-entry summary:hover{color:var(--text)}
+  .fd-mine{font-style:normal;font-size:10.5px;font-weight:600;color:var(--accent);
+    background:var(--accent-bg);border:1px solid var(--accent);border-radius:999px;
+    padding:1px 6px;white-space:nowrap}
+  .mine-list{display:flex;flex-direction:column;gap:6px;padding:2px 0 8px}
+  .mine-row{display:flex;align-items:center;gap:8px;background:var(--surface2);
+    border:1px solid var(--border-light);border-radius:var(--radius-sm);padding:8px 12px;font-size:13px}
+  .mine-row .mine-n{flex:1;min-width:0}
+  .mine-row .mine-kind,.mine-row .mine-note{font-style:normal;font-size:11.5px;color:var(--text3)}
+  .mine-row .mine-k{color:var(--text2);font-size:12.5px;font-variant-numeric:tabular-nums;
+    white-space:nowrap;flex:none}
+  .mine-row .mine-share{font-size:11px;color:var(--text3);white-space:nowrap;flex:none}
+  .fd-add-miss{display:block;margin-top:8px;white-space:normal;text-align:left}
+  .cf-kinds{display:flex;gap:6px}
+  .cf-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+  .cf-row[hidden]{display:none}
+  .cf-row>label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--text2);
+    flex:1 1 120px;min-width:104px}
+  .cf-row input[type=text],.cf-row input[type=number]{width:100%}
+  .cf-check{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:14px}
+  .cf-honest{font-size:11.5px;color:var(--text3);line-height:1.55;margin:6px 0 0}
+  .cf-err{font-size:12.5px;color:var(--red);min-height:0;margin:8px 0 0}
+  .cf-err:empty{display:none}
   /* ---------- Готовые блюда в один тап ---------- */
   .fd-scope{display:flex;gap:6px}
   .fd-tab{background:var(--surface2);border:1px solid var(--border);color:var(--text2);
@@ -1846,10 +1871,20 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
       <summary>Знаю калории — ввести вручную</summary>
       <div class="card" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
         <div style="flex:1 1 240px;min-width:180px"><label style="font-size:11px;color:var(--text2)">Что съедено</label><br><input type="text" id="food-input" placeholder="например: творог 5% 200 г" style="width:100%"></div>
+        <!-- Нет продукта в справочнике — его добавляют отсюда: название подставится
+             из поля выше. Дальше он ищется поиском и считается как обычный. -->
+        <div><button class="btn btn-outline" type="button" id="food-add-btn" onclick="openCustomFoodFromInput()">➕ Добавить в базу</button></div>
         <div><label style="font-size:11px;color:var(--text2)">Калории</label><br><input type="number" id="cal-input" placeholder="ккал" style="width:90px"></div>
         <div><label style="font-size:11px;color:var(--text2)">Белок (г)</label><br><input type="number" id="prot-input" placeholder="г" style="width:80px"></div>
         <button class="btn btn-primary" onclick="logCalories()">📝 Записать</button>
       </div>
+    </details>
+    <!-- Свои продукты и блюда: то, что человек добавил сам. Лежат в профиле, поэтому
+         уезжают в облако вместе с ним — из них собирается общий справочник. Здесь же
+         их видно и можно удалить. -->
+    <details class="mine-entry" id="food-mine-box">
+      <summary id="food-mine-sum">Свои продукты</summary>
+      <div id="food-mine-list"></div>
     </details>
     <!-- Самое частое действие — повторить вчерашний день — стоит до самого списка. -->
     <div class="cl-repeat" id="fd-repeat"></div>
@@ -2873,6 +2908,21 @@ function normalizeData(d){
   ['themes','themeSeen'].forEach(k => {
     out.profile[k] = Array.isArray(out.profile[k]) ? out.profile[k].filter(x => typeof x === 'string') : [];
   });
+  // Свои продукты и блюда: добавленное человеком. Кривую строку из чужой копии
+  // выбрасываем, чтобы одна такая запись не уронила поиск, а цифры приводим к числам.
+  out.profile.customFoods = (Array.isArray(out.profile.customFoods) ? out.profile.customFoods : [])
+    .filter(x => x && typeof x === 'object' && !Array.isArray(x) && typeof x.n === 'string' && x.n.trim())
+    .map(x => {
+      const o = { n:x.n.trim().slice(0,60), kind:x.kind === 'dish' ? 'dish' : 'prod',
+        cat:String(x.cat || '').slice(0,60), note:String(x.note || '').slice(0,200),
+        ts:Number(x.ts) || 0, share:x.share !== false };
+      ['k','p','f','c','pw'].forEach(k => {
+        if(x[k] === undefined || x[k] === null || x[k] === '') return;
+        const v = Number(x[k]);
+        if(isFinite(v)) o[k] = v;
+      });
+      return o;
+    });
   out.profile.devMode = !!out.profile.devMode;
   return out;
 }
@@ -5781,14 +5831,22 @@ function menuRng(seed){
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-function menuFood(name){ return FOOD_DB.find(f => f.n === name) || null; }
+function menuFood(name){
+  // Свои продукты ищутся наравне с базой: человек добавил — значит, они есть.
+  const f = FOOD_DB.find(x => x.n === name);
+  if(f) return f;
+  return fdCustomRecs().find(x => x.n === name) || null;
+}
 // Точное совпадение названия без учёта регистра и «ё»: нужен там, где догадываться
 // нельзя (перенос прежних правок) — чужое блюдо не должно стать другим продуктом.
-let _menuFoodIndex = null;
+let _menuFoodIndex = null, _menuFoodIndexSig = null;
 function menuFoodLoose(name){
-  if(!_menuFoodIndex){
-    _menuFoodIndex = {};
-    FOOD_DB.forEach(f => { _menuFoodIndex[fdNorm(f.n)] = f; });
+  const sig = customFoodSig();
+  if(!_menuFoodIndex || _menuFoodIndexSig !== sig){
+    _menuFoodIndex = {}; _menuFoodIndexSig = sig;
+    // Указатель собирается из всей базы вместе со своими продуктами: свободный текст
+    // («мой десерт 200 г») разбирается теми же именами, что видны в поиске.
+    fdAllFoods().forEach(f => { _menuFoodIndex[fdNorm(f.n)] = f; });
   }
   return _menuFoodIndex[fdNorm(name)] || null;
 }
@@ -6194,7 +6252,7 @@ function renderNutrition() {
       (personal ? 'ваша норма '+p.kcalNorm+' ккал, белок '+p.proteinNorm+' г'
                 : 'норма общая '+p.kcalNorm+' ккал: '+normMissingText(p, data)+' для личной');
   }
-  renderMealDay(nutritionDay); renderTodayCalLog();
+  renderMealDay(nutritionDay); renderTodayCalLog(); renderMineFoods();
 }
 function renderMealDay(day) {
   const box = document.getElementById('nutrition-content');
@@ -7026,6 +7084,262 @@ const FD_CHIPS = ['Творог 5%','Яйцо варёное','Куриная г
 let plate = [];
 
 function fdNorm(s){return String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9%.,\s-]/gi,' ').replace(/\s+/g,' ').trim();}
+
+// ==================== СВОИ ПРОДУКТЫ И БЛЮДА ====================
+// Человек ест то, чего в справочнике нет: домашний десерт, блюдо из кафе, местный
+// продукт. Он добавляет его сам и пользуется сразу, а запись ложится в профиль —
+// профиль входит в SYNCED_KEYS, поэтому список уезжает в облако штатной
+// синхронизацией: ни нового сервера, ни новых правил доступа для этого не нужно.
+// Формат записи: {n,k,p,f,c,pw,kind,cat,note,ts,share}. У продукта k и БЖУ — на
+// 100 г, у блюда — на порцию, а pw — вес порции. В справочник блюдо отдаётся
+// пересчитанным на 100 г: так весь прежний счёт (тарелка, меню, план, покупки)
+// работает со своим блюдом без единого исключения.
+function customFoodsBox(){
+  if(!data || typeof data !== 'object') return [];
+  if(!data.profile || typeof data.profile !== 'object' || Array.isArray(data.profile)) data.profile = {};
+  if(!Array.isArray(data.profile.customFoods)) data.profile.customFoods = [];
+  return data.profile.customFoods;
+}
+function customFoodsList(){
+  return customFoodsBox().filter(x => x && typeof x === 'object' && typeof x.n === 'string' && x.n.trim());
+}
+function cfNum(v){ const n = Number(v); return isFinite(n) ? n : 0; }
+// Отпечаток списка: по нему пересобираются кэши записей и указателя поиска.
+function customFoodSig(){
+  return customFoodsList().map(x => [x.n,x.k,x.p,x.f,x.c,x.pw,x.kind,x.cat||'',x.note||'',x.share!==false].join('|')).join(';');
+}
+function customFoodRec(x){
+  const n = String(x.n).slice(0,60);
+  const raw = Math.round(cfNum(x.pw));
+  const own = { cat:String(x.cat||''), note:String(x.note||''), share:x.share !== false };
+  if(x.kind === 'dish'){
+    const pw = raw > 0 ? raw : 100;
+    const per = v => Math.round(cfNum(v)/pw*100*10)/10;
+    return { n:n, k:per(x.k), p:per(x.p), f:per(x.f), c:per(x.c), pw:pw,
+             portion:'1 порция '+pw+' г', custom:true, kind:'dish',
+             cat:own.cat, note:own.note, share:own.share };
+  }
+  const rec = { n:n, k:Math.round(cfNum(x.k)*10)/10, p:cfNum(x.p), custom:true, kind:'prod',
+                cat:own.cat, note:own.note, share:own.share };
+  // Жиры и углеводы человек заполняет не всегда: пустое поле — это «не знаю», а не
+  // ноль, поэтому в записи его просто нет (в подсказке будет «—»).
+  if(x.f !== undefined && x.f !== null && x.f !== '') rec.f = cfNum(x.f);
+  if(x.c !== undefined && x.c !== null && x.c !== '') rec.c = cfNum(x.c);
+  if(raw > 0) rec.pw = raw;
+  return rec;
+}
+let _fdOwnCache = null, _fdOwnSig = null;
+function fdCustomRecs(){
+  const sig = customFoodSig();
+  if(_fdOwnSig !== sig){ _fdOwnSig = sig; _fdOwnCache = customFoodsList().map(customFoodRec); }
+  return _fdOwnCache;
+}
+// Весь справочник: база плюс добавленное человеком. Через него смотрят поиск,
+// подсказки, тарелка, меню недели, план и список покупок.
+function fdAllFoods(){ return FOOD_DB.concat(fdCustomRecs()); }
+// Поиск по точному имени: сначала база (её записи первичны), потом свои.
+function fdFoodByName(name){
+  return FOOD_DB.find(f => f.n === name) || fdCustomRecs().find(f => f.n === name) || null;
+}
+// Совпадение названий ищем через fdNorm: «Творог 5%» и «творог 5%» — одно и то же,
+// и два одинаковых продукта в справочнике заводить нельзя.
+function customFoodSame(name){
+  const key = fdNorm(name);
+  if(!key) return null;
+  const base = FOOD_DB.find(f => fdNorm(f.n) === key);
+  if(base) return { rec:base, base:true };
+  const own = fdCustomRecs().find(f => fdNorm(f.n) === key);
+  return own ? { rec:own, base:false } : null;
+}
+function cfNewTs(){
+  let t = Date.now();
+  const used = {};
+  customFoodsList().forEach(x => { used[Number(x.ts)||0] = 1; });
+  while(used[t]) t++;
+  return t;
+}
+// Из свободного текста в название: «творог 5% 200 г» → «творог 5%». Границу после
+// единицы измерения проверяем сами: \b для кириллицы в JavaScript не работает.
+function cfNameFromInput(s){
+  const NO_LETTER = '(?![\\u0400-\\u04FFa-zA-Z])';
+  const qty = new RegExp('\\d+(?:[.,]\\d+)?\\s*(?:кг|гр|г|мл|шт|ст\\.?\\s*л\\.?)'+NO_LETTER, 'gi');
+  return String(s||'').replace(qty,' ').replace(/\s+/g,' ').trim().slice(0,60);
+}
+// ---- форма «Добавить в базу» ----
+let cfKind = 'prod';
+function openCustomFood(name, kind){
+  const old = document.getElementById('cf-modal'); if(old) old.remove();
+  cfKind = kind === 'dish' ? 'dish' : 'prod';
+  const pre = String(name == null ? '' : name).replace(/\s+/g,' ').trim().slice(0,60);
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay'; modal.id = 'cf-modal';
+  modal.innerHTML =
+    '<div class="modal" style="max-width:470px">'
+    +'<span class="close" onclick="closeCustomFood()">✕</span>'
+    +'<h3>➕ Добавить в базу</h3>'
+    +'<div class="cf-kinds" id="cf-kinds" role="tablist">'
+      +'<button type="button" class="fd-tab'+(cfKind==='prod'?' active':'')+'" data-kind="prod" onclick="cfKindSet(\'prod\')">Продукт</button>'
+      +'<button type="button" class="fd-tab'+(cfKind==='dish'?' active':'')+'" data-kind="dish" onclick="cfKindSet(\'dish\')">Блюдо</button>'
+    +'</div>'
+    +'<div class="cf-row"><label style="flex:1 1 100%">Название'
+      +'<input type="text" id="cf-name" maxlength="60" autocomplete="off" placeholder="как называть в дневнике" value="'+pfEsc(pre)+'"></label></div>'
+    +'<div id="cf-prod" class="cf-row">'
+      +'<label>Ккал на 100 г<input type="number" id="cf-k" min="0" max="900" step="1" placeholder="0…900"></label>'
+      +'<label>Белки на 100 г<input type="number" id="cf-p" min="0" max="100" step="0.1" placeholder="не обязательно"></label>'
+      +'<label>Жиры на 100 г<input type="number" id="cf-f" min="0" max="100" step="0.1" placeholder="не обязательно"></label>'
+      +'<label>Углеводы на 100 г<input type="number" id="cf-c" min="0" max="100" step="0.1" placeholder="не обязательно"></label>'
+      +'<label>Вес одной штуки, г<input type="number" id="cf-pw" min="0" max="2000" step="1" placeholder="если считаешь штуками"></label>'
+    +'</div>'
+    +'<div id="cf-dish" class="cf-row" hidden>'
+      +'<label>Вес порции, г<input type="number" id="cf-portion" min="1" max="2000" step="1" placeholder="например 250"></label>'
+      +'<label>Ккал на порцию<input type="number" id="cf-dk" min="0" max="3000" step="1" placeholder="например 350"></label>'
+      +'<label>Белки на порцию<input type="number" id="cf-dp" min="0" max="200" step="0.1" placeholder="не обязательно"></label>'
+      +'<label>Жиры на порцию<input type="number" id="cf-df" min="0" max="200" step="0.1" placeholder="не обязательно"></label>'
+      +'<label>Углеводы на порцию<input type="number" id="cf-dc" min="0" max="200" step="0.1" placeholder="не обязательно"></label>'
+      +'<label>Состав<input type="text" id="cf-note" maxlength="200" autocomplete="off" placeholder="свободным текстом, не обязательно"></label>'
+    +'</div>'
+    +'<label class="cf-check"><input type="checkbox" id="cf-share" checked> Передать в общий справочник</label>'
+    +'<p class="cf-honest">Отправим только название и цифры. Запись лежит в профиле и уезжает вместе с '
+      +'ним при синхронизации — без связи она просто ждёт своей очереди.</p>'
+    +'<p class="cf-err" id="cf-error"></p>'
+    +'<div class="set-btns">'
+      +'<button class="btn btn-primary btn-sm" type="button" id="cf-save" onclick="customFoodSave()">Добавить в базу</button>'
+      +'<button class="btn btn-outline btn-sm" type="button" onclick="closeCustomFood()">Отмена</button>'
+    +'</div>'
+    +'</div>';
+  modal.addEventListener('click', e => { if(e.target === modal) closeCustomFood(); });
+  document.body.appendChild(modal);
+  cfKindSet(cfKind);
+  const f = document.getElementById('cf-name'); if(f) f.focus();
+}
+function closeCustomFood(){ const m = document.getElementById('cf-modal'); if(m) m.remove(); }
+function cfKindSet(kind){
+  cfKind = kind === 'dish' ? 'dish' : 'prod';
+  const prod = document.getElementById('cf-prod'), dish = document.getElementById('cf-dish');
+  if(prod) prod.hidden = cfKind !== 'prod';
+  if(dish) dish.hidden = cfKind !== 'dish';
+  document.querySelectorAll('#cf-kinds .fd-tab').forEach(b => b.classList.toggle('active', b.dataset.kind === cfKind));
+}
+function cfVal(id){ const e = document.getElementById(id); return e ? String(e.value).trim() : ''; }
+function cfErr(msg){
+  const e = document.getElementById('cf-error');
+  if(e) e.textContent = msg;
+  return null;
+}
+// Разбор формы: пустое название и нечисловые калории не пропускаем. Отказ пишем
+// прямо в форме и возвращаем null — окно не закрывается, человек поправляет.
+function customFoodDraft(){
+  const err = document.getElementById('cf-error'); if(err) err.textContent = '';
+  const name = cfVal('cf-name').replace(/\s+/g,' ').slice(0,60);
+  if(!name) return cfErr('Напиши название — без него продукт не найдётся.');
+  const same = customFoodSame(name);
+  if(same) return cfErr(same.base
+    ? 'Такой уже есть в базе: '+same.rec.n+'. Искать надо по нему.'
+    : 'Такой уже есть в твоём списке: '+same.rec.n+'.');
+  const read = (id, min, max, label, must) => {
+    const raw = cfVal(id).replace(',','.');
+    if(!raw){ if(must) cfErr('Заполни «'+label+'».'); return {v:null, bad:!!must}; }
+    const v = Number(raw);
+    if(!isFinite(v)){ cfErr('«'+label+'» — это должно быть число.'); return {v:null, bad:true}; }
+    if(v < min || v > max){ cfErr('«'+label+'» — от '+min+' до '+max+'.'); return {v:null, bad:true}; }
+    return {v:v, bad:false};
+  };
+  const out = { n:name, kind:cfKind, cat:'', note:'', ts:cfNewTs(), share:true };
+  const sh = document.getElementById('cf-share'); out.share = sh ? !!sh.checked : true;
+  if(cfKind === 'dish'){
+    const g = read('cf-portion',1,2000,'Вес порции, г',true); if(g.bad) return null;
+    const k = read('cf-dk',0,3000,'Ккал на порцию',true); if(k.bad) return null;
+    const p = read('cf-dp',0,200,'Белки на порцию',false); if(p.bad) return null;
+    const f = read('cf-df',0,200,'Жиры на порцию',false); if(f.bad) return null;
+    const c = read('cf-dc',0,200,'Углеводы на порцию',false); if(c.bad) return null;
+    out.pw = Math.round(g.v); out.k = Math.round(k.v*10)/10;
+    if(p.v !== null) out.p = p.v;
+    if(f.v !== null) out.f = f.v;
+    if(c.v !== null) out.c = c.v;
+    out.note = cfVal('cf-note').slice(0,200);
+  }else{
+    const k = read('cf-k',0,900,'Ккал на 100 г',true); if(k.bad) return null;
+    const p = read('cf-p',0,100,'Белки на 100 г',false); if(p.bad) return null;
+    const f = read('cf-f',0,100,'Жиры на 100 г',false); if(f.bad) return null;
+    const c = read('cf-c',0,100,'Углеводы на 100 г',false); if(c.bad) return null;
+    const w = read('cf-pw',0,2000,'Вес одной штуки, г',false); if(w.bad) return null;
+    out.k = Math.round(k.v*10)/10;
+    if(p.v !== null) out.p = p.v;
+    if(f.v !== null) out.f = f.v;
+    if(c.v !== null) out.c = c.v;
+    if(w.v !== null && w.v > 0) out.pw = Math.round(w.v);
+  }
+  // Категория — для списка покупок: свой продукт встаёт в ту же полку, что и похожие.
+  out.cat = menuCatGuess(name);
+  return out;
+}
+function customFoodSave(){
+  const d = customFoodDraft();
+  if(!d){
+    const e = document.getElementById('cf-error');
+    if(e && !e.textContent) e.textContent = 'Проверь поля формы.';
+    return false;
+  }
+  customFoodsBox().push(d);
+  saveData(data);
+  closeCustomFood();
+  FDD = null;                       // каталог блюд пересоберётся вместе со своим блюдом
+  renderMineFoods();
+  const s = document.getElementById('fd-search'); if(s){ s.value=''; renderSuggest(); }
+  // Пока синхронизация не прошла, «передано» говорить нельзя: запись только
+  // дождалась очереди и уедет вместе с профилем.
+  showToast(d.share ? ('«'+d.n+'» добавлен. Передадим при синхронизации')
+                    : ('«'+d.n+'» добавлен: останется только у тебя'));
+  return true;
+}
+function openCustomFoodFromInput(){
+  const a = document.getElementById('fd-search'), b = document.getElementById('food-input');
+  const raw = (b && b.value.trim()) || (a && a.value.trim()) || '';
+  openCustomFood(cfNameFromInput(raw), 'prod');
+}
+// Сюда приходит запрос, который поиск не нашёл: название уже подставлено.
+function openCustomFoodFor(q){ openCustomFood(String(q||'').replace(/\s+/g,' ').trim().slice(0,60), 'prod'); }
+// Свои продукты: тот же экран, где их добавляют. Отсюда же удаление.
+function renderMineFoods(){
+  const box = document.getElementById('food-mine-list'), sum = document.getElementById('food-mine-sum');
+  if(!box) return;
+  const list = customFoodsList();
+  if(sum) sum.textContent = 'Свои продукты ('+list.length+')';
+  if(!list.length){
+    box.innerHTML = '<p class="fd-empty">Пока пусто. Здесь появятся продукты и блюда, которые ты '
+      +'добавил сам: они лежат в профиле и уезжают в облако вместе с ним — из них мы соберём '
+      +'общий справочник.</p>';
+    return;
+  }
+  box.innerHTML = '<div class="mine-list">'+list.map(x => {
+    const rec = customFoodRec(x);
+    const right = rec.portion ? Math.round(rec.k*rec.pw/100)+' ккал / '+rec.pw+' г'
+                              : rec.k+' ккал / 100 г'+(rec.pw?' · '+rec.pw+' г/шт':'');
+    return '<div class="mine-row">'
+      +'<span class="mine-n">'+pfEsc(x.n)+' <em class="fd-mine">свой</em>'
+        +' <em class="mine-kind">'+(x.kind==='dish'?'блюдо':'продукт')+'</em>'
+        +(rec.note ? '<br><em class="mine-note">Состав: '+pfEsc(rec.note)+'</em>' : '')
+      +'</span>'
+      +'<span class="mine-k">'+right+'</span>'
+      +'<span class="mine-share">'+(x.share !== false ? 'передать' : 'только у себя')+'</span>'
+      +'<button class="fd-del" type="button" title="Удалить" onclick="customFoodRemove('+(Number(x.ts)||0)+')">✕</button>'
+      +'</div>';
+  }).join('')+'</div>';
+}
+function customFoodRemove(ts){
+  const box = customFoodsBox();
+  const i = box.findIndex(x => x && (Number(x.ts)||0) === Number(ts));
+  if(i < 0) return false;
+  const gone = box[i];
+  box.splice(i,1);
+  saveData(data);
+  FDD = null;
+  renderMineFoods();
+  const s = document.getElementById('fd-search'); if(s){ s.value=''; renderSuggest(); }
+  showToast('«'+((gone && gone.n) ? gone.n : 'Свой продукт')+'» удалён из своих');
+  return true;
+}
+
 // Поиск: сначала точное совпадение, потом начало названия и слова, и только если
 // ничего не нашлось — одна опечатка. Русские окончания отсекаются прямо в scoring,
 // поэтому «котлет» находит «котлета», «сыр» — «сырники», «греч» — «гречку».
@@ -7054,7 +7368,7 @@ function fdFind(q){
   }
   const nq=fdNorm(q); if(nq.length<2) return [];
   const tokens=nq.split(' ').filter(Boolean);
-  const srcs=[]; FOOD_DB.forEach(f=>srcs.push([f,fdNorm(f.n)]));
+  const srcs=[]; fdAllFoods().forEach(f=>srcs.push([f,fdNorm(f.n)]));
   const score=(n)=>{
     const words=n.split(/[\s,()]+/).filter(Boolean);
     // Слово запроса нашлось в начале слова названия. В первом слове это точнее, чем
@@ -7118,10 +7432,10 @@ function fdFind(q){
 // «котлеты» находили бы лишнее. Порог — одна правка на слово длиной от четырёх.
 function attrEsc(s){return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");}
 function fdAdd(name){
-  const f=FOOD_DB.find(x=>x.n===name); if(!f) return;
+  const f=fdFoodByName(name); if(!f) return;
   const piece=!!f.pw;
   plate.push({n:f.n,qty:piece?1:100,unit:piece?'шт':'г',k:f.k,p:f.p||0,
-    f:Number(f.f)||0,c:Number(f.c)||0,pw:f.pw||0,port:f.portion||''});
+    f:Number(f.f)||0,c:Number(f.c)||0,pw:f.pw||0,port:f.portion||'',own:!!f.custom});
   const s=document.getElementById('fd-search'); if(s) s.value='';
   const box=document.getElementById('fd-suggest'); if(box){box.hidden=true;box.innerHTML='';}
   renderPlate();
@@ -7152,7 +7466,8 @@ function fdDishHTML(f){
         ff=Math.round((f.f||0)*g/100*10)/10, cc=Math.round((f.c||0)*g/100*10)/10;
   const has=!!recipeDetails[f.n];
   return '<div class="fd-dish">'
-    +'<span class="fd-dn" onclick="fdAdd(\''+attrEsc(f.n)+'\')">'+pfEsc(f.n)+'</span>'
+    +'<span class="fd-dn" onclick="fdAdd(\''+attrEsc(f.n)+'\')">'+pfEsc(f.n)
+      +(f.custom?' <em class="fd-mine">свой</em>':'')+'</span>'
     +'<span class="fd-dp" onclick="fdAdd(\''+attrEsc(f.n)+'\')">'+pfEsc(f.portion||((f.pw||100)+' г'))+'</span>'
     +'<span class="fd-dk" onclick="fdAdd(\''+attrEsc(f.n)+'\')"><b>'+kk+' ккал</b> · Б '+pp+' · Ж '+ff+' · У '+cc+'</span>'
     +(has?'<button type="button" class="fd-info" data-dish="'+pfEsc(f.n)+'" title="Карточка блюда">i</button>':'')
@@ -7166,7 +7481,7 @@ function dishRead(f){
     exact:typeof f.f==='number'&&typeof f.c==='number'};
 }
 function dishInfo(name){
-  const f=FOOD_DB.find(x=>x.n===name); if(!f) return;
+  const f=fdFoodByName(name); if(!f) return;
   const m=dishRead(f);
   const modal=document.createElement('div'); modal.className='modal-overlay';
   modal.innerHTML='<div class="modal"><span class="close" onclick="this.parentElement.parentElement.remove()">✕</span>'
@@ -7200,7 +7515,8 @@ const FD_DISH_CATS=[
 ];
 let FDD=null;
 function fdDishBuild(){
-  const dishes=FOOD_DB.filter(f=>f.portion), items={}, tiles={};
+  // Свои блюда встают в тот же каталог: их выбирают так же, как готовые блюда базы.
+  const dishes=fdAllFoods().filter(f=>f.portion), items={}, tiles={};
   const cats=FD_DISH_CATS.map(c=>({k:c.k,label:c.label,re:c.re,n:0}));
   cats.forEach(c=>{items[c.k]=[];});
   dishes.forEach(f=>{
@@ -7214,12 +7530,12 @@ function fdDishBuild(){
   Object.keys((data&&data.calorieLog)||{}).forEach(d=>{
     ((data.calorieLog[d]||{}).meals||[]).forEach(m=>{
       if(!m||!m.food) return;
-      const f=FOOD_DB.find(x=>x.portion&&m.food.indexOf(x.n)===0);
+      const f=fdAllFoods().find(x=>x.portion&&m.food.indexOf(x.n)===0);
       if(f) counts[f.n]=(counts[f.n]||0)+1;
     });
   });
   const hot=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]).slice(0,6)
-    .map(n=>FOOD_DB.find(f=>f.n===n)).filter(Boolean);
+    .map(n=>fdFoodByName(n)).filter(Boolean);
   FDD={dishes:dishes,items:items,tiles:tiles,cats:cats,hot:hot,shown:{},cat:''};
 }
 function fdDishTile(catKey,limit){
@@ -7249,7 +7565,7 @@ function fdSetScope(sc){
 function renderDishCatalog(){
   const box=document.getElementById('fd-dishes'), hint=document.getElementById('fd-cat-hint');
   if(!box) return;
-  if(!FDD||FDD.dishes.length!==FOOD_DB.filter(f=>f.portion).length) fdDishBuild();
+  if(!FDD||FDD.dishes.length!==fdAllFoods().filter(f=>f.portion).length) fdDishBuild();
   const cats=FDD.cats;
   if(!cats.some(c=>c.k===fdCat)) fdCat=(cats.find(c=>c.n)||cats[0]).k;
   const cat=cats.find(c=>c.k===fdCat)||cats[0];
@@ -7281,6 +7597,7 @@ function fdSugHTML(f){
     +'<div class="fd-sug-top">'
       +'<span class="fd-sug-main" onclick="fdAdd(\''+attrEsc(f.n)+'\')">'
         +'<span class="fd-sug-n">'+pfEsc(f.n)+'</span>'
+        +(f.custom?'<em class="fd-mine">свой</em>':'')
         +(f.portion?'<em class="fd-sug-p">'+pfEsc(f.portion)+'</em>':'')
       +'</span>'
       +(f.portion?'<button type="button" class="fd-info" data-dish="'+pfEsc(f.n)+'" title="Карточка блюда">i</button>':'')
@@ -7295,7 +7612,10 @@ function renderSuggest(){
   if(fdNorm(q).length<2){box.hidden=true;box.innerHTML='';fdMissFlush(s);return;}
   const list=fdFind(q);
   if(!list.length){
-    box.innerHTML='<div class="fd-none">Не нашёл «'+pfEsc(q)+'». Загляни в «Готовые блюда» или введи калории вручную.</div>';
+    // Предложение по месту: то, что не нашлось, человек добавляет в базу сам, а
+    // название уже подставлено. Запрос при этом попадает в журнал промахов.
+    box.innerHTML='<div class="fd-none">Не нашёл «'+pfEsc(q)+'». Загляни в «Готовые блюда» или введи калории вручную.'
+      +'<button type="button" class="btn btn-outline btn-sm fd-add-miss" onclick="openCustomFoodFor(\''+attrEsc(q)+'\')">➕ Не нашли «'+pfEsc(q)+'»? Добавить в базу</button></div>';
     box.hidden=false; fdMissHit(q); return;
   }
   box.innerHTML=list.map(fdSugHTML).join('');
@@ -7312,6 +7632,7 @@ function renderPlate(){
         ?'<option value="шт"'+(it.unit==='шт'?' selected':'')+'>шт</option><option value="г"'+(it.unit==='г'?' selected':'')+'>г</option>'
         :'<option value="г"'+(it.unit==='г'?' selected':'')+'>г</option><option value="мл"'+(it.unit==='мл'?' selected':'')+'>мл</option>';
       return '<div class="fd-row"><span class="fd-name">'+pfEsc(it.n)
+          +(it.own?' <em class="fd-mine">свой</em>':'')
           +(it.port?' <em class="fd-dp">'+pfEsc(it.port)+'</em>':'')+'</span>'
         +'<input type="number" min="0" step="'+(it.unit==='шт'?1:10)+'" value="'+it.qty+'" onchange="fdSetQty('+i+',this.value)">'
         +'<select onchange="fdSetUnit('+i+',this.value)">'+units+'</select>'
@@ -7385,7 +7706,7 @@ function initFoodCalc(){
   if(tiles) tiles.addEventListener('click',openCard);
   const tags=document.getElementById('fd-scope');
   if(tags) tags.addEventListener('click',e=>{ const b=e.target.closest?e.target.closest('.fd-tab'):null; if(b) fdSetScope(b.dataset.scope); });
-  renderChips(); renderPlate(); fdSetScope('prod');
+  renderChips(); renderPlate(); renderMineFoods(); fdSetScope('prod');
 }
 // ==================== ПРОМАХИ ПОИСКА (только для панели разработчика) ====================
 // Запрос, на который база не ответила, остаётся локально — никуда не отправляется
@@ -7422,12 +7743,21 @@ function fdMissFlush(input){
   fdMissQueue=[];
 }
 // Отдельная короткая сводка: панель разработчика показывает её последней и мелко.
+// Рядом — счётчик своих продуктов: сколько человек добавил и сколько из них он
+// разрешил передать в общий справочник.
 function foodMissDevHTML(){
   if(!themeDevMode()) return '';
+  const own = customFoodsList();
+  const ownHTML = '<div class="dev-rows"><div class="dev-row"><span class="dev-name">Свои продукты'
+    +'</span><span class="dev-state'+(own.length?' done':'')+'">'
+    +(own.length ? own.length+' шт' : 'пока нет')+'</span></div>'
+    +own.slice(0,6).map(x => '<div class="dev-row"><span class="dev-name">'+pfEsc(x.n)
+      +'</span><span class="dev-state">'+((x.share !== false) ? 'передать' : 'только у себя')+'</span></div>').join('')
+    +'</div>';
   const list=fdMissRead();
-  if(!list.length) return '<div class="dev-rows"><div class="dev-row"><span class="dev-name">Промахи поиска</span>'
+  if(!list.length) return ownHTML+'<div class="dev-rows"><div class="dev-row"><span class="dev-name">Промахи поиска</span>'
     +'<span class="dev-state done">пока пусто</span></div></div>';
-  return '<div class="dev-rows">'+list.slice(0,8).map(x=>
+  return ownHTML+'<div class="dev-rows">'+list.slice(0,8).map(x=>
     '<div class="dev-row"><span class="dev-name">'+pfEsc(x.q)+'</span>'
     +'<span class="dev-state">'+x.n+'×</span></div>').join('')+'</div>'
     +'<div class="set-btns"><button class="btn btn-outline btn-sm" type="button" onclick="foodMissClear()">Очистить журнал</button></div>';
@@ -7701,6 +8031,9 @@ function menuCatOf(name){
     Object.keys(MENU_POOLS).forEach(k => MENU_POOLS[k].names.forEach(n => { _menuCatMap[n] = MENU_POOLS[k].cat; }));
   }
   if(_menuCatMap[name]) return _menuCatMap[name];
+  // Свой продукт несёт категорию с собой — он встаёт в ту же полку, что и похожие.
+  const own = fdCustomRecs().find(f => f.n === name);
+  if(own && own.cat) return own.cat;
   return menuCatGuess(name);
 }
 // Продукт, добавленный человеком из базы и не попавший ни в один пул, раскладываем
@@ -8745,6 +9078,23 @@ function mergeProfile(local, remote, remoteNewer){
     a.concat(b).forEach(v => { if(typeof v === 'string' && un.indexOf(v) < 0) un.push(v); });
     out[key] = un;
   });
+  // Свои продукты складываем с обеих сторон: добавленное человеком не должно
+  // пропадать из-за того, что на другом устройстве список короче, — нам важна
+  // каждая строка, которую он внёс. При совпадении названий побеждает свежая запись.
+  const ownA = (local && Array.isArray(local.customFoods)) ? local.customFoods : [];
+  const ownB = (remote && Array.isArray(remote.customFoods)) ? remote.customFoods : [];
+  if(ownA.length || ownB.length){
+    const byName = {}, order = [];
+    const put = x => {
+      if(!x || typeof x !== 'object' || typeof x.n !== 'string' || !x.n.trim()) return;
+      const k = fdNorm(x.n);
+      if(!byName[k]){ byName[k] = x; order.push(k); return; }
+      if((Number(x.ts)||0) > (Number(byName[k].ts)||0)) byName[k] = x;
+    };
+    (remoteNewer ? ownB : ownA).forEach(put);
+    (remoteNewer ? ownA : ownB).forEach(put);
+    out.customFoods = order.map(k => byName[k]);
+  }
   return out;
 }
 // Ключ замера — дата. Замер без даты не выбрасываем: ключ строим по содержимому,

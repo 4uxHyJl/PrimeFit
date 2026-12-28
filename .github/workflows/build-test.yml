@@ -251,7 +251,10 @@ jobs:
           # из того же файла, который их и применял.
           APPID=$(node -e "process.stdout.write(require('./apk/scripts/make-test-build.js').appId)")
           SUFFIX=$(node -e "process.stdout.write(require('./apk/scripts/make-test-build.js').versionSuffix)")
-          python3 dev/check_apk_manifest.py "$APK" --package "$APPID" --version-suffix "$SUFFIX"
+          # Значение передаём через знак равенства: суффикс начинается с дефиса
+          # («-test»), а argparse принимает отдельно стоящее «-test» за опцию и
+          # падает с «expected one argument» — на этом упал запуск #2 от 28.12.
+          python3 dev/check_apk_manifest.py "$APK" --package="$APPID" --version-suffix="$SUFFIX"
 
       - name: Проверить, что боевого облака в тестовой сборке нет
         working-directory: apk
@@ -322,7 +325,9 @@ jobs:
             echo "- sha256: \`${PF_SHA256}\`"
             echo ""
             echo "Скачать: внизу этой страницы, раздел **Artifacts**, файл \`${PF_APK_NAME}\`."
-            echo "Артефакт хранится 30 дней и встаёт обновлением поверх такой же тестовой сборки."
+            echo "Артефакт хранится 30 дней. Поставить поверх прежней тестовой сборки"
+            echo "получится только при совпадении отладочной подписи; если телефон"
+            echo "откажет — удалите прежнюю тестовую сборку и поставьте эту."
             echo ""
             echo "Отличия от боевой: другое имя пакета (ставится рядом с боевой, не заменяет её),"
             echo "надпись «${APPNAME}», версия с суффиксом, подпись отладочная, облачный документ"

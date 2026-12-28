@@ -216,9 +216,18 @@ jobs:
             echo "::error title=Нет apksigner::в $SDK/build-tools не нашёлся apksigner"
             exit 1
           fi
-          "$APKSIGNER" verify --verbose --print-certs "$APK"
-          DN=$("$APKSIGNER" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate DN: *//p' | head -1)
+          # Один вызов и один разбор. Раньше здесь было два вызова apksigner:
+          # первый печатал сертификат в подробном режиме, второй — без него, и
+          # его вывод оказывался пустым. Проверка падала с ложным «подпись не
+          # отладочная» на правильно подписанном файле (запуск #1 от 28.12).
+          OUT=$("$APKSIGNER" verify --verbose --print-certs "$APK" 2>&1 || true)
+          printf '%s\n' "$OUT" | sed -n '1,10p'
+          DN=$(printf '%s\n' "$OUT" | sed -n 's/.*certificate DN: *//p' | head -1)
           echo "сертификат: $DN"
+          if [ -z "$DN" ]; then
+            echo "::error title=Не прочиталась подпись::apksigner не напечатал сертификат — смотри его вывод выше. Это ошибка проверки, а не обязательно боевой ключ."
+            exit 1
+          fi
           case "$DN" in
             *"Android Debug"*) echo "подпись отладочная, как и задумано" ;;
             *)

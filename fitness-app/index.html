@@ -626,6 +626,17 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
      на узком встают друг под друга, но всегда вместе. */
   .macro-facts{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
     gap:16px 18px;align-items:start}
+  /* Стрелка в левом нижнем углу блока: ею жиры и углеводы раскрываются и
+     сворачиваются. В свёрнутом виде она видна всегда — иначе непонятно, что блок
+     вообще раскрывается. Нажатие на сам блок делает то же самое.
+     Стоит она в потоке последней строкой блока: так она не висит поверх других
+     элементов и не попадает под нижнюю полоску разделов на низком экране. */
+  .macro-facts .macro-toggle{grid-column:1/-1;justify-self:start;width:26px;height:20px;
+    margin-top:-10px;border:1px solid var(--border);border-radius:7px;background:var(--surface2);
+    color:var(--text2);font-size:9px;line-height:1;cursor:pointer;padding:0;transition:.16s}
+  .macro-facts .macro-toggle:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-bg)}
+  .macro-facts .macro-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .macro-facts.collapsed .macro-extra{display:none}
   #dash-protein-bar{background:var(--accent)}
   #dash-fat-bar{background:var(--yellow)}
   #dash-carb-bar{background:var(--blue)}
@@ -655,6 +666,9 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .meal-macros .md-c em{font-style:normal;color:var(--text3);margin-right:4px}
   .meal-macros .md-c b{font-weight:650;color:var(--text)}
   .meal-macros .md-goal{margin-left:auto;color:var(--text3);font-size:11.5px}
+  /* Оговорка под строкой Б/Ж/У: сколько записей вошло в итог. Стоит отдельной
+     строкой, потому что это не цифра, а объяснение к ней. */
+  .meal-macros-note{padding:0 14px 10px 14px;margin-top:-6px;font-size:11.5px;color:var(--text3)}
   .addbtn{width:30px;height:30px;flex:0 0 30px;border-radius:10px;border:1px solid var(--border);
     background:var(--surface2);color:var(--accent);display:grid;place-items:center;cursor:pointer;
     font-size:17px;line-height:1;padding:0;transition:.16s}
@@ -662,6 +676,11 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .dish-del{width:22px;height:22px;flex:0 0 22px;border:0;background:none;color:var(--text3);
     cursor:pointer;font-size:14px;line-height:1;padding:0;border-radius:7px;transition:.16s}
   .dish-del:hover{color:var(--red);background:var(--red-bg)}
+  /* Карандаш у записи: жиры и углеводы можно вписать руками, если их нет. */
+  .dish-edit{width:22px;height:22px;flex:0 0 22px;border:0;background:none;color:var(--text3);
+    cursor:pointer;font-size:12px;line-height:1;padding:0;border-radius:7px;transition:.16s}
+  .dish-edit:hover{color:var(--accent);background:var(--accent-bg)}
+  .dish-est{font-style:normal;color:var(--text3);font-size:10.5px;border-bottom:1px dotted var(--border)}
   /* Переключение дней в дневнике */
   .day-nav{display:flex;align-items:center;gap:10px;margin:0 0 14px}
   .day-btn{width:34px;height:34px;flex:0 0 34px;border:1px solid var(--border);background:var(--surface2);
@@ -793,7 +812,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   /* ---------- Записи за сегодня: список вместо таблицы ---------- */
   .callog{background:var(--surface);border:1px solid var(--border);
     border-radius:var(--radius);overflow:hidden;margin-bottom:8px}
-  .cl-row{display:grid;grid-template-columns:56px 96px minmax(0,1fr) 78px 62px 62px 62px 34px;
+  .cl-row{display:grid;grid-template-columns:56px 96px minmax(0,1fr) 78px 62px 62px 62px 30px 30px;
     align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--border-light);font-size:13.5px}
   .cl-row:first-child{border-top:0}
   .cl-row.head{font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--text3);
@@ -804,9 +823,24 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .cl-food{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .cl-kcal,.cl-prot,.cl-fat,.cl-carb{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   .cl-kcal em,.cl-prot em,.cl-fat em,.cl-carb em{font-style:normal;color:var(--text3);font-size:11px}
+  /* Пометки у записи: «оценка» и «не посчитано: …». Это слова, а не цифры, поэтому
+     они тише основного текста и не отбирают ширину у столбцов. */
+  .cl-est{font-style:normal;color:var(--text3);font-size:10.5px;font-weight:400;
+    border-bottom:1px dotted var(--border);white-space:nowrap}
   .cl-del{width:26px;height:26px;border-radius:8px;border:1px solid var(--border);background:none;
     color:var(--text3);cursor:pointer;font-size:12px;line-height:1;padding:0;transition:.16s}
   .cl-del:hover{border-color:var(--red);color:var(--red);background:var(--red-bg)}
+  .cl-edit{width:26px;height:26px;border-radius:8px;border:1px solid var(--border);background:none;
+    color:var(--text3);cursor:pointer;font-size:12px;line-height:1;padding:0;transition:.16s}
+  .cl-edit:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-bg)}
+  /* ---------- Карточка записи: цифры правятся руками ---------- */
+  .record-edit .re-food{margin:2px 0 8px;color:var(--text2);font-size:13px}
+  .record-edit .re-note{margin:0 0 8px;color:var(--text3);font-size:12px}
+  .re-grid{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
+  .re-grid label{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--text2)}
+  .re-grid input{width:96px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius-sm);
+    background:var(--surface2);color:var(--text);font-family:var(--font);font-size:13px}
+  .re-actions{display:flex;gap:10px;flex-wrap:wrap}
 
   /* ---------- Кнопки ---------- */
   .btn{padding:9px 16px;border:1px solid var(--border);border-radius:var(--radius-sm);font-size:13px;
@@ -953,6 +987,9 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   /* ---------- Тренировки: инструменты упражнения ---------- */
   .ex-tools{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}
   .day-actions{display:flex;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap}
+  /* Отметка дня и кнопки рядом с ней — не мельче 40 точек: по ним попадают пальцем,
+     а рядом с «Изменить» теперь стоит «Включить плейлист». */
+  .day-actions>.btn,.day-actions>label{min-height:40px}
 
   /* ---------- Калькулятор калорий ---------- */
   .fd-card{display:flex;flex-direction:column;gap:10px}
@@ -1550,6 +1587,36 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     stroke-linecap:round;stroke-linejoin:round}
   .more-row:hover .more-go{color:var(--accent)}
 
+  /* ---------- Плейлист для тренировок ---------- */
+  /* Аудиофайлов в приложении нет: музыка принадлежит правообладателю, у нас только
+     ссылки. Строка списка не мельче 46 точек — попадать пальцем; подписи переносятся,
+     а не режутся, поэтому длинное название не вылезает за экран на 346x526. */
+  .pl-list{display:flex;flex-direction:column;gap:8px}
+  .pl-row{display:flex;align-items:center;gap:12px;width:100%;min-height:46px;padding:10px 12px;
+    background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);
+    cursor:pointer;text-align:left;font:inherit;color:inherit;transition:.16s}
+  .pl-row:hover,.pl-row:focus-visible{border-color:var(--accent);background:var(--surface3)}
+  .pl-row:active{transform:scale(.985)}
+  .pl-num{flex:0 0 30px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+    background:var(--accent-bg);border:1px solid rgba(var(--accent-rgb),.24);color:var(--accent);
+    font-size:13px;font-weight:700}
+  .pl-txt{display:flex;flex-direction:column;min-width:0;flex:1 1 auto}
+  .pl-title{font-size:14.5px;font-weight:650;color:var(--text);overflow-wrap:break-word}
+  .pl-artist{font-size:12px;color:var(--text2);line-height:1.35;margin-top:2px;overflow-wrap:break-word}
+  .pl-play{flex:0 0 auto;color:var(--text3);display:grid;place-items:center}
+  .pl-play svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;
+    stroke-linecap:round;stroke-linejoin:round}
+  .pl-row:hover .pl-play{color:var(--accent)}
+  /* Кнопка наверху окна: та же тема, что у остальных главных кнопок, но во всю ширину
+     и не мельче 44 точек — на телефоне по ней должно быть удобно попадать. */
+  .pl-open{width:100%;min-height:44px;justify-content:center;gap:8px;margin:0 0 14px}
+  .pl-open svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;
+    stroke-linecap:round;stroke-linejoin:round}
+  .pl-note{font-size:12px;color:var(--text2);line-height:1.45;margin:12px 0 0}
+  .pl-audio{width:100%;margin:12px 0 0}
+  /* Строка плейлиста в окне «Другое»: тот же вид, что у строк плейлиста, но с пояснением. */
+  .pl-more .pl-artist{margin-top:3px}
+
   /* ---------- PWA ---------- */
   .install-banner{position:fixed;left:50%;bottom:calc(26px + var(--sab));z-index:400;width:min(560px,calc(100% - 32px));
     transform:translateX(calc(-50% + (var(--sal) - var(--sar)) / 2)) translateY(150%);opacity:0;pointer-events:none;
@@ -1699,7 +1766,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     .mini-stat strong{grid-column:1;grid-row:3;font-size:15px}
     .mini-note{display:none}
     .cl-row{grid-template-columns:auto minmax(0,1fr) auto auto auto auto;gap:4px 10px;padding:11px 12px;
-      grid-template-areas:"food food kcal del" "time meal prot fat carb"}
+      grid-template-areas:"food food kcal edit del ." "time meal prot fat carb ."}
     .cl-row.head{display:none}
     .cl-row.total{grid-template-columns:minmax(0,1fr) auto auto auto auto;
       grid-template-areas:"food kcal prot fat carb"}
@@ -1714,6 +1781,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     .cl-carb{grid-area:carb;font-size:11.5px;color:var(--text3)}
     .cl-row.total .cl-prot,.cl-row.total .cl-fat,.cl-row.total .cl-carb{font-size:13px;color:var(--text)}
     .cl-del{grid-area:del;align-self:center}
+    .cl-edit{grid-area:edit;align-self:center}
     .dashboard-quick-actions .btn{flex:1 1 auto;justify-content:center;font-size:11.5px;padding:8px 10px}
     .dashboard-lower{grid-template-columns:1fr;gap:10px}
     .workout-feature{min-height:172px;padding:18px}
@@ -1955,21 +2023,25 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
           <div class="row"><span class="card-delta neutral" id="dash-weight-delta">загрузка...</span><span class="fact-k" id="dash-goal-note">цель —</span></div>
           <div class="fact-bar"><i class="progress-bar-fill orange" id="dash-weight-bar" style="width:0%"></i></div>
         </div>
-        <!-- Три полоски БЖУ стоят одним блоком во всю ширину: так они остаются
-             рядом друг с другом и в портрете, и в горизонтали. -->
-        <div class="macro-facts">
+        <!-- Основное — калории и белок. Жиры и углеводы свёрнуты до нажатия: их
+             раскрывает стрелка в левом нижнем углу блока (или нажатие на сам блок).
+             Так карточка не разрастается, а цифры всё равно под рукой. -->
+        <div class="macro-facts collapsed" id="dash-macros" onclick="dashMacrosCardClick(event)">
           <div class="fact">
             <div class="row"><span class="fact-k">Белок</span><span class="fact-v" id="dash-protein">— <small>норма не задана</small></span></div>
             <div class="fact-bar"><i id="dash-protein-bar" style="width:0%"></i></div>
           </div>
-          <div class="fact">
+          <div class="fact macro-extra">
             <div class="row"><span class="fact-k">Жиры</span><span class="fact-v" id="dash-fat">— <small>норма не задана</small></span></div>
             <div class="fact-bar"><i id="dash-fat-bar" style="width:0%"></i></div>
           </div>
-          <div class="fact">
+          <div class="fact macro-extra">
             <div class="row"><span class="fact-k">Углеводы</span><span class="fact-v" id="dash-carb">— <small>норма не задана</small></span></div>
             <div class="fact-bar"><i id="dash-carb-bar" style="width:0%"></i></div>
           </div>
+          <button class="macro-toggle" id="dash-macro-toggle" type="button" aria-expanded="false"
+            aria-controls="dash-macros" title="Показать жиры и углеводы"
+            onclick="toggleDashMacros(event)">▼</button>
         </div>
         <div class="fact macro-hint" id="dash-macro-hint" hidden></div>
       </div>
@@ -2053,7 +2125,7 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
       </div>
     </div>
     <details class="manual-entry">
-      <summary>Знаю калории — ввести вручную</summary>
+      <summary>Знаю калории и БЖУ — ввести вручную</summary>
       <div class="card" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
         <div style="flex:1 1 240px;min-width:180px"><label style="font-size:11px;color:var(--text2)">Что съедено</label><br><input type="text" id="food-input" placeholder="например: творог 5% 200 г" style="width:100%"></div>
         <!-- Нет продукта в справочнике — его добавляют отсюда: название подставится
@@ -2061,6 +2133,10 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
         <div><button class="btn btn-outline" type="button" id="food-add-btn" onclick="openCustomFoodFromInput()">➕ Добавить в базу</button></div>
         <div><label style="font-size:11px;color:var(--text2)">Калории</label><br><input type="number" id="cal-input" placeholder="ккал" style="width:90px"></div>
         <div><label style="font-size:11px;color:var(--text2)">Белок (г)</label><br><input type="number" id="prot-input" placeholder="г" style="width:80px"></div>
+        <!-- Жиры и углеводы: необязательные поля. Пустое поле — это «не знаю», и в
+             записи ничего не появится: ноль означал бы «съел 0 г жира». -->
+        <div><label style="font-size:11px;color:var(--text2)">Жиры (г)</label><br><input type="number" step="0.1" id="fat-input" placeholder="если знаете" style="width:90px"></div>
+        <div><label style="font-size:11px;color:var(--text2)">Углеводы (г)</label><br><input type="number" step="0.1" id="carb-input" placeholder="если знаете" style="width:90px"></div>
         <button class="btn btn-primary" onclick="logCalories()">📝 Записать</button>
       </div>
     </details>
@@ -3000,6 +3076,10 @@ function macroHintText(mn, fact){
   Object.keys(MACRO_LABELS).forEach(k => {
     const goal = Math.round(Number(mn[k])||0);
     if(!goal) return;
+    // Макрос неизвестен ни у одной записи: так и говорим — «жиров не указано», а не
+    // «жиров 0 г». Ноль тут означал бы, что человек ничего жирного не съел, и это
+    // была бы неправда.
+    if(fact[k] === undefined || fact[k] === null){ out.push(MACRO_LABELS[k]+' в записях нет — считать не из чего'); return; }
     const have = Math.round(Number(fact[k])||0);
     const diff = have - goal;
     // «Близко к норме» — в пределах 10%: считать граммы на таком разбеге смысла нет,
@@ -3045,6 +3125,15 @@ function goalSpan(d, p){
   return isGain(p) ? Math.max(0, goal-start) : Math.max(0, start-goal);
 }
 
+// Число из данных или «не знаю». Пустая строка, мусор из чужой копии и отсутствие
+// поля — это «не знаю», а не ноль: ноль в жирах человек читает как «съел 0 г жира»,
+// а это уже неправда. Ноль, записанный числом, остаётся нулём: он бывает настоящим
+// (у воды, у сахара, у обезжиренного творога).
+function macroNum(v){
+  if(v === null || v === undefined || v === '') return undefined;
+  const n = Number(v);
+  return isFinite(n) ? n : undefined;
+}
 function loadData() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -3072,9 +3161,16 @@ function normalizeData(d){
     day.meals = day.meals.filter(m => m && typeof m === 'object').map(m => ({
       meal: m.meal, food: m.food, time: m.time,
       kcal: Number(m.kcal)||0, protein: Number(m.protein)||0,
-      // Жиры и углеводы записи знает не каждая: старые записи и ручной ввод их не
-      // несут, и тогда честнее ноль, чем NaN в сумме дня.
-      fat: Number(m.fat)||0, carb: Number(m.carb)||0
+      // Жиры и углеводы записи знает не каждая: ручной ввод и старые записи их не
+      // несут. Пустое оставляем пустым, а не нулём — иначе прочерк превращался бы в
+      // «съел 0 г». Пометка est (оценка по составу) и список непосчитанного едут
+      // вместе с записью, иначе в интерфейсе неоткуда взять пояснение.
+      fat: macroNum(m.fat), carb: macroNum(m.carb),
+      ...(m.est ? { est:true } : {}),
+      ...(m.calc ? { calc:true } : {}),
+      ...(m.manual ? { manual:true } : {}),
+      ...(Array.isArray(m.estMiss) && m.estMiss.length ? { estMiss:m.estMiss.filter(x => typeof x === 'string') } : {}),
+      ...(typeof m.estNote === 'string' && m.estNote ? { estNote:m.estNote } : {})
     }));
     day.total = Number(day.total)||0;
   });
@@ -3154,7 +3250,9 @@ function normalizeData(d){
     day.meals = day.meals.filter(m => m && typeof m === 'object').map(m => ({
       meal: String(m.meal || 'Приём'), food: String(m.food || ''),
       kcal: Number(m.kcal)||0, protein: Number(m.protein)||0,
-      fat: Number(m.fat)||0, carb: Number(m.carb)||0,
+      // Жиры и углеводы блюда меню: у продукта справочника их может не быть, и тогда
+      // пустое остаётся пустым — в таблице на этом месте честный прочерк.
+      fat: macroNum(m.fat), carb: macroNum(m.carb),
       // custom — блюдо из прежней версии с неразобранным составом: у него есть текст
       // и цифры человека, но нет продуктов, и терять его нельзя. Поле появляется
       // только у таких блюд, чтобы форма меню не менялась от одного лишь чтения.
@@ -3164,8 +3262,8 @@ function normalizeData(d){
     })).filter(m => m.items.length || m.custom);
     day.total = Number(day.total)||0;
     day.protein = Number(day.protein)||0;
-    day.fat = Number(day.fat)||0;
-    day.carb = Number(day.carb)||0;
+    day.fat = macroNum(day.fat);
+    day.carb = macroNum(day.carb);
   });
   if(!menu.edited || typeof menu.edited !== 'object' || Array.isArray(menu.edited)) menu.edited = {};
   if(!menu.bought || typeof menu.bought !== 'object' || Array.isArray(menu.bought)) menu.bought = {};
@@ -4513,7 +4611,7 @@ const HUB_ITEMS = [
   // рядом с остальными разделами и находятся поиском по полоске.
   { action:'showSettings', label:'Настройки', search:'имя рост вес возраст цель нормы тема аккаунт напоминания версия',
     icon:'<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.11A1.7 1.7 0 0 0 8.98 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.11A1.7 1.7 0 0 0 4.7 8.94a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.7a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.11A1.7 1.7 0 0 0 15.06 4.7a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.11a1.7 1.7 0 0 0-1.49 1.03z"/>' },
-  { action:'showMoreMenu', label:'Другое', search:'заметки памятка экспорт',
+  { action:'showMoreMenu', label:'Другое', search:'заметки памятка экспорт плейлист музыка песни',
     icon:'<rect x="3.6" y="3.6" width="7" height="7" rx="2.2"/><rect x="13.4" y="3.6" width="7" height="7" rx="2.2"/><rect x="3.6" y="13.4" width="7" height="7" rx="2.2"/><rect x="13.4" y="13.4" width="7" height="7" rx="2.2"/>' }
 ];
 // Подразделы окна «Другое» — по одному на каждый переехавший пункт.
@@ -4898,8 +4996,9 @@ function showMoreMenu(){
   const modal=document.createElement('div');
   modal.className='modal-overlay'; modal.id='more-modal';
   modal.innerHTML='<div class="modal"><span class="close" onclick="this.parentElement.parentElement.remove()">✕</span>'+
-    '<h3>⋯ Другое</h3><p class="more-lead">Три раздела, которые нужны реже</p>'+
-    '<div class="more-list">'+rows+'</div></div>';
+    '<h3>⋯ Другое</h3><p class="more-lead">Плейлист для тренировок и три раздела, которые нужны реже</p>'+
+    // Плейлист стоит первым: он и есть то, за чем сюда чаще всего заходят.
+    '<div class="more-list">'+playlistMoreRowHTML()+rows+'</div></div>';
   modal.addEventListener('click',e=>{ if(e.target===modal) modal.remove(); });
   document.body.appendChild(modal);
 }
@@ -4908,6 +5007,142 @@ function moreAction(key){
   if(key==='notes'){ closeHub(); goToPage('notes'); }
   else if(key==='guide') showHolidayGuide();
   else if(key==='export') exportGroceryCSV();
+}
+
+// ==================== ПЛЕЙЛИСТ ДЛЯ ТРЕНИРОВОК ====================
+// Внимание: в приложении НЕТ ни одного аудиофайла и быть не должно. Музыка принадлежит
+// правообладателю (Яндекс Музыка), а приложение публичное: разошедшиеся по телефонам
+// файлы — это уже нарушение. Поэтому здесь только ССЫЛКИ, а музыку играет сервис.
+// Поле file заготовлено на будущее: когда у владельца будет право на файл, он кладёт
+// файл рядом со страницей и вписывает сюда его имя — и песня играет с устройства, без
+// интернета. Файла нет — приложение честно открывает ссылку и говорит об этом, а не
+// молчит. Порядок списка задаёт поле n: строки всегда идут по номерам, а добавление
+// новой песни — одна строка в этом списке.
+const PLAYLIST = [
+  { n:1, title:'ГИМН КАЧКОВ',   artist:'Maxxytren, bulk_machine', url:'https://music.yandex.ru/album/33980140/track/132841040', file:'' },
+  { n:2, title:'ГИМН КАЧКОВ 2', artist:'Maxxytren, bulk_machine', url:'https://music.yandex.ru/album/37010041/track/140064319', file:'' },
+  { n:3, title:'Гимн Качков',   artist:'Maxxytren, bulk_machine', url:'https://music.yandex.ru/album/37930774/track/142205482', file:'' },
+  { n:4, title:'ГИМН КАЧКОВ 4', artist:'Maxxytren, bulk_machine', url:'https://music.yandex.ru/album/39662661/track/146037778', file:'' },
+  { n:5, title:'ГИМН КАЧКОВ 5', artist:'Maxxytren, bulk_machine', url:'https://music.yandex.ru/album/43155411/track/153863919', file:'' },
+  { n:6, title:'ГИМН КАЧКОВ 6', artist:'Maxxytren, bulk_machine', url:'https://music.yandex.ru/album/43689832/track/155148354', file:'' }
+];
+// плейлист владельца. Ссылка без служебного хвоста utm — он нужен только сервису.
+// Пусто — кнопки ведут на первую песню списка (так было до того, как ссылка появилась).
+const PLAYLIST_URL = 'https://music.yandex.ru/playlists/abad97fc-6d26-d97b-8a88-5a17c4b5de06';
+function playlistOrder(){
+  return PLAYLIST.slice().sort((a,b)=>(Number(a.n)||0)-(Number(b.n)||0));
+}
+function playlistTrack(n){
+  const list = playlistOrder();
+  for(let i=0;i<list.length;i++) if(Number(list[i].n)===Number(n)) return list[i];
+  return null;
+}
+function playlistFile(t){ return String((t && t.file) || '').trim(); }
+// Что открывают кнопки плейлиста. Ссылку можно передать снаружи — это нужно проверке,
+// чтобы убедиться: пустая ссылка владельца откатывается на первую песню.
+function playlistOwnerUrl(url){
+  const own = String(url === undefined ? PLAYLIST_URL : url).trim();
+  return own || ((playlistOrder()[0]||{}).url || '');
+}
+function playlistOpenOwner(){
+  const url = playlistOwnerUrl();
+  if(!url) return false;
+  try{ window.open(url, '_blank', 'noopener'); }catch(e){ return false; }
+  return true;
+}
+// Открываем ссылку в новой вкладке. Внешняя ссылка — единственный способ послушать
+// песню, пока нет права на файл.
+function playlistOpenUrl(t){
+  const url = String((t && t.url) || '').trim();
+  if(!url) return false;
+  try{ window.open(url, '_blank', 'noopener'); }catch(e){}
+  return true;
+}
+// Если файла в сборке не оказалось — не молчим: говорим и открываем ссылку.
+function playlistFallback(t){
+  if(!t) return;
+  showToast('Локального файла нет — открываю песню в Яндекс Музыке', 'warn');
+  playlistOpenUrl(t);
+}
+function playlistPlay(n){
+  const t = playlistTrack(n); if(!t) return;
+  const f = playlistFile(t);
+  const audio = document.getElementById('pl-audio');
+  // Файла нет или плеера нет — сразу ссылка. Так же ведёт себя песня, у которой поле
+  // file пустое: сейчас это все шесть.
+  if(!f || !audio){ playlistOpenUrl(t); return; }
+  audio.hidden = false;
+  audio.src = f;
+  audio.dataset.plTrack = String(t.n);
+  // Файла может не оказаться в сборке. Тогда браузер жалуется сразу двумя путями —
+  // ошибкой загрузки и отказом play(), — а ссылку открыть надо один раз.
+  let fell = false;
+  const once = ()=>{ if(fell) return; fell = true; playlistFallback(t); };
+  audio.addEventListener('error', once, { once:true });
+  let p = null;
+  try{ p = audio.play(); }catch(e){ p = null; }
+  if(p && p.catch) p.catch(once);
+}
+function playlistRowHTML(t){
+  const f = playlistFile(t);
+  return '<button class="pl-row" type="button" data-pl="'+(Number(t.n)||0)+'"'+
+    ' aria-label="'+pfEsc('Песня '+t.n+': '+t.title+' — '+t.artist)+'">'+
+    '<span class="pl-num">'+(Number(t.n)||0)+'</span>'+
+    '<span class="pl-txt"><span class="pl-title">'+pfEsc(t.title)+'</span>'+
+    '<span class="pl-artist">'+pfEsc(t.artist)+(f?' · играет с устройства':' · откроется в Яндекс Музыке')+'</span></span>'+
+    '<span class="pl-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5.5 10 6.5-10 6.5z"/></svg></span>'+
+    '</button>';
+}
+function showPlaylist(){
+  closeHub();
+  if(document.getElementById('playlist-modal')) return;
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay'; modal.id = 'playlist-modal';
+  modal.innerHTML = '<div class="modal"><span class="close" onclick="closePlaylist()" title="Закрыть">✕</span>'+
+    '<h3>🎵 Плейлист для тренировок</h3>'+
+    '<p class="more-lead">Шесть песен под тренировку. Нажатие на песню открывает её в Яндекс Музыке: музыку играет сервис, в приложении её файлов нет.</p>'+
+    '<button class="btn btn-primary pl-open" type="button" id="pl-owner" onclick="playlistOpenOwner()">'+
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>'+
+      'Открыть плейлист в Яндекс Музыке</button>'+
+    '<div class="pl-list" id="pl-list">'+playlistOrder().map(playlistRowHTML).join('')+'</div>'+
+    '<audio class="pl-audio" id="pl-audio" controls preload="none" hidden></audio>'+
+    '<p class="pl-note">Музыка принадлежит правообладателю, поэтому приложение не хранит её у себя — только ссылки на сервис. Когда у тебя будет право на файл, положи его рядом со страницей и впиши имя файла в поле file у песни: она заиграет с устройства, без интернета.</p>'+
+    '</div>';
+  modal.addEventListener('click', e=>{ if(e.target===modal) closePlaylist(); });
+  document.body.appendChild(modal);
+  const list = document.getElementById('pl-list');
+  if(list) list.addEventListener('click', e=>{
+    const b = e.target.closest('.pl-row'); if(!b) return;
+    playlistPlay(Number(b.dataset.pl)||0);
+  });
+  const audio = document.getElementById('pl-audio');
+  // Ошибку загрузки ловит сам playlistPlay: там стоит защита от двойного открытия ссылки.  // Закрытие по Escape — как у остальных окон. Обработчик вешаем один раз на документ.
+  if(!showPlaylist.escBound){
+    showPlaylist.escBound = true;
+    document.addEventListener('keydown', e=>{
+      if(e.key==='Escape' && document.getElementById('playlist-modal')) closePlaylist();
+    });
+  }
+}
+function closePlaylist(){
+  const a = document.getElementById('pl-audio');
+  if(a){ try{ a.pause(); }catch(e){} }
+  const m = document.getElementById('playlist-modal'); if(m) m.remove();
+}
+// Строка «Плейлист для тренировок» в окне «Другое». В MORE_ITEMS её не кладём: тот
+// список — про три переехавших раздела, и его длину проверяет dev/verify_nav.js.
+function openPlaylistFromMore(){
+  const m = document.getElementById('more-modal'); if(m) m.remove();
+  showPlaylist();
+}
+function playlistMoreRowHTML(){
+  return '<button class="pl-row pl-more" type="button" data-pl-more="1" onclick="openPlaylistFromMore()"'+
+    ' aria-label="Плейлист для тренировок">'+
+    '<span class="pl-num">🎵</span>'+
+    '<span class="pl-txt"><span class="pl-title">Плейлист для тренировок</span>'+
+    '<span class="pl-artist">Шесть песен под тренировку — ссылками на Яндекс Музыку</span></span>'+
+    '<span class="pl-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span>'+
+    '</button>';
 }
 
 // ==================== ПРОФИЛЬ И НАСТРОЙКИ ====================
@@ -5887,23 +6122,71 @@ function syncDayNav(){
   if(left) left.textContent = normIsPersonal(profileOf(data), data)
     ? (past ? 'Осталось за день' : 'Осталось сегодня') : 'Норма калорий';
 }
+// Знает ли запись свой макрос. Ноль бывает настоящим (в чёрном кофе жиров нет, у
+// обезжиренного творога почти нет), поэтому одного нуля мало: смотрим ещё и откуда он
+// взялся. Если запись посчитана по составу (est), по справочнику (calc) или цифры
+// вписаны человеком (manual) — ноль настоящий. Если же у продукта с этим именем поля
+// в справочнике нет, значит ноль служебный — из версии, где жиры и углеводы не
+// считались вовсе. Так читаются и записи, сделанные до этой правки, — без перезаписи
+// чужого дневника.
+function macroKnown(m, recKey, dbKey){
+  if(!m) return false;
+  const v = m[recKey];
+  if(typeof v === 'number' && isFinite(v) && v > 0) return true;
+  if(v === undefined || v === null || v === '') return false;
+  if(!dbKey) return true;                       // белок есть у каждой записи
+  if(m.est || m.calc || m.manual) return true;  // ноль посчитан или вписан человеком
+  const food = (typeof fdFoodByName === 'function') ? fdFoodByName(m.food) : null;
+  return !!(food && typeof food[dbKey] === 'number');
+}
+// Итог по списку записей: сумма только по тем, где значение известно, и сколько
+// записей в итог вошло. Ноль вместо «не знаю» не показываем — вместо него прочерк.
+function macroRollup(entries, recKey, dbKey){
+  const list = entries || [];
+  let sum = 0, known = 0;
+  list.forEach(m => { if(macroKnown(m, recKey, dbKey)){ sum += Number(m[recKey]) || 0; known++; } });
+  return {sum:sum, known:known, total:list.length};
+}
+// «по 2 записям из 5» — только тогда, когда в итог вошли не все записи. Если вошли
+// все, лишних слов в интерфейсе не нужно.
+function macroCoverText(roll){
+  if(!roll || !roll.total || roll.known >= roll.total) return '';
+  return 'по ' + roll.known + ' ' + trainPlural(roll.known, ['записи','записям','записям']) + ' из ' + roll.total;
+}
+// Итог словами: число с оговоркой или «не указаны». Пустой список — прочерк.
+function macroFactText(roll, unit){
+  const u = unit || 'г';
+  if(!roll || !roll.total) return '—';
+  if(!roll.known) return 'не указаны';
+  const cover = macroCoverText(roll);
+  return Math.round(roll.sum) + ' ' + u + (cover ? ' (' + cover + ')' : '');
+}
 // Дневник дня: четыре блока приёмов, как в макете «Дневник».
 // Строка «Б / Ж / У» в карточке приёма: факт по этому приёму и цель на день.
 // Цель одна на весь БЖУ, поэтому стоит отдельной подписью под цифрами. Факт
 // складывается из записей приёма; у записи без жиров и углеводов (ручной ввод «знаю
 // только калории») стоит «—», а не выдуманный ноль.
 function macroDayRow(items, mn){
-  const sum = fn => items.reduce((s,x)=>s+(Number(fn(x.m))||0), 0);
-  const has = fn => items.some(x => fn(x.m) !== undefined);
-  const cell = (label, value, known) => '<span class="md-c"><em>'+label+'</em><b>'+
-    (known ? Math.round(value) : '—')+'</b> г</span>';
+  const entries = items.map(x => x.m);
+  const pr = macroRollup(entries, 'protein', null);
+  const fa = macroRollup(entries, 'fat', 'f');
+  const cb = macroRollup(entries, 'carb', 'c');
+  const cell = (label, roll) => '<span class="md-c"><em>'+label+'</em><b>'+
+    (roll.known ? Math.round(roll.sum) : '—')+'</b> г</span>';
   const goal = '<span class="md-goal">цель '+
     'Б '+macroGoalNum(mn.protein)+' · Ж '+macroGoalNum(mn.fat)+' · У '+macroGoalNum(mn.carb)+'</span>';
-  return '<div class="meal-macros">'+
-    cell('Б', sum(x=>x.protein), has(x=>x.protein))+
-    cell('Ж', sum(x=>x.fat), has(x=>x.fat))+
-    cell('У', sum(x=>x.carb), has(x=>x.carb))+
-    goal+'</div>';
+  // Если часть записей без жиров и углеводов, говорим об этом словами: иначе итог
+  // выглядит полным, хотя посчитан не по всем записям.
+  const cover = [];
+  const names = macroMissingNames(entries);
+  const namesTxt = names.length
+    ? ': ' + names.slice(0,3).join(', ') + (names.length > 3 ? ' и ещё ' + (names.length-3) : '')
+    : '';
+  if(fa.known && fa.known < fa.total) cover.push('жиры и углеводы — '+macroCoverText(fa)+namesTxt);
+  else if(!fa.known && fa.total) cover.push('жиры и углеводы не посчитаны'+namesTxt+' — в записях только калории и белок');
+  const cellPr = cell('Б', pr), cellFa = cell('Ж', fa), cellCb = cell('У', cb);
+  return '<div class="meal-macros">'+ cellPr + cellFa + cellCb + goal+'</div>'
+    + (cover.length ? '<div class="meal-macros-note">'+cover[0]+'</div>' : '');
 }
 // Цель в строке дня — коротко: «150», а если нормы нет — прочерк, а не чужое число.
 function macroGoalNum(n){
@@ -5936,8 +6219,16 @@ function renderDashMeals(todayCal){
       +macroDayRow(items, mn)
       +'<div class="meal-rows">';
     items.forEach(function(x){
+      // Пометка «оценка»: жиры и углеводы такой записи посчитаны по составу, а не
+      // взяты из справочника по названию. Человек должен видеть, что это оценка.
+      // Что именно не посчиталось, сказано строкой под Б/Ж/У (macroDayRow) и в
+      // журнале дня: сюда этот список не влезает и ломал бы раскрытие карточки.
+      const estMark = x.m.est ? ' <em class="dish-est" title="жиры и углеводы — оценка по составу">оценка</em>' : '';
       html+='<div class="dish"><span class="dn">'+pfEsc(x.m.food||mealLabel(x.m.meal))+'</span>'
-        +'<span class="dk"><b>'+x.m.kcal+'</b> · '+(x.m.protein||0)+' г</span>'
+        +'<span class="dk"><b>'+x.m.kcal+'</b> · '+(x.m.protein||0)+' г'+estMark+'</span>'
+        // Карандаш ведёт в карточку записи: там видно, что посчитано, а что нет, и
+        // жиры с углеводами можно вписать руками.
+        +'<button class="dish-edit" title="Изменить запись" onclick="openRecordEditor('+x.i+')">✎</button>'
         +'<button class="dish-del" title="Удалить" onclick="deleteCalEntry('+x.i+')">✕</button></div>';
     });
     html+='</div></div>';
@@ -6003,6 +6294,66 @@ function renderProfileLabels(){
   if(goalNote) goalNote.textContent = prof.goalWeight ? 'цель '+prof.goalWeight+' кг' : 'цель —';
   document.title = name ? 'PrimeFit — '+name : 'PrimeFit — Фитнес-трекер';
 }
+// Что именно не посчитано: имена продуктов из разбора состава, а если разбора не
+// было (запись с ручным текстом) — начало самого описания.
+function macroMissingNames(list){
+  const out = [];
+  (list||[]).forEach(m => {
+    if(!m) return;
+    if(macroKnown(m,'fat','f') && macroKnown(m,'carb','c')) return;
+    const miss = (Array.isArray(m.estMiss) && m.estMiss.length) ? m.estMiss
+      : [String(m.food||'').split('+')[0].trim()];
+    miss.forEach(n => { if(n && out.indexOf(n) < 0) out.push(n); });
+  });
+  return out;
+}
+// Оговорка к итогу дня словами: сколько записей не вошло и почему. Пустая строка —
+// когда все записи посчитаны: без повода человека не дёргаем.
+function macroMissingText(meals, rolls){
+  const list = meals || [];
+  if(!list.length) return '';
+  const fa = (rolls && rolls[0]) || macroRollup(list,'fat','f');
+  const cb = (rolls && rolls[1]) || macroRollup(list,'carb','c');
+  const known = Math.min(fa.known, cb.known);
+  const miss = list.length - known;
+  const out = [];
+  if(miss > 0){
+    let s = 'жиры и углеводы не посчитаны у ' + miss + ' ' +
+      trainPlural(miss, ['записи','записей','записей']) + ' из ' + list.length;
+    const names = macroMissingNames(list);
+    if(names.length) s += ': ' + names.slice(0,3).join(', ') + (names.length > 3 ? ' и ещё ' + (names.length-3) : '');
+    out.push(s);
+  }
+  const est = list.filter(m => m && m.est).length;
+  if(est) out.push('у ' + est + ' ' + trainPlural(est, ['записи','записей','записей']) +
+    ' жиры и углеводы — оценка по составу');
+  return out.join('; ');
+}
+// ==================== КАРТОЧКА КАЛОРИЙ: ЖИРЫ И УГЛЕВОДЫ ПО НАЖАТИЮ ====================
+// По умолчанию в карточке видны калории и белок. Жиры и углеводы раскрываются
+// нажатием на блок или на стрелку в его левом нижнем углу. Состояние помним в
+// пределах сессии: при перерисовке экрана оно не сбрасывается.
+let dashMacrosOpen = false;
+function applyDashMacros(){
+  const box = document.getElementById('dash-macros');
+  const btn = document.getElementById('dash-macro-toggle');
+  if(box) box.classList.toggle('collapsed', !dashMacrosOpen);
+  if(btn){
+    btn.textContent = dashMacrosOpen ? '▲' : '▼';
+    btn.setAttribute('aria-expanded', dashMacrosOpen ? 'true' : 'false');
+    btn.title = dashMacrosOpen ? 'Свернуть жиры и углеводы' : 'Показать жиры и углеводы';
+  }
+}
+function toggleDashMacros(e){
+  if(e && e.stopPropagation) e.stopPropagation();
+  dashMacrosOpen = !dashMacrosOpen;
+  applyDashMacros();
+}
+function dashMacrosCardClick(e){
+  // Стрелка переключает сама — иначе нажатие на неё сработало бы дважды.
+  if(e && e.target && e.target.closest && e.target.closest('.macro-toggle')) return;
+  toggleDashMacros();
+}
 // Подсказка по БЖУ на главной: одна строка фактов о вчерашнем/сегодняшнем дне.
 // Если всё в норме — строка прячется: приставать к человеку без повода незачем.
 function renderMacroHint(){
@@ -6010,10 +6361,17 @@ function renderMacroHint(){
   if(!el) return;
   const mn = macroNorms(profileOf(data), data);
   const meals = (data.calorieLog[viewDay()]||{}).meals || [];
-  const sum = fn => meals.reduce((s,m)=>s+(Number(fn(m))||0),0);
-  const text = macroHintText(mn, {protein:sum(m=>m.protein), fat:sum(m=>m.fat), carb:sum(m=>m.carb)});
-  el.hidden = !text;
-  el.textContent = text;
+  const pr = macroRollup(meals,'protein',null), fa = macroRollup(meals,'fat','f'), cb = macroRollup(meals,'carb','c');
+  // Неизвестный макрос передаём как «пусто»: иначе ноль в подсказке читался бы как
+  // «жиров не съел», и человек видел бы неправду вместо объяснения.
+  const text = macroHintText(mn, {protein: pr.total ? pr.sum : undefined,
+    fat: fa.known ? fa.sum : undefined, carb: cb.known ? cb.sum : undefined});
+  const miss = macroMissingText(meals, [fa, cb]);
+  const parts = [];
+  if(text) parts.push(text);
+  if(miss) parts.push(miss);
+  el.hidden = !parts.length;
+  el.textContent = parts.join('. ');
 }
 
 // Подпись цели рядом с фактом: «из 150 г», а если нормы нет — честное «норма не задана».
@@ -6022,14 +6380,17 @@ function macroGoalText(norm, unit){
   return (Number(norm) > 0) ? ('из '+Math.round(norm)+' '+unit) : 'норма не задана';
 }
 // Одна полоска БЖУ: ширина — доля от цели, цвет — по тому, набрано ли уже.
+// fact === null означает «неизвестно»: тогда в цифре стоит прочерк, а полоска пустая —
+// рисовать ноль как факт нельзя.
 function macroBarSet(name, fact, norm, fullColor){
+  const num = (typeof fact === 'number' && isFinite(fact)) ? fact : null;
   const value = document.getElementById('dash-'+name);
-  if(value) value.innerHTML = fact+' <small>'+macroGoalText(norm, 'г')+'</small>';
+  if(value) value.innerHTML = (num === null ? '—' : num)+' <small>'+macroGoalText(norm, 'г')+'</small>';
   const bar = document.getElementById('dash-'+name+'-bar');
   if(!bar) return;
-  bar.style.width = Math.min(100, norm?fact/norm*100:0)+'%';
-  bar.style.background = (norm&&fact>=norm)?fullColor
-    :((norm&&fact>=norm*0.7)?'var(--yellow)':'var(--bar-idle)');
+  bar.style.width = Math.min(100, (norm && num !== null)?num/norm*100:0)+'%';
+  bar.style.background = (norm && num !== null && num>=norm)?fullColor
+    :((norm && num !== null && num>=norm*0.7)?'var(--yellow)':'var(--bar-idle)');
 }
 
 function renderDashboard() {
@@ -6067,9 +6428,12 @@ function renderDashboard() {
   const kcalTotal = (todayCal&&todayCal.total)||0;
   const dayMeals = (todayCal&&todayCal.meals)||[];
   const daySum = fn => dayMeals.reduce((s,m)=>s+(Number(fn(m))||0),0);
-  const proteinTotal = Math.round(daySum(m=>m.protein));
-  const fatTotal = Math.round(daySum(m=>m.fat));
-  const carbTotal = Math.round(daySum(m=>m.carb));
+  // Белок есть у каждой записи, а жиры и углеводы — не у каждой: считаем только по
+  // тем, где они известны, и рядом словами говорим, если вошли не все записи.
+  const prRoll = macroRollup(dayMeals, 'protein', null);
+  const faRoll = macroRollup(dayMeals, 'fat', 'f');
+  const cbRoll = macroRollup(dayMeals, 'carb', 'c');
+  const proteinTotal = Math.round(prRoll.sum);
   // Нет личной нормы — нет и «осталось столько-то»: вместо неё путь вписать данные.
   const personalNorm = normIsPersonal(prof, data);
   const norm = personalNorm ? prof.kcalNorm : 0;
@@ -6102,8 +6466,9 @@ function renderDashboard() {
     :((mn.protein&&proteinTotal>=mn.protein*0.7)?'var(--yellow)':'var(--bar-idle)');
   // Жиры и углеводы показываются теми же правилами, что белок: норма — словами,
   // полоска — доля от неё. Разница только в цвете, чтобы полоски не сливались.
-  macroBarSet('fat', fatTotal, mn.fat, 'var(--yellow)');
-  macroBarSet('carb', carbTotal, mn.carb, 'var(--blue)');
+  // Неизвестное значение — прочерк и пустая полоска, а не ноль на всю ширину.
+  macroBarSet('fat', faRoll.known ? Math.round(faRoll.sum) : null, mn.fat, 'var(--yellow)');
+  macroBarSet('carb', cbRoll.known ? Math.round(cbRoll.sum) : null, mn.carb, 'var(--blue)');
   document.getElementById('dashboard-date').textContent=new Intl.DateTimeFormat('ru-RU',{weekday:'short',day:'numeric',month:'long'}).format(new Date(viewDay()+'T12:00:00'));
   renderDashMeals(todayCal);
   syncDayNav();
@@ -6297,7 +6662,8 @@ function renderTrainingDay(day) {
   if(plan.cool) html += '<div class="ex-phase">🧘 <b>Заминка.</b> '+pfEsc(plan.cool)+'</div>';
   if(!totalEx) html += '<p class="set-hint">В этом дне пока нет упражнений. Добавь их в редакторе или выбери день с тренировкой.</p>';
   html += '<div class="day-actions"><label style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" class="checkbox" '+(log.done?'checked':'')+' onchange="toggleTraining(\''+key+'\',this.checked)"><span>'+(log.done?'✅ Выполнено':'Отметить')+'</span></label>'+
-    '<button class="btn btn-outline btn-xs" onclick="openPlanEditor(\'training\',\''+day+'\')">✏ '+(planEdited('training',day)?'Изменено':'Изменить')+'</button></div></div>';
+    '<button class="btn btn-outline btn-xs" onclick="openPlanEditor(\'training\',\''+day+'\')">✏ '+(planEdited('training',day)?'Изменено':'Изменить')+'</button>'+
+    '<button class="btn btn-outline btn-xs" onclick="playlistOpenOwner()">🎵 Включить плейлист</button></div></div>';
   const content = document.getElementById('training-content');
   if(content) content.innerHTML = html;
   const sub = document.getElementById('training-sub');
@@ -6711,8 +7077,10 @@ function menuFoodLoose(name){
 }
 function menuItemKcal(it){ const f = menuFood(it.n); return f ? Math.round(f.k * (Number(it.g)||0) / 100) : 0; }
 function menuItemProt(it){ const f = menuFood(it.n); return f ? (Number(f.p)||0) * (Number(it.g)||0) / 100 : 0; }
-function menuItemFat(it){ const f = menuFood(it.n); return f ? (Number(f.f)||0) * (Number(it.g)||0) / 100 : 0; }
-function menuItemCarb(it){ const f = menuFood(it.n); return f ? (Number(f.c)||0) * (Number(it.g)||0) / 100 : 0; }
+// Жиры и углеводы продукта: если справочник их не знает, возвращаем null — «не
+// знаю». Ноль здесь был бы неправдой и портил бы итог дня.
+function menuItemFat(it){ const f = menuFood(it.n); return (f && typeof f.f === 'number') ? f.f * (Number(it.g)||0) / 100 : null; }
+function menuItemCarb(it){ const f = menuFood(it.n); return (f && typeof f.c === 'number') ? f.c * (Number(it.g)||0) / 100 : null; }
 const menuR1 = v => Math.round(v*10)/10;
 function menuTitle(items){ return (items||[]).map(it => it.n + ' ' + it.g + ' г').join(' + '); }
 function menuRound5(v){ return Math.max(1, Math.round(v/5)*5); }
@@ -6731,15 +7099,23 @@ function menuDayPack(meals){
                items:[], custom:true };
     const kcal = items.reduce((s,it) => s + menuItemKcal(it), 0);
     const protein = items.reduce((s,it) => s + menuItemProt(it), 0);
-    const fat = items.reduce((s,it) => s + menuItemFat(it), 0);
-    const carb = items.reduce((s,it) => s + menuItemCarb(it), 0);
+    // Жиры и углеводы блюда: если хоть один продукт их не знает, у блюда их нет —
+    // неполная сумма выглядела бы как настоящая. Тогда в таблице стоит прочерк.
+    const fats = items.map(menuItemFat), carbs = items.map(menuItemCarb);
+    const fat = fats.some(v => v === null) ? undefined : menuR1(fats.reduce((s,v) => s+v, 0));
+    const carb = carbs.some(v => v === null) ? undefined : menuR1(carbs.reduce((s,v) => s+v, 0));
     return { meal:String(m.meal||'Приём'), food:items.length ? menuTitle(items) : String(m.food||''),
-             kcal:kcal, protein:menuR1(protein), fat:menuR1(fat), carb:menuR1(carb), items:items };
+             kcal:kcal, protein:menuR1(protein), fat:fat, carb:carb, items:items };
   }).filter(m => (m.items.length || m.custom) && m.food);
+  // Итог дня по жирам и углеводам — по блюдам, где значения есть. Если таких нет,
+  // итог пустой: ноль показывать нельзя, это неправда.
+  const dayFat = out.filter(m => typeof m.fat === 'number');
+  const dayCarb = out.filter(m => typeof m.carb === 'number');
   return { meals:out, total:out.reduce((s,m) => s + m.kcal, 0),
            protein:menuR1(out.reduce((s,m) => s + m.protein, 0)),
-           fat:menuR1(out.reduce((s,m) => s + (Number(m.fat)||0), 0)),
-           carb:menuR1(out.reduce((s,m) => s + (Number(m.carb)||0), 0)) };
+           fat:dayFat.length ? menuR1(dayFat.reduce((s,m) => s + m.fat, 0)) : undefined,
+           carb:dayCarb.length ? menuR1(dayCarb.reduce((s,m) => s + m.carb, 0)) : undefined,
+           fatKnown:dayFat.length, carbKnown:dayCarb.length };
 }
 function menuDraftKcal(draft){
   return draft.reduce((s,m) => s + m.items.reduce((t,it) => t + menuItemKcal(it), 0), 0);
@@ -7224,8 +7600,8 @@ function renderMealDay(day) {
       '<td class="mn-carb">'+(m.carb===undefined?'—':fdNum(m.carb)+' г')+'</td></tr>';
   });
   html+='<tr style="font-weight:700;background:var(--surface2)"><td>ИТОГО</td><td></td><td>≈'+d.total+' ккал</td>'+
-    '<td>'+fdNum(d.protein)+' г</td><td class="mn-fat">'+fdNum(d.fat||0)+' г</td>'+
-    '<td class="mn-carb">'+fdNum(d.carb||0)+' г</td></tr></tbody></table>'+menuDayMacroNote(d);
+    '<td>'+fdNum(d.protein)+' г</td><td class="mn-fat">'+menuMacroCell(d.fat)+'</td>'+
+    '<td class="mn-carb">'+menuMacroCell(d.carb)+'</td></tr></tbody></table>'+menuDayMacroNote(d);
   // «≈» стоит не для красоты: порции округлены до 5 г, а калории посчитаны по базе.
   const diff = norm ? Math.round((d.total-norm)/norm*100) : 0;
   let note = '≈ — порции округлены до 5 г, калории и белок посчитаны по базе продуктов и блюд.';
@@ -7239,9 +7615,22 @@ function renderMealDay(day) {
 }
 // Жиры и углеводы дня короткой строкой: на узком экране их столбцы скрыты, чтобы
 // таблица меню не уезжала вбок, а здесь они всё равно видны — вместе с целью.
+// Неизвестное значение — прочерк со словами, по скольким блюдам посчитано.
+function menuMacroCell(v){
+  return (typeof v === 'number' && isFinite(v)) ? (fdNum(v)+' г') : '—';
+}
 function menuDayMacroNote(d){
   const mn = macroNorms(profileOf(data), data);
-  const fact = 'Жиры '+fdNum(d.fat||0)+' г, углеводы '+fdNum(d.carb||0)+' г';
+  const meals = (d && Array.isArray(d.meals)) ? d.meals : [];
+  // В итог по жирам и углеводам входят только блюда, где значения известны: об этом
+  // говорим словами, чтобы прочерк не выглядел ошибкой.
+  const covered = key => {
+    const known = meals.filter(m => typeof m[key] === 'number').length;
+    if(!known || known >= meals.length) return '';
+    return ' (по ' + known + ' ' + trainPlural(known, ['блюду','блюдам','блюдам']) + ' из ' + meals.length + ')';
+  };
+  const fact = 'Жиры ' + menuMacroCell(d && d.fat) + covered('fat') +
+               ', углеводы ' + menuMacroCell(d && d.carb) + covered('carb');
   const goal = (mn.fat || mn.carb)
     ? ' Цель дня: Б '+macroGoalNum(mn.protein)+' · Ж '+macroGoalNum(mn.fat)+' · У '+macroGoalNum(mn.carb)+' г.'
     : ' Цель по БЖУ появится, когда будет вес и норма калорий.';
@@ -8040,12 +8429,421 @@ const FOOD_DB = [
   // <<< inline_food_db.py: конец вставки <<<
 
 ];
+// Жиры и углеводы, добранные из того же справочника (dev/data/*.json), из которого
+// собран вставленный блок ниже. Здесь только продукты рукописного списка, у которых
+// значения нашлись у того же продукта в справочнике: то же название, тот же продукт
+// другого производителя или та же позиция с совпадающими калориями и белком.
+// Ничего не выдумано: чего в справочнике нет — остаётся пустым, и в интерфейсе на
+// этом месте стоит «—», а не ноль. Отдельной таблицей, чтобы правку данных было
+// видно целиком и можно было сверить с первоисточником.
+const MACRO_FILL = {
+  'Молоко 2,5%':[2.5,4.7], 'Молоко 3,2%':[3.2,4.7], 'Молоко обезжиренное':[0.5,4.8],
+  'Кефир 1%':[1,4], 'Кефир 2,5%':[2.5,4], 'Творог 5%':[5,3],
+  'Творог 2%':[2,3.3], 'Творог обезжиренный':[0.6,1.6], 'Йогурт натуральный 2%':[2,6],
+  'Йогурт греческий 5%':[5,4], 'Сметана 15%':[15,3.6], 'Сыр твёрдый 45%':[27,0],
+  'Творожный сыр':[24,3], 'Яйцо варёное':[11.5,0.7], 'Яйцо сырое':[9.5,0.7],
+  'Яичный белок':[0.2,0.7], 'Яичный желток':[31.2,1], 'Протеиновый батончик':[10,35],
+  'Куриная грудка варёная':[3.5,0], 'Печень куриная':[6.5,1.5], 'Говядина':[12.4,0],
+  'Минтай':[0.9,0], 'Треска':[0.7,0], 'Горбуша':[6.2,0],
+  'Лосось':[14.2,0], 'Скумбрия':[13.2,0], 'Сельдь':[13.6,0],
+  'Тунец консервированный':[0.9,0], 'Креветки':[0.6,0], 'Кальмар':[1.4,3.1],
+  'Гречка (сухая)':[3.3,62.1], 'Гречка варёная':[1.1,20], 'Рис (сухой)':[0.7,78.9],
+  'Рис варёный':[0.5,25], 'Макароны твёрдых сортов (сухие)':[1.5,70], 'Макароны варёные':[0.7,25],
+  'Гречневые макароны (сухие)':[1.5,69], 'Овсянка (сухая)':[6.2,61.8], 'Овсянка на воде (варёная)':[1.7,15],
+  'Булгур (сухой)':[1.3,63.4], 'Перловка (сухая)':[1.1,66.5], 'Кукурузная крупа (сухая)':[1.2,71],
+  'Манная крупа (сухая)':[1,70.6], 'Киноа (сухая)':[6.1,57.2], 'Картофель':[0.4,16.3],
+  'Картофель варёный':[0.4,17], 'Батат':[0.1,20.1], 'Хлеб чёрный':[1.3,40],
+  'Хлеб цельнозерновой':[2.5,40], 'Хлеб белый':[1.3,49.5], 'Лаваш':[1.2,57],
+  'Фасоль варёная':[0.6,21], 'Горох варёный':[0.3,14.5], 'Чечевица варёная':[0.4,20],
+  'Нут варёный':[2.6,27], 'Нут консервированный':[2,20], 'Капуста белая':[0.1,4.7],
+  'Капуста квашеная':[0.1,2.2], 'Брокколи':[0.4,4.8], 'Цветная капуста':[0.3,4.2],
+  'Морковь':[0.1,6.9], 'Свёкла':[0.1,8.8], 'Огурец':[0.1,2.5],
+  'Помидор':[0.2,3.7], 'Перец болгарский':[0.1,5.3], 'Лук':[0.2,8.2],
+  'Кабачок':[0.3,4.6], 'Баклажан':[0.1,4.5], 'Шпинат':[0.3,2],
+  'Салат листовой':[0.2,1.8], 'Редис':[0.1,3.4], 'Шампиньоны':[1,0.1],
+  'Горошек зелёный':[0.2,13.5], 'Авокадо':[14.7,3], 'Свёкла варёная':[0,10.8],
+  'Яблоко':[0.2,11.4], 'Банан':[0.2,21.8], 'Апельсин':[0.1,9.4],
+  'Мандарин':[0.2,11.5], 'Груша':[0.3,12.1], 'Виноград':[0.2,16.8],
+  'Киви':[0.5,11.7], 'Клубника':[0.4,6.4], 'Черника':[0.3,12.1],
+  'Малина':[0.5,10.7], 'Смородина чёрная':[0.4,9.1], 'Изюм':[0.5,71.2],
+  'Финики':[0.5,69.2], 'Лимон':[0.1,6.1], 'Арбуз':[0.1,6.4],
+  'Дыня':[0.3,8.2], 'Оливковое масло':[99.9,0], 'Растительное масло':[99.9,0],
+  'Сливочное масло':[82.5,0.8], 'Грецкий орех':[65.2,7], 'Арахис':[45,12],
+  'Кешью':[42.2,30.5], 'Семечки подсолнечника':[52.9,3.4], 'Семена льна':[42.2,28.9],
+  'Арахисовая паста':[50,16], 'Мёд':[0,81], 'Сгущённое молоко':[8.5,56],
+  'Шоколад молочный':[35,55], 'Шоколад тёмный 70%':[42,40], 'Печенье':[18,63],
+  'Торт':[24,34], 'Майонез':[67,2.6], 'Кетчуп':[0.1,22.2],
+  'Квас':[0,6.5], 'Кола':[0,10.6], 'Сок апельсиновый':[0.2,10.4],
+  'Пиво 4,5%':[0,4.6], 'Вино сухое':[0,3], 'Водка 40%':[0,0],
+  'Кофе чёрный':[0,0], 'Кофе с молоком':[1.5,3.9], 'Чай без сахара':[0,0.2],
+  'Суп куриный':[1.5,4], 'Борщ':[2.2,5], 'Солянка':[4.5,4.5]
+};
+// Дозаполняем только пустое: если у продукта значения уже есть, они важнее таблицы.
+(function macroFillDb(){
+  Object.keys(MACRO_FILL).forEach(n => {
+    const rec = FOOD_DB.find(x => x.n === n); if(!rec) return;
+    if(typeof rec.f !== 'number') rec.f = MACRO_FILL[n][0];
+    if(typeof rec.c !== 'number') rec.c = MACRO_FILL[n][1];
+  });
+})();
 // Что чаще всего ест пользователь — вынесено в один тап.
 const FD_CHIPS = ['Творог 5%','Яйцо варёное','Куриная грудка (сырая)','Гречка (сухая)',
   'Протеин (1 скуп)','Яблоко','Протеиновый батончик','Оливковое масло'];
 let plate = [];
 
 function fdNorm(s){return String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9%.,\s-]/gi,' ').replace(/\s+/g,' ').trim();}
+
+// ==================== ОЦЕНКА ЖИРОВ И УГЛЕВОДОВ ПО СОСТАВУ ====================
+// Записи человека хранят калории и белок, а жиры с углеводами — не всегда: состав
+// описан словами («Творог 5% 200 г + яблоко + кофе 2 порции»). Здесь описание
+// разбирается на составляющие, составляющие ищутся в справочнике, и жиры с
+// углеводами считаются по граммам. Это ОЦЕНКА, и она так и помечена: в записи
+// остаётся est, в интерфейсе — «оценка по составу», и человек может поправить
+// цифры руками. Чего в справочнике нет — не выдумываем: имя попадает в estMiss,
+// и в записи видно «не посчитано: квас».
+
+// Меры: «250 г», «1,5 л», «2 шт», «1 ст. л.», «2 скупа», «2 порции». Порядок важен:
+// «мл» раньше «л», «кг» раньше «г», иначе единица разберётся неверно. Окончания
+// слов пишем через [а-яё]: \w в JavaScript русские буквы не понимает и обрывал бы
+// «2 скупа» на «2 скуп», оставляя в названии хвост «а».
+const EST_UNITS = [
+  { re:/(\d+(?:\.\d+)?)\s*(?:ст\.?\s*л\.?|столов[а-яё]*\s+лож[а-яё]*)/, g:25, label:'ст. л.' },
+  { re:/(\d+(?:\.\d+)?)\s*(?:ч\.?\s*л\.?|чайн[а-яё]*\s+лож[а-яё]*)/, g:8, label:'ч. л.' },
+  { re:/(\d+(?:\.\d+)?)\s*(?:кг|килограмм[а-яё]*)/, g:1000, label:'кг' },
+  { re:/(\d+(?:\.\d+)?)\s*(?:мл|миллилитр[а-яё]*)/, g:1, label:'мл' },
+  { re:/(\d+(?:\.\d+)?)\s*(?:л|литр[а-яё]*)(?![а-яё])/, g:1000, label:'л' },
+  { re:/(\d+(?:\.\d+)?)\s*(?:г(?:р|амм[а-яё]*)?)(?![а-яё])/, g:1, label:'г' },
+  { re:/(\d+(?:\.\d+)?)\s*(?:шт|штук[а-яё]*)/, piece:true, label:'шт' },
+  { re:/(\d+(?:\.\d+)?)\s*(?:скуп[а-яё]*)/, piece:true, per:30, label:'скуп' },
+  { re:/(\d+(?:\.\d+)?)\s*(?:порц[а-яё]*)/, piece:true, per:null, label:'порция' }
+];
+// Домашние меры без числа: «тарелка супа». Это перевод бытовой меры в граммы по
+// справочнику, а не выдуманный продукт.
+const EST_MEASURES = [
+  { re:/тарелк[а-яё]*/, name:'Суп куриный', g:350, label:'тарелка' },
+  { re:/порци[а-яё]*\s+супа?/, name:'Суп куриный', g:250, label:'порция' }
+];
+// Слова, которые не меняют продукт: способ приготовления и служебные связки. Если
+// после сопоставления названий остались только такие слова — продукт тот же самый.
+const EST_SOFT = ['на','в','с','и','под','из','по','без','воде','молоке','гриле','пару','маринаде',
+  'варёный','варёная','варёное','варёные','отварной','отварная','отварное','отварные',
+  'жареный','жареная','жареное','жареные','сырой','сырая','сырое','сырые','печёный','печёная',
+  'печёное','запечённый','запечённая','запечённое','очищенный','очищенная','очищенное',
+  'свежий','свежая','свежее','солёный','солёная','солёное','маринованный','маринованная',
+  'крупный','крупная','мелкий','мелкого','помола','молодая','молодой','собственном','соку',
+  'домашний','домашняя','сахара','молока','кофеина','кофемашины','чашка','стакан','ломтик',
+  'кусок','порция','порции','половина','свежем','готовый','готовое','нарезка','филе',
+  'цельнозерновой','цельнозерновая','цельнозерновое','цельнозернового','диетический'];
+// Слова-«формы»: фарш, котлеты, чипсы — это переработанный продукт, а не тот же самый.
+// Если название составляющей подходит и простому продукту, и его переработке, берём
+// простой: «индейка на гриле» — это «Филе индейки», а не «Фарш индейки».
+const EST_FORM = ['фарш','котлеты','котлет','тефтели','колбаса','колбасы','сосиски','сардельки',
+  'наггетсы','пельмени','паштет','консервы','замороженный','замороженная','замороженное','сухое',
+  'сухая','сухой','чипсы','фри','пюре','полуфабрикат','паста','соус','майонез','кетчуп','салат',
+  'жареный','жареная','жареное','жареные','копчёный','копчёная','копчёное','тушёный','тушёная','тушёное'];
+// Слова-изменения: с ними продукт уже другой, и подставлять обычный нельзя.
+const EST_HARD = ['зеро','zero','лайт','light','диетическ','диетическая','нулёвка','нулевка','безкалорийный'];
+// Слова, которые вообще не про продукт: их выбрасываем сразу.
+const EST_STOP = ['имени','названия','примерно','около'];
+// Названия внутри кода нормализованы (ё → е), поэтому и списки слов приводим к тому же
+// виду: иначе «варёный» из списка никогда не совпал бы со словом «вареный».
+[EST_SOFT, EST_HARD, EST_STOP, EST_FORM].forEach(list => {
+  for(let i=0;i<list.length;i++) list[i] = list[i].replace(/ё/g,'е');
+});
+
+function estWords(s){
+  return String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9%\s]+/g,' ')
+    .split(/\s+/).filter(w => w && !/^\d+$/.test(w) && EST_STOP.indexOf(w) < 0 && !/^с\d+$/.test(w));
+}
+// Составляющая → имя продукта и количество. «2 яйца варёных» — имя «яйца варёных»,
+// количество 2 шт; «Молоко 2,5% 20 г» — имя «молоко 2,5%», 20 г.
+function estSplitPart(raw){
+  // Запятую в числе превращаем в точку, но запятую-разделитель оставляем: по ней
+  // потом отрезается пояснение «яйцо 53 г, без масла, на пару». Букву «ё» здесь не
+  // трогаем — она нужна в названии, которое человек увидит («Квас тёплый дар»);
+  // сравнение со справочником нормализует «ё» само (см. estWords).
+  let s = String(raw||'').toLowerCase().replace(/(\d),(\d)/g, '$1.$2').replace(/~/g,' ')
+    .replace(/\(|\)/g,' ').replace(/\s+/g,' ').trim();
+  let grams = null, pieces = null, perPiece = null;
+  for(const u of EST_UNITS){
+    const m = u.re.exec(s); if(!m) continue;
+    const n = Number(m[1]);
+    if(!isFinite(n) || n <= 0) continue;
+    if(u.g) grams = n * u.g;
+    else { pieces = n; perPiece = (u.per === undefined ? null : u.per); }
+    s = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length)).replace(/\s+/g,' ').trim();
+    break;
+  }
+  // «2 яйца варёных»: число уже сняли вместе со словом «шт», но бывает и без него —
+  // тогда число стоит в начале, а за ним название в форме «2 яблока».
+  const lead = /^(\d+(?:\.\d+)?)\s+([a-zа-яё].*)$/.exec(s);
+  if(lead && grams === null && pieces === null){
+    pieces = Number(lead[1]); s = lead[2];
+  }
+  // «яйцо 53 г, без масла, на пару» — после количества идёт пояснение, а не продукт.
+  // Отрезаем его, но только если в нём нет своего количества: «грудка 550 г, морковь
+  // 50 г» так не разрежется.
+  const comma = s.indexOf(',');
+  if(comma >= 0 && !/\d/.test(s.slice(comma + 1))) s = s.slice(0, comma);
+  return { name:s.replace(/\s+/g,' ').trim(), grams:grams, pieces:pieces, perPiece:perPiece };
+}
+// Верхний уровень: «А + Б + В». Плюс внутри скобок разделителем не считается —
+// иначе состав блюда рассыпался бы на куски и описания перепутывались.
+function estSplitTop(text){
+  const out = []; let depth = 0, cur = '';
+  for(const ch of String(text||'')){
+    if(ch === '('){ depth++; cur += ch; }
+    else if(ch === ')'){ depth = Math.max(0, depth-1); cur += ch; }
+    else if(ch === '+' && depth === 0){ out.push(cur); cur = ''; }
+    else cur += ch;
+  }
+  out.push(cur);
+  return out.map(s => s.trim()).filter(Boolean);
+}
+// Сколько количеств в куске: «Кофе 500 мл с молоком 3,2% 50 мл» — это два продукта,
+// а не один, поэтому после первого количества начинаем новую составляющую. Так же
+// разрезается «грудка 550 г, морковь 50 г».
+function estUnitMatches(s){
+  const re = new RegExp(EST_UNITS.map(u => '(' + u.re.source + ')').join('|'), 'g');
+  const out = []; let m;
+  while((m = re.exec(s))){ out.push({index:m.index, end:m.index + m[0].length}); if(re.lastIndex === m.index) re.lastIndex++; }
+  return out;
+}
+function estSplitQty(text){
+  const s = String(text||'');
+  const ms = estUnitMatches(s);
+  if(ms.length <= 1) return [s];
+  return [s.slice(0, ms[0].end), s.slice(ms[0].end)].flatMap(x => estSplitQty(x.trim()));
+}
+// Подпись перед двоеточием — не еда: «Салат 150 г: морковь 45 г + …», «Закуски: …».
+// Двоеточие внутри скобок («сырая масса: …») подписью не считается.
+function estStripLabel(text){
+  const s = String(text||'');
+  let depth = 0;
+  for(let i=0;i<s.length;i++){
+    const ch = s[i];
+    if(ch === '(') depth++;
+    else if(ch === ')') depth = Math.max(0, depth-1);
+    else if(ch === ':' && depth === 0){
+      const head = s.slice(0, i).trim(), tail = s.slice(i+1).trim();
+      if(tail && /\d/.test(tail) && head.split(/\s+/).length <= 4) return tail;
+      break;
+    }
+  }
+  return s;
+}
+// Основа слова без русского окончания: «яйца» и «яйцо» — это одно слово, и без
+// такого сведения «2 яйца варёных» не нашлись бы в справочнике.
+function estStem(w){
+  const ends = ['иями','ями','ами','ыми','ими','ого','его','ому','ему','ых','их','ою','ею',
+    'ах','ях','ам','ям','ом','ем','ей','ой','ый','ий','ая','яя','ое','ее','ые','ие','ов','ев',
+    'а','я','о','е','ы','и','у','ю','ь','й'];
+  for(const e of ends){ if(w.length - e.length >= 3 && w.endsWith(e)) return w.slice(0, w.length - e.length); }
+  return w;
+}
+function estHasWord(list, w){ const s = estStem(w); return list.some(x => estStem(x) === s); }
+// Раскрываем скобки. Скобки бывают трёх видов:
+//  «Яйцо 4 шт (220 г)» — в скобках общий вес порции,
+//  «Котлеты 200 г (сырая масса: грудка 550 г + …)» — в скобках состав всей партии,
+//  «Индейка 300 г (сырое филе, кефирный маринад)» — пояснение, его выбрасываем.
+function estExpand(raw, scale){
+  const k0 = (typeof scale === 'number' && scale > 0) ? scale : 1;
+  const out = [];
+  // Вес без названия относится к предыдущему продукту: «Протеин 2 шт (60 г)» —
+  // это 60 г протеина, а не отдельная составляющая без имени.
+  let pending = null;
+  const push = it => {
+    if(!it.name && it.grams === null && it.pieces === null) return;
+    // Вес без названия относится к соседнему продукту: «Протеин 2 шт (60 г)» — это
+    // 60 г протеина; «500 мл кофе» — наоборот, вес стоит перед названием.
+    if(!it.name){
+      const prev = out[out.length-1];
+      if(prev && !pending){ if(it.grams !== null) prev.grams = it.grams; if(it.pieces !== null) prev.pieces = it.pieces; return; }
+      pending = it; return;
+    }
+    if(pending){
+      if(pending.grams !== null) it = {...it, grams: pending.grams, pieces: null};
+      else if(pending.pieces !== null) it = {...it, pieces: pending.pieces, grams: null};
+      pending = null;
+    }
+    out.push(it);
+  };
+  estSplitTop(estStripLabel(raw)).forEach(part => {
+    const m = /^(.*?)\(([^()]*)\)\s*(.*)$/.exec(part);
+    if(!m){ estSplitQty(part).forEach(x => push(estSplitPart(x))); return; }
+    const before = m[1].trim(), inside = m[2].trim(), after = m[3].trim();
+    const beforeParts = estSplitPart(before);
+    // «(сырая масса: грудка 550 г + …)» — подпись «сырая масса» тоже снимаем, иначе
+    // она попадёт в название первого продукта.
+    const inner = estSplitTop(estStripLabel(inside)).map(estSplitPart).filter(x => x.name || x.grams);
+    const innerGrams = inner.reduce((s,x) => s + (x.grams || 0), 0);
+    const isComposition = inner.length > 1 || /[:+]/.test(inside);
+    if(isComposition){
+      // «сырая масса» или состав, который заметно тяжелее съеденной порции, — это
+      // рецепт всей партии: вес порции делим на вес партии и переносим на каждый
+      // продукт. Без этого «Котлеты 200 г (грудка 550 г + …)» посчитались бы как
+      // 550 г грудки.
+      const massMark = /(сыр[а-яё]*\s+масс|сырое|сырой|сырая)/.test(before + ' ' + inside);
+      const isBatch = massMark || (beforeParts.grams > 0 && innerGrams > beforeParts.grams * 1.2);
+      let k = k0;
+      if(isBatch && beforeParts.grams > 0 && innerGrams > 0) k = k0 * beforeParts.grams / innerGrams;
+      inner.forEach(x => push({...x, grams: x.grams === null ? null : x.grams * k}));
+      if(after) estExpand(after, k0).forEach(push);
+      return;
+    }
+    const w = estSplitPart(inside);
+    if(w.grams > 0){ push({...beforeParts, grams:w.grams * k0, pieces:null}); }
+    else push(beforeParts);
+    if(after) estExpand(after, k0).forEach(push);
+  });
+  return out;
+}
+// Поиск продукта в справочнике по названию из описания: «яйца варёных» → «Яйцо
+// варёное», «хлеб белый домашний цельнозерновой» → «Хлеб белый». Сравниваем основы
+// слов, а лишние слова составляющей пропускаем только служебные — «зеро» не проскочит.
+function estMatchFood(name){
+  const words = estWords(name);
+  if(!words.length) return null;
+  const core = words.filter(w => EST_SOFT.indexOf(w) < 0);
+  const scored = [];
+  fdAllFoods().forEach(f => {
+    const cw = estWords(f.n);
+    if(!cw.length) return;
+    const candInComp = cw.every(w => estHasWord(words, w));
+    const coreInCand = core.length > 0 && core.every(w => estHasWord(cw, w));
+    if(!candInComp && !coreInCand) return;
+    const extra = words.filter(w => !estHasWord(cw, w));
+    if(extra.some(w => EST_SOFT.indexOf(w) < 0)) return;
+    if(EST_HARD.some(w => estHasWord(words, w) && !estHasWord(cw, w))) return;
+    scored.push({f:f,
+      coreHit: core.filter(w => estHasWord(cw, w)).length,
+      coreMiss: core.filter(w => !estHasWord(cw, w)).length,
+      // Совпавшие служебные слова — тоже подсказка: «варёное яйцо» вернее находит
+      // «Яйцо куриное варёное», чем «Яйцо перепелиное».
+      softHit: words.filter(w => EST_SOFT.indexOf(w) >= 0 && estHasWord(cw, w)).length,
+      // Лишними считаем только значимые слова названия: «на воде» в «Каше на воде»
+      // ничего не объясняет и не должно мешать выбору.
+      candMiss: cw.filter(w => EST_SOFT.indexOf(w) < 0 && !estHasWord(words, w)).length,
+      form: EST_FORM.some(w => estHasWord(cw, w) && !estHasWord(words, w)) ? 1 : 0,
+      words: cw.length, len: String(f.n).length});
+  });
+  if(!scored.length) return null;
+  // Порядок: все ли значимые слова составляющей объяснены; простой продукт вместо
+  // переработки; совпали ли слова способа приготовления; сколько лишних значимых слов
+  // в названии; и только потом длина. Так «индейка на гриле» находит «Филе индейки»,
+  // «варёное яйцо» — «Яйцо куриное варёное», а «морковь» — «Морковь».
+  scored.sort((a,b) => a.coreMiss - b.coreMiss || a.form - b.form || b.softHit - a.softHit ||
+    a.candMiss - b.candMiss || b.coreHit - a.coreHit || a.words - b.words || a.len - b.len ||
+    String(a.f.n).localeCompare(String(b.f.n)));
+  return scored[0].f;
+}
+// Разбор одной составляющей в граммы и макросы. Возвращает null, если продукт не
+// распознан: тогда его имя попадёт в «не посчитано», а цифры не выдумываются.
+function estItem(item){
+  let food = estMatchFood(item.name);
+  let defG = null;
+  if(!food){
+    // «Тарелка супа» — бытовая мера: продукт берём из справочника, а вес — обычный
+    // для такой меры. Это не выдумка, а перевод «тарелки» в граммы.
+    const nm = String(item.name||'').toLowerCase().replace(/ё/g,'е');
+    const meas = EST_MEASURES.find(x => x.re.test(nm));
+    if(meas){ food = fdFoodByName(meas.name); defG = meas.g; }
+  }
+  if(!food) return null;
+  let grams = item.grams;
+  if(grams === null && item.pieces !== null){
+    // Штука, порция или скуп: вес берём у продукта (pw), иначе — общая мера.
+    const per = item.perPiece || (Number(food.pw) > 0 ? Number(food.pw) : null) || 100;
+    grams = item.pieces * per;
+  }
+  // Продукт назван без количества: берём его обычную порцию (штуку), а не 100 г —
+  // у яйца это 55 г, а сто граммов дали бы вдвое больше жира, чем есть на самом деле.
+  if(!(grams > 0)) grams = defG || (Number(food.pw) > 0 ? Number(food.pw) : 100);
+  const k = grams / 100;
+  const fat = (typeof food.f === 'number') ? food.f * k : null;
+  const carb = (typeof food.c === 'number') ? food.c * k : null;
+  return { food:food, grams:grams, fat:fat, carb:carb };
+}
+// Главная функция: описание → {fat, carb, counted, missing}. null означает «не знаю»:
+// считать не из чего. Это не ноль, и в интерфейсе так и написано.
+function mealMacroEstimate(text){
+  const parts = estExpand(text);
+  const counted = [], missing = [];
+  let fat = 0, carb = 0, known = 0;
+  parts.forEach(p => {
+    // «Кабачок и перец на гриле 350 г» — два продукта с одним весом: делим поровну.
+    const two = (!estMatchFood(p.name) && /\sи\s/.test(' ' + p.name + ' '))
+      ? p.name.split(/\s+и\s+/).map(x => x.trim()).filter(Boolean) : null;
+    if(two && two.length > 1){
+      const each = { ...p, grams: p.grams === null ? null : p.grams / two.length,
+                     pieces: p.pieces === null ? null : p.pieces / two.length };
+      let ok = 0;
+      two.forEach(n => {
+        const r = estItem({...each, name:n});
+        if(!r){ missing.push(estNice(n)); return; }
+        ok++; counted.push(r.food.n);
+        if(r.fat === null && r.carb === null){ missing.push(r.food.n); return; }
+        known++;
+        if(r.fat !== null) fat += r.fat;
+        if(r.carb !== null) carb += r.carb;
+      });
+      if(!ok) missing.push(estNice(p.name));
+      return;
+    }
+    const r = estItem(p);
+    if(!r){ missing.push(estNice(p.name || 'неизвестный продукт')); return; }
+    counted.push(r.food.n);
+    // Продукт нашёлся, но жиров и углеводов у него в справочнике нет — в итог он не
+    // входит, и человек видит его имя в списке «не посчитано».
+    if(r.fat === null && r.carb === null){ missing.push(r.food.n); return; }
+    known++;
+    if(r.fat !== null) fat += r.fat;
+    if(r.carb !== null) carb += r.carb;
+  });
+  return {
+    fat: known ? Math.round(fat*10)/10 : null,
+    carb: known ? Math.round(carb*10)/10 : null,
+    counted: counted, missing: missing.slice(0,8), parts: parts.length
+  };
+}
+// Имя для списка «не посчитано» — с большой буквы: это подпись для человека, а не
+// техническая строка из разбора.
+function estNice(s){
+  const t = String(s||'').trim();
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : 'неизвестный продукт';
+}
+// Разово дозаполняем записи дневника, у которых жиров и углеводов нет. Пустое —
+// единственное, что трогаем: заполненное человеком или справочником не перезаписываем.
+// Возвращает число дозаполненных записей.
+function macroEstimateDiary(target, opts){
+  const d = target || data;
+  if(!d || !d.calorieLog) return 0;
+  let filled = 0, changed = false;
+  Object.keys(d.calorieLog).forEach(date => {
+    const day = d.calorieLog[date];
+    if(!day || !Array.isArray(day.meals)) return;
+    day.meals.forEach(m => {
+      if(!m || typeof m !== 'object') return;
+      if(macroKnown(m,'fat','f') || macroKnown(m,'carb','c')) return;
+      const est = mealMacroEstimate(m.food);
+      const miss = est.missing.slice(0,8);
+      // Совсем без цифр запись тоже должна объяснять, чего в ней не посчитали:
+      // иначе в журнале стоит прочерк, и непонятно, почему.
+      if(est.fat === null && est.carb === null){
+        if(miss.length && JSON.stringify(m.estMiss||[]) !== JSON.stringify(miss)){ m.estMiss = miss; changed = true; }
+        return;
+      }
+      if(est.fat !== null) m.fat = est.fat;
+      if(est.carb !== null) m.carb = est.carb;
+      m.est = true;
+      if(miss.length) m.estMiss = miss;
+      filled++; changed = true;
+    });
+  });
+  if(changed && !(opts && opts.silent)) saveData(d);
+  return filled;
+}
+
 
 // ==================== СВОИ ПРОДУКТЫ И БЛЮДА ====================
 // Человек ест то, чего в справочнике нет: домашний десерт, блюдо из кафе, местный
@@ -8406,8 +9204,13 @@ function attrEsc(s){return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'");}
 function fdAdd(name){
   const f=fdFoodByName(name); if(!f) return;
   const piece=!!f.pw;
-  plate.push({n:f.n,qty:piece?1:100,unit:piece?'шт':'г',k:f.k,p:f.p||0,
-    f:Number(f.f)||0,c:Number(f.c)||0,pw:f.pw||0,port:f.portion||'',own:!!f.custom});
+  const it={n:f.n,qty:piece?1:100,unit:piece?'шт':'г',k:f.k,p:f.p||0,
+    pw:f.pw||0,port:f.portion||'',own:!!f.custom};
+  // Жиры и углеводы переносим только тогда, когда справочник их знает: иначе поля в
+  // тарелке просто нет, и в итоге стоит прочерк, а не выдуманный ноль.
+  if(typeof f.f === 'number') it.f = f.f;
+  if(typeof f.c === 'number') it.c = f.c;
+  plate.push(it);
   const s=document.getElementById('fd-search'); if(s) s.value='';
   const box=document.getElementById('fd-suggest'); if(box){box.hidden=true;box.innerHTML='';}
   renderPlate();
@@ -8632,9 +9435,11 @@ function fdAddQuick(name){
   const food = fdFoodByName(name); if(!food) return;
   const last = fdLastPortion(food);
   const piece = !!food.pw;
-  plate.push({n:food.n, qty:last ? last.qty : (piece?1:100), unit:last ? last.unit : (piece?'шт':'г'),
-    k:food.k, p:food.p||0, f:Number(food.f)||0, c:Number(food.c)||0,
-    pw:food.pw||0, port:food.portion||'', own:!!food.custom});
+  const it = {n:food.n, qty:last ? last.qty : (piece?1:100), unit:last ? last.unit : (piece?'шт':'г'),
+    k:food.k, p:food.p||0, pw:food.pw||0, port:food.portion||'', own:!!food.custom};
+  if(typeof food.f === 'number') it.f = food.f;
+  if(typeof food.c === 'number') it.c = food.c;
+  plate.push(it);
   const s=document.getElementById('fd-search'); if(s) s.value='';
   const box=document.getElementById('fd-suggest'); if(box){box.hidden=true;box.innerHTML='';}
   renderQuickFoods();
@@ -8682,8 +9487,12 @@ function repeatLastMeal(){
   const last = lastMealEntry();
   if(!last) return showToast('Прошлых приёмов пока нет','warn');
   const m = last.entry;
+  // Повтор переносит и жиры с углеводами, и пометку «оценка по составу»: иначе
+  // повторённая запись теряла бы то, что в ней уже было посчитано.
   addCalEntry(m.meal||'breakfast', Number(m.kcal)||0, Number(m.protein)||0, String(m.food||''),
-              Number(m.fat)||0, Number(m.carb)||0);
+              macroKnown(m,'fat','f') ? Number(m.fat) : undefined,
+              macroKnown(m,'carb','c') ? Number(m.carb) : undefined,
+              {est:!!m.est, miss:m.estMiss});
   showToast('Повторил приём: '+((Number(m.kcal)||0))+' ккал');
 }
 function repeatLastMealText(){
@@ -8787,16 +9596,27 @@ function renderPlate(){
           +(it.port?' <em class="fd-dp">'+pfEsc(it.port)+'</em>':'')+'</span>'
         +'<input type="number" min="0" step="'+(it.unit==='шт'?1:10)+'" value="'+it.qty+'" onchange="fdSetQty('+i+',this.value)">'
         +'<select onchange="fdSetUnit('+i+',this.value)">'+units+'</select>'
+        // У продукта справочника жиров и углеводов может не быть — тогда в строке
+        // стоит прочерк, а не ноль: ноль читался бы как «в этом продукте их нет».
         +'<span class="fd-val"><b>'+Math.round(fdKcal(it))+'</b> ккал <em>· Б</em> '+Math.round(fdProt(it))
-          +' <em>· Ж</em> '+Math.round(fdFat(it))+' <em>· У</em> '+Math.round(fdCarb(it))+'</span>'
+          +' <em>· Ж</em> '+(it.f === undefined ? '—' : Math.round(fdFat(it)))
+          +' <em>· У</em> '+(it.c === undefined ? '—' : Math.round(fdCarb(it)))+'</span>'
         +'<button class="fd-del" onclick="fdRemove('+i+')" title="Убрать">✕</button></div>';
     }).join('');
   }
   const sum=fn=>plate.reduce((s,it)=>s+fn(it),0);
   const kc=Math.round(sum(fdKcal));
+  // Итог по жирам и углеводам — только по продуктам, где значения есть. Если таких
+  // нет, вместо нуля стоит прочерк с объяснением.
+  const pf = plate.filter(it => it.f !== undefined).length;
+  const pc = plate.filter(it => it.c !== undefined).length;
+  const fatTxt = plate.length ? (pf ? Math.round(sum(it => it.f === undefined ? 0 : fdFat(it))) : '—') : '—';
+  const carbTxt = plate.length ? (pc ? Math.round(sum(it => it.c === undefined ? 0 : fdCarb(it))) : '—') : '—';
   if(tot) tot.innerHTML=plate.length
-    ? ('Итого <b>'+kc+' ккал</b> <em>· Б '+Math.round(sum(fdProt))+' · Ж '+Math.round(sum(fdFat))
-       +' · У '+Math.round(sum(fdCarb))+' г</em>')
+    ? ('Итого <b>'+kc+' ккал</b> <em>· Б '+Math.round(sum(fdProt))+' · Ж '+fatTxt
+       +' · У '+carbTxt+' г</em>'
+       + ((pf < plate.length || pc < plate.length)
+          ? ' <span class="fd-note-inline">часть продуктов без жиров и углеводов — они не посчитаны</span>' : ''))
     : 'Ничего не добавлено';
   if(btn) btn.disabled=!plate.length;
   renderRepeatDay();
@@ -8824,13 +9644,19 @@ function savePlate(){
   const food=plate.map(it=>it.n+' '+fdPortion(it)).join(' + ');
   const kc=Math.round(plate.reduce((s,it)=>s+fdKcal(it),0));
   const pr=Math.round(plate.reduce((s,it)=>s+fdProt(it),0));
-  const ft=Math.round(plate.reduce((s,it)=>s+fdFat(it),0));
-  const cb=Math.round(plate.reduce((s,it)=>s+fdCarb(it),0));
+  // Жиры и углеводы блюда считаем, только если их знает каждый продукт в тарелке:
+  // неполная сумма выглядела бы как настоящая, а блюдо с неизвестным продуктом
+  // честнее оставить без этих цифр — тогда в записи стоит прочерк с пояснением.
+  const allF = plate.every(it => it.f !== undefined), allC = plate.every(it => it.c !== undefined);
+  const ft = allF ? Math.round(plate.reduce((s,it)=>s+fdFat(it),0)) : undefined;
+  const cb = allC ? Math.round(plate.reduce((s,it)=>s+fdCarb(it),0)) : undefined;
   const meal=(document.getElementById('meal-select')||{}).value||'breakfast';
   fdRememberPortions();
-  addCalEntry(meal,kc,pr,food,ft,cb);
+  // Хотя бы один продукт тарелки знает жиры и углеводы — значит цифры посчитаны по
+  // справочнику: помечаем, чтобы настоящий ноль в них не читался как «не знаю».
+  addCalEntry(meal,kc,pr,food,ft,cb, (ft !== undefined || cb !== undefined) ? {calc:true} : undefined);
   plate=[]; renderPlate();
-  showToast('Записано: '+kc+' ккал, Б '+pr+' · Ж '+ft+' · У '+cb+' г');
+  showToast('Записано: '+kc+' ккал, Б '+pr+' · Ж '+(ft===undefined?'—':ft)+' · У '+(cb===undefined?'—':cb)+' г');
   const s=document.getElementById('fd-search'); if(s) s.focus();
 }
 // ==================== ПОВТОРИТЬ ВЧЕРА ====================
@@ -8849,7 +9675,12 @@ function repeatDayList(){
 function repeatDay(){
   const r=repeatDayList();
   if(!r) return showToast('За вчера записей нет','warn');
-  r.meals.forEach(m=>addCalEntry(m.meal||'breakfast',Number(m.kcal)||0,Number(m.protein)||0,String(m.food||'')));
+  // Переносим запись целиком: калории, белок, жиры с углеводами и пометку оценки.
+  // Иначе повтор вчерашнего дня каждый раз терял бы всё, что уже посчитано.
+  r.meals.forEach(m=>addCalEntry(m.meal||'breakfast',Number(m.kcal)||0,Number(m.protein)||0,String(m.food||''),
+    macroKnown(m,'fat','f')?Number(m.fat):undefined,
+    macroKnown(m,'carb','c')?Number(m.carb):undefined,
+    {est:!!m.est, miss:m.estMiss}));
   showToast('Повторил вчерашний день: '+r.meals.length+' записей, '+r.kcal+' ккал');
 }
 function renderRepeatDay(){
@@ -9137,14 +9968,27 @@ function showHolidayGuide() {
 }
 // Единая точка записи еды: и калькулятор, и ручной ввод идут через неё,
 // чтобы удаление и синхронизация работали одинаково.
-function addCalEntry(meal,kcal,protein,food,fat,carb) {
+function addCalEntry(meal,kcal,protein,food,fat,carb,opts) {
   const date=viewDay();
   if(!data.calorieLog[date]) data.calorieLog[date]={meals:[],total:0};
   const day=data.calorieLog[date];
-  // Жиры и углеводы необязательны: ручной ввод и старые вызовы их не передают,
-  // поэтому в записи оказывается ноль, а не undefined.
-  const entry={meal,kcal,protein,food,time:new Date().toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}),
-    fat:Math.round((Number(fat)||0)*10)/10, carb:Math.round((Number(carb)||0)*10)/10};
+  // Жиры и углеводы необязательны: ручной ввод и старые вызовы их не передают.
+  // Тогда поля в записи просто нет — «не указано». Ноль, записанный числом, остаётся
+  // нулём: он бывает настоящим (у воды и сахара жиров нет).
+  const entry={meal,kcal,protein,food,time:new Date().toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})};
+  const fv = macroNum(fat), cv = macroNum(carb);
+  if(fv !== undefined) entry.fat = Math.round(fv*10)/10;
+  if(cv !== undefined) entry.carb = Math.round(cv*10)/10;
+  // Оценка по составу едет вместе с записью: без пометки человек принял бы расчёт
+  // за справочные данные, а это именно оценка — и её видно, и её можно поправить.
+  // Откуда взялись цифры, помним отдельно: это отличает настоящий ноль в записи
+  // (в кофе жиров нет) от служебного нуля старой версии (см. macroKnown).
+  if(opts && opts.est){
+    entry.est = true;
+    if(Array.isArray(opts.miss) && opts.miss.length) entry.estMiss = opts.miss.slice(0,8);
+  }
+  if(opts && opts.manual) entry.manual = true;
+  if(opts && opts.calc) entry.calc = true;
   day.meals.push(entry);
   // повторное добавление той же записи отменяет прежнее удаление
   if(day.removed) delete day.removed[mealKey(entry)];
@@ -9153,13 +9997,25 @@ function addCalEntry(meal,kcal,protein,food,fat,carb) {
   saveData(data); renderTodayCalLog(); renderDashboard();
   return entry;
 }
+// Жиры и углеводы записываем только тогда, когда их действительно знают: пустое поле
+// означает «не указано», и в записи его быть не должно — иначе ноль прочитают как
+// «съел 0 г жира». Возвращает число или undefined.
+function macroField(id){
+  const el = document.getElementById(id); if(!el) return undefined;
+  return macroNum(String(el.value || '').replace(',', '.').trim());
+}
 function logCalories() {
   const kcal=parseInt(document.getElementById('cal-input').value)||0, prot=parseInt(document.getElementById('prot-input').value)||0;
   const meal=(document.getElementById('meal-select')||{}).value||'breakfast';
   if(kcal<=0) return showToast('Введите калории','warn');
   const foodEl=document.getElementById('food-input'), food=foodEl?foodEl.value.trim():'';
-  addCalEntry(meal,kcal,prot,food);
+  const fat = macroField('fat-input'), carb = macroField('carb-input');
+  // Вписанные человеком цифры помечаем: тогда ноль в них — настоящее значение,
+  // а не «не знаю» (см. macroKnown).
+  addCalEntry(meal,kcal,prot,food,fat,carb,
+    (fat !== undefined || carb !== undefined) ? {manual:true} : undefined);
   document.getElementById('cal-input').value=''; document.getElementById('prot-input').value='';
+  ['fat-input','carb-input'].forEach(id => { const el=document.getElementById(id); if(el) el.value=''; });
   if(foodEl) foodEl.value='';
 }
 function deleteCalEntry(idx) {
@@ -9198,35 +10054,127 @@ function renderTodayCalLog() {
   });
   let html='<div class="callog"><div class="cl-row head"><span>Время</span><span>Приём</span><span>Что съедено</span><span class="cl-kcal">Ккал</span><span class="cl-prot">Белок</span><span class="cl-fat">Жиры</span><span class="cl-carb">Углев.</span><span></span></div>';
   rows.forEach(({m,i})=>{
+    // Значение показываем только тогда, когда оно известно: вместо выдуманного нуля
+    // стоит прочерк, а в подсказке — словами, что именно не указано.
+    const fk = macroKnown(m,'fat','f'), ck = macroKnown(m,'carb','c');
+    const missTxt = (Array.isArray(m.estMiss) && m.estMiss.length) ? m.estMiss.join(', ') : '';
+    const fatTitle = fk ? (m.est ? 'жиры ' + m.fat + ' г — оценка по составу' : '') :
+      ('у этой записи жиры не указаны' + (missTxt ? ': не посчитано ' + missTxt : ''));
+    const carbTitle = ck ? (m.est ? 'углеводы ' + m.carb + ' г — оценка по составу' : '') :
+      ('у этой записи углеводы не указаны' + (missTxt ? ': не посчитано ' + missTxt : ''));
     html+='<div class="cl-row">'
       +'<span class="cl-time">'+(calMinutes(m.time)>=0?m.time:'—')+'</span>'
       +'<span class="cl-meal">'+pfEsc(mealLabel(m.meal))+'</span>'
-      +'<span class="cl-food">'+pfEsc(m.food||'—')+'</span>'
+      +'<span class="cl-food">'+pfEsc(m.food||'—')
+        +(m.est?' <em class="cl-est" title="жиры и углеводы — оценка по составу">оценка</em>':'')
+        +(missTxt?' <em class="cl-est" title="не посчитано: '+pfEsc(missTxt)+'">не посчитано: '+pfEsc(missTxt)+'</em>':'')+'</span>'
       +'<span class="cl-kcal">'+m.kcal+' <em>ккал</em></span>'
       +'<span class="cl-prot">'+(m.protein||0)+' <em>г</em></span>'
-      // Запись без жиров и углеводов (ручной ввод) показывает прочерк — выдумывать
-      // ноль там, где человек просто не вводил цифру, нечестно.
-      +'<span class="cl-fat">'+(m.fat?'':'—')+' <em>'+(m.fat?'г':'')+'</em></span>'
-      +'<span class="cl-carb">'+(m.carb?'':'—')+' <em>'+(m.carb?'г':'')+'</em></span>'
+      +'<span class="cl-fat" title="'+pfEsc(fatTitle)+'">'+(fk?m.fat:'—')+' <em>'+(fk?'г':'')+'</em></span>'
+      +'<span class="cl-carb" title="'+pfEsc(carbTitle)+'">'+(ck?m.carb:'—')+' <em>'+(ck?'г':'')+'</em></span>'
+      +'<button class="cl-edit" title="Изменить запись" onclick="openRecordEditor('+i+')">✎</button>'
       +'<button class="cl-del" title="Удалить" onclick="deleteCalEntry('+i+')">✕</button>'
       +'</div>';
   });
   const logSum = fn => log.meals.reduce((s,m)=>s+(Number(fn(m))||0),0);
+  // Итог по жирам и углеводам считаем только по записям, где значения есть, и в
+  // подписи честно говорим, сколько записей вошло.
+  const prRoll = macroRollup(log.meals,'protein',null);
+  const faRoll = macroRollup(log.meals,'fat','f');
+  const cbRoll = macroRollup(log.meals,'carb','c');
   html+='<div class="cl-row total"><span class="cl-food">ИТОГО за день</span>'
     +'<span class="cl-kcal">'+log.total+' / 2000 <em>ккал</em></span>'
-    +'<span class="cl-prot">'+Math.round(logSum(m=>m.protein))+' <em>г</em></span>'
-    +'<span class="cl-fat">'+Math.round(logSum(m=>m.fat))+' <em>г</em></span>'
-    +'<span class="cl-carb">'+Math.round(logSum(m=>m.carb))+' <em>г</em></span></div></div>';
+    +'<span class="cl-prot">'+Math.round(prRoll.sum)+' <em>г</em></span>'
+    +'<span class="cl-fat">'+(faRoll.known?Math.round(faRoll.sum):'—')+' <em>'+(faRoll.known?'г':'')+'</em></span>'
+    +'<span class="cl-carb">'+(cbRoll.known?Math.round(cbRoll.sum):'—')+' <em>'+(cbRoll.known?'г':'')+'</em></span>'
+    +'</div></div>';
   // Цель дня по БЖУ — той же строкой, что и в карточках приёмов: без неё итог
-  // приходится сравнивать по памяти.
+  // приходится сравнивать по памяти. Неизвестное пишем словами, а не нулём.
   const mn = macroNorms(profileOf(data), data);
-  html+='<p class="mn-note">За день: белок '+Math.round(logSum(m=>m.protein))+' г, жиры '+
-    Math.round(logSum(m=>m.fat))+' г, углеводы '+Math.round(logSum(m=>m.carb))+' г — цель Б '+
+  html+='<p class="mn-note">За день: белок '+Math.round(prRoll.sum)+' г, жиры '+macroFactText(faRoll)+
+    ', углеводы '+macroFactText(cbRoll)+' — цель Б '+
     macroGoalNum(mn.protein)+' · Ж '+macroGoalNum(mn.fat)+' · У '+macroGoalNum(mn.carb)+' г.</p>';
-  const hint = macroHintText(mn, {protein:logSum(m=>m.protein), fat:logSum(m=>m.fat), carb:logSum(m=>m.carb)});
+  const miss = macroMissingText(log.meals, [faRoll, cbRoll]);
+  if(miss) html+='<p class="mn-note">'+pfEsc(miss)+'. Жиры и углеводы можно вписать руками: ✎ у записи.</p>';
+  const hint = macroHintText(mn, {protein: prRoll.total?prRoll.sum:undefined,
+    fat: faRoll.known?faRoll.sum:undefined, carb: cbRoll.known?cbRoll.sum:undefined});
   if(hint) html+='<p class="mn-note">'+pfEsc(hint)+'</p>';
   el.innerHTML=html;
   syncDayNav();
+}
+
+// ==================== КАРТОЧКА ЗАПИСИ ====================
+// Здесь видно, что в записи посчитано, а что нет и почему, и жиры с углеводами можно
+// вписать руками. Оценка по составу — не приговор: человек правит её, и правка
+// сохраняется вместе с дневником и уезжает в облако.
+function openRecordEditor(idx){
+  closeRecordEditor();
+  const day = data.calorieLog[viewDay()]; if(!day || !day.meals[idx]) return;
+  const m = day.meals[idx];
+  const fk = macroKnown(m,'fat','f'), ck = macroKnown(m,'carb','c');
+  const val = v => (v === undefined || v === null || v === '') ? '' : v;
+  const miss = (Array.isArray(m.estMiss) && m.estMiss.length) ? m.estMiss : [];
+  // Если запись без цифр и разбора ещё не было — разбираем прямо сейчас, чтобы
+  // человек видел, из чего сложилась бы оценка, и что именно не нашлось.
+  const probe = (!fk && !ck) ? mealMacroEstimate(m.food) : null;
+  const notFound = miss.length ? miss : (probe && probe.missing.length ? probe.missing : []);
+  let note = '';
+  if(m.est) note = 'Жиры и углеводы посчитаны по составу — это оценка, её можно поправить.';
+  else if(!fk && !ck) note = 'Жиры и углеводы у этой записи не указаны.';
+  else if(!fk || !ck) note = 'Указано не всё: ' + (fk ? '' : 'жиров нет. ') + (ck ? '' : 'углеводов нет.');
+  const html = '<div class="modal record-edit">'
+    + '<span class="close" data-close>✕</span>'
+    + '<h3>✎ Запись</h3>'
+    + '<p class="re-food">'+pfEsc(m.food||'—')+'</p>'
+    + (note ? '<p class="re-note">'+pfEsc(note)+'</p>' : '')
+    + (notFound.length ? '<p class="re-note">Не посчитано: '+pfEsc(notFound.join(', '))+'</p>' : '')
+    + '<div class="re-grid">'
+    +   '<label>Калории<input type="number" id="re-kcal" value="'+val(m.kcal)+'" placeholder="ккал"></label>'
+    +   '<label>Белок (г)<input type="number" id="re-prot" value="'+val(m.protein)+'" placeholder="г"></label>'
+    +   '<label>Жиры (г)<input type="number" step="0.1" id="re-fat" value="'+val(fk ? m.fat : undefined)+'" placeholder="если знаете"></label>'
+    +   '<label>Углеводы (г)<input type="number" step="0.1" id="re-carb" value="'+val(ck ? m.carb : undefined)+'" placeholder="если знаете"></label>'
+    + '</div>'
+    + '<p class="re-note">Пустое поле — «не знаю»: тогда в дневнике стоит прочерк, а не ноль.</p>'
+    + '<div class="re-actions">'
+    +   '<button class="btn btn-primary" type="button" onclick="saveRecordEdit('+idx+')">Сохранить</button>'
+    +   '<button class="btn btn-outline" type="button" data-close>Отмена</button>'
+    + '</div></div>';
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay'; modal.id = 'record-edit-modal';
+  modal.innerHTML = html;
+  modal.addEventListener('click', e => {
+    if(e.target === modal || e.target.hasAttribute('data-close') || (e.target.classList && e.target.classList.contains('close')))
+      closeRecordEditor();
+  });
+  // Esc закрывает окно: это ожидаемое поведение любого окна в приложении.
+  document.addEventListener('keydown', recordEditKey);
+  document.body.appendChild(modal);
+}
+function recordEditKey(e){ if(e.key === 'Escape') closeRecordEditor(); }
+function closeRecordEditor(){
+  const el = document.getElementById('record-edit-modal'); if(el) el.remove();
+  document.removeEventListener('keydown', recordEditKey);
+}
+// Сохранение правки. Пустое поле стирает значение — «не знаю» — и в дневнике снова
+// прочерк: ноль вместо неизвестного не показываем нигде.
+function saveRecordEdit(idx){
+  const day = data.calorieLog[viewDay()]; if(!day || !day.meals[idx]) return;
+  const m = day.meals[idx];
+  const k = macroField('re-kcal'), p = macroField('re-prot');
+  const f = macroField('re-fat'), c = macroField('re-carb');
+  if(k !== undefined) m.kcal = Math.round(k);
+  if(p !== undefined) m.protein = Math.round(p*10)/10;
+  if(f !== undefined) m.fat = Math.round(f*10)/10; else delete m.fat;
+  if(c !== undefined) m.carb = Math.round(c*10)/10; else delete m.carb;
+  // Правка руками снимает пометку оценки: теперь это цифры человека. И ноль,
+  // вписанный руками, — тоже настоящее значение, а не «не знаю».
+  delete m.est; delete m.estMiss; delete m.calc;
+  if(f !== undefined || c !== undefined) m.manual = true;
+  day.total = day.meals.reduce((s,x) => s + (Number(x.kcal)||0), 0);
+  fdQuickInvalidate();
+  saveData(data); renderTodayCalLog(); renderDashboard();
+  closeRecordEditor();
+  showToast('Запись поправлена');
 }
 
 // ==================== СПИСОК ПОКУПОК ====================
@@ -9694,6 +10642,10 @@ function mergeData(base,incoming){
   if(keepOwner) out.meta.ownerUid = keepOwner; else delete out.meta.ownerUid;
   if(keepLocalOnly) out.meta.localOnly = true; else delete out.meta.localOnly;
   _lastMergeStats = stats;
+  // Записи могли приехать из копии или из облака без жиров и углеводов: состав у них
+  // описан словами, значит его можно посчитать здесь же — чтобы цифры появились сразу
+  // и уехали обратно вместе с данными (см. macroEstimateDiary).
+  try { macroEstimateDiary(out, {silent:true}); } catch(e) {}
   return out;
 }
 // Короткий и честный перечень того, что приехало из файла: сообщение «Копия
@@ -10227,7 +11179,12 @@ async function notifyOnVisible(){
 // ==================== INIT ====================
 applyTheme(currentTheme());
 refreshPlans();
+// Оценка жиров и углеводов по составу — до первой отрисовки: у записей, где состав
+// описан словами, цифры появляются сразу и сразу видны в дневнике (см. macroEstimateDiary).
+try { macroEstimateDiary(data); } catch(e) { console.warn('[БЖУ] оценка по составу не выполнена:', e && e.message); }
 renderDashboard();
+// Жиры и углеводы в карточке калорий остаются в том же состоянии, что выбрал человек.
+applyDashMacros();
 initFoodCalc();
 initNotes();
 initHub();
@@ -12377,7 +13334,7 @@ const TOUR_SERIES = [
   { id:'dashboard', tab:'dashboard', title:'Главная', steps:[
     // Порядок на Главной — решение владельца: плитка → полоска разделов → молния →
     // блоки самой Главной.
-    { target:'#dash-summary', text:() => 'Вот что есть внутри и куда нажимать. Это плитка калорий и белка: дата, кольцо с калориями и строки «Норма калорий» и «Белок». Заполняй приёмы пищи, чтобы видеть, сколько осталось.' },
+    { target:'#dash-summary', text:() => 'Вот что есть внутри и куда нажимать. Это плитка калорий и белка: дата, кольцо с калориями и строки «Норма калорий» и «Белок». Заполняй приёмы пищи, чтобы видеть, сколько осталось. Плитка интерактивная: нажми на неё (или на стрелку в левом нижнем углу), чтобы увидеть жиры и углеводы — по умолчанию они свёрнуты.' },
     { target:'#main-nav .nav-item[data-page="dashboard"]', text:() => 'Основные разделы всегда внизу: '+(navLabelsText()||'Главная, Питание, Тренировки')+'. Нажми на раздел, чтобы перейти в него.' },
     { target:'#nav-hub', text:'Это кнопка — нажми на молнию: из неё открываются Прогресс, Фото, Покупки, Настройки и «Другое».' },
     { target:'#dash-meals', text:'Здесь приёмы пищи на день. Нажми «＋» у нужного приёма — откроется дневник, куда вписать еду.' },

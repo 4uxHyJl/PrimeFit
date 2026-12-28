@@ -1,6 +1,6 @@
 {
   "name": "primefit-apk",
-  "version": "1.28.0",
+  "version": "1.28.1",
   "private": true,
   "description": "Оболочка PrimeFit для Android: та же страница, но как обычное приложение",
   "scripts": {

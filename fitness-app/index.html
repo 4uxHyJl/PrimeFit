@@ -621,6 +621,18 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .fact-bar{height:5px;border-radius:3px;background:var(--track);overflow:hidden}
   .fact-bar i{display:block;height:100%;border-radius:3px;background:var(--accent);
     transition:width .5s cubic-bezier(.4,0,.2,1)}
+  /* Три полоски БЖУ — один блок во всю ширину карточки. Внутри три равные
+     колонки, поэтому полоски не разъезжаются: на широком экране стоят рядом,
+     на узком встают друг под друга, но всегда вместе. */
+  .macro-facts{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+    gap:16px 18px;align-items:start}
+  #dash-protein-bar{background:var(--accent)}
+  #dash-fat-bar{background:var(--yellow)}
+  #dash-carb-bar{background:var(--blue)}
+  /* Строка фактов по БЖУ во всю ширину: появляется только тогда, когда есть
+     о чём сказать (см. macroHintText). */
+  .macro-hint{grid-column:1/-1;font-size:12px;line-height:1.5;color:var(--text2)}
+  .set-warn{color:var(--yellow)}
 
   /* ---------- Блоки приёмов пищи ---------- */
   .dash-meals{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
@@ -635,6 +647,14 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .meal-h .mk{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;
     letter-spacing:-.2px;white-space:nowrap;text-align:right}
   .meal-h .mk em{font-style:normal;color:var(--text3);font-weight:400;font-size:11.5px;display:block}
+  /* Строка «Б / Ж / У» в карточке приёма: факт по приёму и цель на день. Стоит
+     сразу под заголовком, поэтому видна и в свёрнутой карточке. */
+  .meal-macros{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;
+    padding:0 14px 10px 14px;font-size:12px;color:var(--text2)}
+  .meal-macros .md-c{font-variant-numeric:tabular-nums}
+  .meal-macros .md-c em{font-style:normal;color:var(--text3);margin-right:4px}
+  .meal-macros .md-c b{font-weight:650;color:var(--text)}
+  .meal-macros .md-goal{margin-left:auto;color:var(--text3);font-size:11.5px}
   .addbtn{width:30px;height:30px;flex:0 0 30px;border-radius:10px;border:1px solid var(--border);
     background:var(--surface2);color:var(--accent);display:grid;place-items:center;cursor:pointer;
     font-size:17px;line-height:1;padding:0;transition:.16s}
@@ -773,17 +793,17 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   /* ---------- Записи за сегодня: список вместо таблицы ---------- */
   .callog{background:var(--surface);border:1px solid var(--border);
     border-radius:var(--radius);overflow:hidden;margin-bottom:8px}
-  .cl-row{display:grid;grid-template-columns:56px 96px minmax(0,1fr) 78px 70px 34px;
+  .cl-row{display:grid;grid-template-columns:56px 96px minmax(0,1fr) 78px 62px 62px 62px 34px;
     align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--border-light);font-size:13.5px}
   .cl-row:first-child{border-top:0}
   .cl-row.head{font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--text3);
     font-weight:700;background:var(--surface2)}
-  .cl-row.total{background:var(--surface2);font-weight:700;grid-template-columns:minmax(0,1fr) auto auto}
+  .cl-row.total{background:var(--surface2);font-weight:700;grid-template-columns:minmax(0,1fr) auto auto auto auto}
   .cl-time{color:var(--text2);font-variant-numeric:tabular-nums}
   .cl-meal{color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .cl-food{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .cl-kcal,.cl-prot{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .cl-kcal em,.cl-prot em{font-style:normal;color:var(--text3);font-size:11px}
+  .cl-kcal,.cl-prot,.cl-fat,.cl-carb{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .cl-kcal em,.cl-prot em,.cl-fat em,.cl-carb em{font-style:normal;color:var(--text3);font-size:11px}
   .cl-del{width:26px;height:26px;border-radius:8px;border:1px solid var(--border);background:none;
     color:var(--text3);cursor:pointer;font-size:12px;line-height:1;padding:0;transition:.16s}
   .cl-del:hover{border-color:var(--red);color:var(--red);background:var(--red-bg)}
@@ -958,6 +978,29 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .fd-info{flex:none;width:20px;height:20px;border-radius:50%;border:1px solid var(--border);
     background:none;color:var(--text3);font:600 11px/1 inherit;cursor:pointer;padding:0}
   .fd-info:hover{border-color:var(--accent);color:var(--accent)}
+  /* ---------- Быстрая запись: недавнее, частое, избранное ---------- */
+  .fd-quick{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+  .fd-quick[hidden]{display:none}
+  .fd-quick-hint{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);
+    font-weight:700}
+  .fd-quick-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .fd-quick-list{display:flex;flex-direction:column;gap:4px}
+  .fd-quick-row{display:flex;align-items:center;gap:6px;background:var(--surface2);
+    border:1px solid var(--border-light);border-radius:var(--radius-sm)}
+  .fd-quick-main{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px;background:none;border:0;
+    color:var(--text);font-family:var(--font);font-size:13px;text-align:left;cursor:pointer;
+    padding:9px 10px}
+  .fd-quick-main:hover{color:var(--accent)}
+  .fd-quick-main .fq-n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fd-quick-main .fq-p{color:var(--text3);font-size:11.5px;flex:none}
+  .fd-quick-main .fq-k{margin-left:auto;color:var(--text2);font-size:12px;flex:none;
+    font-variant-numeric:tabular-nums}
+  /* Звёздочка избранного: одна и та же в подсказках, плитках блюд и быстром списке. */
+  .fd-star{flex:none;width:26px;height:26px;margin-right:6px;border-radius:8px;border:0;background:none;
+    color:var(--text3);font-size:15px;line-height:1;cursor:pointer;padding:0}
+  .fd-star:hover{color:var(--yellow)}
+  .fd-star.on{color:var(--yellow)}
+  .fd-star.sug,.fd-star.tile{margin-right:0;margin-left:2px}
   .fd-none{padding:10px 14px;font-size:12.5px;color:var(--text3)}
   .fd-plate{display:flex;flex-direction:column;gap:6px}
   .fd-row{display:flex;align-items:center;gap:8px;background:var(--surface2);
@@ -1212,6 +1255,8 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .mn-week{margin:0 0 10px;font-size:12.5px;color:var(--text2);line-height:1.6}
   .mn-week b{color:var(--accent)}
   .mn-note{font-size:11.5px;color:var(--text3);margin:8px 0 0;line-height:1.55}
+/* На широком экране жиры и углеводы видны столбцами таблицы — строка-дубль не нужна. */
+.mn-macros{display:none}
   .mn-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
   .mn-del{color:var(--red);border-color:var(--border-light);padding:2px 7px;line-height:1.2}
   /* Длинное название продукта («Тунец консервированный», «Нут консервированный»)
@@ -1452,12 +1497,14 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   /* Кружок пункта меню-полукруга. Диаметр лежит в переменной, потому что от него
      считается раскладка (layoutHub читает --hub-circle): пункты стоят дугой, и шаг
      между соседями обязан быть не меньше диаметра, иначе иконки наезжают друг на
-     друга. 38 точек, а не 46: в вертикали над полоской разделов всего около 40
-     точек высоты, и пять кружков по 46 там физически не расходятся — соседние
-     налезали друг на друга на 31 точку. */
-  :root{--hub-circle:38px}
+     друга. 46 точек — нормальный размер для пальца. Раньше здесь стояло жёсткое 38:
+     столько влезало в горизонталь 640x360, но на обычном телефоне и тем более на
+     узком окне 346x526 кружки выглядели мелкими и тесными. Теперь 46 — это верхняя
+     граница: layoutHub сам уменьшает диаметр (до 34), если места на экране меньше,
+     и всегда оставляет между пунктами зазор HUB_GAP. */
+  :root{--hub-circle:46px;--hub-cell:64px}
   .hub-item{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;
-    display:flex;flex-direction:column;align-items:center;gap:3px;width:52px;padding:0;
+    display:flex;flex-direction:column;align-items:center;gap:3px;width:var(--hub-cell);padding:0;
     background:none;border:0;cursor:pointer;font:inherit;opacity:0;
     transition:opacity .18s}
   .hub-menu.open .hub-item{opacity:1;animation:hub-in .3s cubic-bezier(.2,.9,.3,1.25) both;
@@ -1470,10 +1517,14 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     box-shadow:0 8px 20px rgba(var(--shadow-rgb),.5),0 0 16px rgba(var(--accent-rgb),.3)}
   .hub-item:active .hi-circle{transform:scale(.94)}
   .hub-item:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:14px}
-  .hi-circle svg{width:19px;height:19px;stroke:currentColor;fill:none;
+  .hi-circle svg{width:22px;height:22px;stroke:currentColor;fill:none;
     stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .hi-label{font-size:9px;line-height:1.15;color:var(--text2);text-align:center;
-    max-width:58px;font-weight:600}
+  /* Подпись пункта. Ширина та же, что у ячейки: подпись не должна обрезаться ни
+     многоточием, ни краем экрана — «Прогресс» и «Настройки» обязаны читаться
+     целиком. Перенос по словам запрещён (white-space:normal разрешён только как
+     запасной вариант для очень узкого окна), поэтому сначала уменьшается кружок. */
+  .hi-label{font-size:10px;line-height:1.2;color:var(--text2);text-align:center;
+    max-width:var(--hub-cell);font-weight:600;overflow-wrap:break-word;hyphens:none}
   .hub-item.active .hi-circle{background:var(--accent-bg);border-color:var(--accent)}
   .hub-item.active .hi-label{color:var(--accent)}
   @keyframes hub-in{from{opacity:0;transform:translate(-50%,-50%) scale(.5)}
@@ -1647,11 +1698,11 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     .mini-label{grid-column:1;grid-row:2;font-size:9.5px;white-space:nowrap}
     .mini-stat strong{grid-column:1;grid-row:3;font-size:15px}
     .mini-note{display:none}
-    .cl-row{grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px 10px;padding:11px 12px;
-      grid-template-areas:"food food kcal del" "time meal prot del"}
+    .cl-row{grid-template-columns:auto minmax(0,1fr) auto auto auto auto;gap:4px 10px;padding:11px 12px;
+      grid-template-areas:"food food kcal del" "time meal prot fat carb"}
     .cl-row.head{display:none}
-    .cl-row.total{grid-template-columns:minmax(0,1fr) auto auto;
-      grid-template-areas:"food kcal prot"}
+    .cl-row.total{grid-template-columns:minmax(0,1fr) auto auto auto auto;
+      grid-template-areas:"food kcal prot fat carb"}
     /* Список идёт по часам, поэтому время видно и на телефоне. */
     .cl-time{grid-area:time;font-size:11.5px;color:var(--text2)}
     .cl-food{grid-area:food;font-size:14px;font-weight:600;white-space:normal}
@@ -1659,7 +1710,9 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     .cl-kcal{grid-area:kcal;font-size:14px}
     .cl-kcal em{display:none}
     .cl-prot{grid-area:prot;font-size:11.5px;color:var(--text3)}
-    .cl-row.total .cl-prot{font-size:13px;color:var(--text)}
+    .cl-fat{grid-area:fat;font-size:11.5px;color:var(--text3)}
+    .cl-carb{grid-area:carb;font-size:11.5px;color:var(--text3)}
+    .cl-row.total .cl-prot,.cl-row.total .cl-fat,.cl-row.total .cl-carb{font-size:13px;color:var(--text)}
     .cl-del{grid-area:del;align-self:center}
     .dashboard-quick-actions .btn{flex:1 1 auto;justify-content:center;font-size:11.5px;padding:8px 10px}
     .dashboard-lower{grid-template-columns:1fr;gap:10px}
@@ -1677,6 +1730,11 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
        поэтому на телефоне ей нужны те же узкие отступы, что и остальным таблицам:
        с отступами 14px она не влезала в экран 360 px и уезжала вбок. */
     .table-wrap th,.table-wrap td,#nutrition-content th,#nutrition-content td{padding:10px 11px;font-size:12.5px}
+    /* Столбцы «Жиры» и «Углев.» на узком экране скрыты: с ними таблица меню
+       вылезала за край на 44–68 px. Сами цифры дня видны строкой ниже
+       (.mn-macros), поэтому ничего не теряется. */
+    #nutrition-content .mn-fat,#nutrition-content .mn-carb{display:none}
+    .mn-macros{display:block}
     .install-banner{bottom:calc(84px + var(--sab));flex-wrap:wrap;padding:13px 14px;gap:11px}
     .install-banner .ib-icon{width:40px;height:40px;border-radius:11px}
     .install-banner .ib-text{flex:1 1 calc(100% - 90px)}
@@ -1893,14 +1951,27 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
           <div class="fact-bar"><i class="progress-bar-fill green" id="dash-cal-bar" style="width:0%"></i></div>
         </div>
         <div class="fact">
-          <div class="row"><span class="fact-k">Белок</span><span class="fact-v" id="dash-protein">— <small>из 140–160 г</small></span></div>
-          <div class="fact-bar"><i id="dash-protein-bar" style="width:0%"></i></div>
-        </div>
-        <div class="fact">
           <div class="row"><span class="fact-k">Вес</span><span class="fact-v" id="dash-weight">— <small>кг</small></span></div>
           <div class="row"><span class="card-delta neutral" id="dash-weight-delta">загрузка...</span><span class="fact-k" id="dash-goal-note">цель —</span></div>
           <div class="fact-bar"><i class="progress-bar-fill orange" id="dash-weight-bar" style="width:0%"></i></div>
         </div>
+        <!-- Три полоски БЖУ стоят одним блоком во всю ширину: так они остаются
+             рядом друг с другом и в портрете, и в горизонтали. -->
+        <div class="macro-facts">
+          <div class="fact">
+            <div class="row"><span class="fact-k">Белок</span><span class="fact-v" id="dash-protein">— <small>норма не задана</small></span></div>
+            <div class="fact-bar"><i id="dash-protein-bar" style="width:0%"></i></div>
+          </div>
+          <div class="fact">
+            <div class="row"><span class="fact-k">Жиры</span><span class="fact-v" id="dash-fat">— <small>норма не задана</small></span></div>
+            <div class="fact-bar"><i id="dash-fat-bar" style="width:0%"></i></div>
+          </div>
+          <div class="fact">
+            <div class="row"><span class="fact-k">Углеводы</span><span class="fact-v" id="dash-carb">— <small>норма не задана</small></span></div>
+            <div class="fact-bar"><i id="dash-carb-bar" style="width:0%"></i></div>
+          </div>
+        </div>
+        <div class="fact macro-hint" id="dash-macro-hint" hidden></div>
       </div>
     </div>
 
@@ -1963,6 +2034,9 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
         <button type="button" class="fd-tab active" data-scope="prod" onclick="fdSetScope('prod')">Продукты</button>
         <button type="button" class="fd-tab" data-scope="dish" onclick="fdSetScope('dish')">Готовые блюда</button>
       </div>
+      <!-- Недавнее, частое и избранное — самым первым: повтор привычной порции
+           делается одним нажатием, обычный поиск при этом никуда не девается. -->
+      <div class="fd-quick" id="fd-quick"></div>
       <div class="fd-search-row"><input type="text" id="fd-search" placeholder="творог, гречка, яйцо, куриная грудка…" autocomplete="off" spellcheck="false"></div>
       <div class="fd-chips" id="fd-chips"></div>
       <div class="fd-cat-hint" id="fd-cat-hint" hidden></div>
@@ -2396,7 +2470,7 @@ function ruDayMonth(key){
 const defaultProfile = {
   name:'', sex:'m', age:0, height:0, goalWeight:0, waistGoal:0, neck:0, hips:0, activity:'light',
   goalKind:'lose', equipment:'home',
-  kcalNorm:0, proteinNorm:0, onboarded:false,
+  kcalNorm:0, proteinNorm:0, fatNorm:0, carbNorm:0, onboarded:false,
   // Открытые темы и отметки о показанных достижениях едут в облако вместе с
   // профилем: переустановка не должна отбирать заработанное. devMode — служебный
   // флаг: его выставляет владелец в облаке, в приложении такой кнопки нет.
@@ -2867,6 +2941,75 @@ function calcProteinNorm(weight, p){
   const w = Number(weight)||0;
   return w ? Math.round(w*goalOf(p).protein) : 0;
 }
+// Жиры считаем от веса, а не от калорий: 0,9 г на килограмм — середина accepted-коридора
+// 0,8–1,1 г/кг (ниже 0,8 г/кг ВОЗ держит только минимально необходимым, выше 1,1 г/кг
+// при похудении остаётся слишком мало калорий на углеводы). Цифра не зависит от цели:
+// жир нужен для гормонов и усвоения витаминов, и при наборе он не растёт сам по себе.
+const FAT_G_PER_KG = 0.9;
+// Углеводы — не «сколько-то на килограмм», а остаток калорий дня: 4 ккал на грамм.
+// Смысл правила простой: белок и жир человек получает по норме, а углеводы добирают
+// ровно то, что осталось до калорийности, — иначе сумма макросов не сходится с ккал.
+const CARB_KCAL_PER_G = 4;
+function calcFatNorm(weight, p){
+  const w = Number(weight)||0;
+  return w ? Math.round(w*FAT_G_PER_KG) : 0;
+}
+function calcCarbNorm(kcalNorm, proteinNorm, fatNorm, weight){
+  // Без веса (а значит, и без личной нормы калорий) остаток не считается: выдумывать
+  // чужие граммы нельзя, поэтому — ноль и честная подпись, а не «средняя норма».
+  if(!(Number(weight) > 0)) return 0;
+  const kcal = Number(kcalNorm)||0, prot = Number(proteinNorm)||0, fat = Number(fatNorm)||0;
+  if(!(kcal > 0)) return 0;
+  const left = kcal - prot*4 - fat*9;
+  // Остаток отрицательный — белок и жир уже съели всю калорийность. Ноль честнее
+  // минуса: минус на экране человек читает как ошибку приложения, а не как сигнал
+  // «нормы не сходятся, проверь их». О том, что остатка не хватило, говорит подпись.
+  if(left <= 0) return 0;
+  return Math.round(left/CARB_KCAL_PER_G);
+}
+// Нормы БЖУ в одном месте: правило «руками или авто» и «чего не хватает для расчёта»
+// должны быть одинаковыми на главной, в настройках, в дневнике и в меню.
+function macroNorms(prof, d){
+  const p = prof || profileOf(d);
+  const w = latestWeight(d || data);
+  const kcal = Number(p.kcalNorm)||0;
+  const protein = Math.round(Number(p.proteinNorm)||0) || calcProteinNorm(w, p);
+  const fat = Math.round(Number(p.fatNorm)||0) || calcFatNorm(w, p);
+  const carb = Math.round(Number(p.carbNorm)||0) || calcCarbNorm(kcal, protein, fat, w);
+  // Остаток посчитался, но вышел нулевым — значит, белок и жир уже заняли всю
+  // калорийность. Это не «нет данных», и подписывать это прочерком нельзя.
+  const carbClamped = !(Number(p.carbNorm) > 0) && !carb && w > 0 && kcal > 0;
+  return {kcal:kcal, protein:protein, fat:fat, carb:carb,
+          personal:normIsPersonal(p, d), carbClamped:carbClamped};
+}
+// Остаток калорий после белка и жиров — одной строкой: и на экране питания, и в
+// подсказке дневника эта фраза должна звучать одинаково.
+function carbLeftText(n){
+  const left = (Number(n.kcal)||0) - (Number(n.protein)||0)*4 - (Number(n.fat)||0)*9;
+  if(left > 0) return '';
+  const over = Math.abs(left);
+  return 'На белок и жиры уходит вся норма и ещё '+over+' ккал — углеводов в остатке нет: '+
+         'уменьши белок или жиры либо прибавь калорийность.';
+}
+// Подсказка по БЖУ — только фактами: «белка 60 г при цели 150 г», «жиров 120 г — на
+// 40 г выше нормы». Ни «полезно/вредно», ни советов про характер: человек сам решает,
+// что делать. Если всё в порядке, функция молчит и лишний раз не пристаёт.
+const MACRO_LABELS = {protein:'белка', fat:'жиров', carb:'углеводов'};
+function macroHintText(mn, fact){
+  const out = [];
+  Object.keys(MACRO_LABELS).forEach(k => {
+    const goal = Math.round(Number(mn[k])||0);
+    if(!goal) return;
+    const have = Math.round(Number(fact[k])||0);
+    const diff = have - goal;
+    // «Близко к норме» — в пределах 10%: считать граммы на таком разбеге смысла нет,
+    // а придираться к человеку из-за десяти граммов — тем более.
+    if(Math.abs(diff) <= Math.max(5, goal*0.1)) return;
+    if(diff > 0) out.push(MACRO_LABELS[k]+' '+have+' г — на '+diff+' г выше нормы');
+    else out.push(MACRO_LABELS[k]+' '+have+' г при цели '+goal+' г');
+  });
+  return out.join('; ');
+}
 // Профиль читается через эту функцию, а не напрямую: она достраивает недостающие
 // поля и пересчитывает нормы, если человек не задал их руками.
 function profileOf(d){
@@ -2874,6 +3017,9 @@ function profileOf(d){
   const w = latestWeight(d);
   if(!(Number(p.kcalNorm) > 0)) p.kcalNorm = calcKcalNorm(p, w);
   if(!(Number(p.proteinNorm) > 0)) p.proteinNorm = calcProteinNorm(w, p);
+  if(!(Number(p.fatNorm) > 0)) p.fatNorm = calcFatNorm(w, p);
+  // Углеводы считаются от уже найденных норм: это остаток калорий, а не своя цифра.
+  if(!(Number(p.carbNorm) > 0)) p.carbNorm = calcCarbNorm(p.kcalNorm, p.proteinNorm, p.fatNorm, w);
   return p;
 }
 // Норма бывает личной и «общей». Личная считается из роста, возраста и веса; если
@@ -2925,7 +3071,10 @@ function normalizeData(d){
     if(!Array.isArray(day.meals)) day.meals = [];
     day.meals = day.meals.filter(m => m && typeof m === 'object').map(m => ({
       meal: m.meal, food: m.food, time: m.time,
-      kcal: Number(m.kcal)||0, protein: Number(m.protein)||0
+      kcal: Number(m.kcal)||0, protein: Number(m.protein)||0,
+      // Жиры и углеводы записи знает не каждая: старые записи и ручной ввод их не
+      // несут, и тогда честнее ноль, чем NaN в сумме дня.
+      fat: Number(m.fat)||0, carb: Number(m.carb)||0
     }));
     day.total = Number(day.total)||0;
   });
@@ -2993,6 +3142,10 @@ function normalizeData(d){
   const menu = out.menu;
   menu.week = typeof menu.week === 'string' ? menu.week : '';
   menu.norm = Number(menu.norm)||0;
+  // Норма белка, под которую собрано меню: с ней меню пересобирается, когда белок
+  // меняют в настройках. У меню из прежней версии её нет — считаем её нулём, и
+  // menuEnsure соберёт меню заново уже с учётом белка.
+  menu.protNorm = Number(menu.protNorm)||0;
   if(!menu.days || typeof menu.days !== 'object' || Array.isArray(menu.days)) menu.days = {};
   Object.keys(menu.days).forEach(k => {
     const day = menu.days[k];
@@ -3001,6 +3154,7 @@ function normalizeData(d){
     day.meals = day.meals.filter(m => m && typeof m === 'object').map(m => ({
       meal: String(m.meal || 'Приём'), food: String(m.food || ''),
       kcal: Number(m.kcal)||0, protein: Number(m.protein)||0,
+      fat: Number(m.fat)||0, carb: Number(m.carb)||0,
       // custom — блюдо из прежней версии с неразобранным составом: у него есть текст
       // и цифры человека, но нет продуктов, и терять его нельзя. Поле появляется
       // только у таких блюд, чтобы форма меню не менялась от одного лишь чтения.
@@ -3010,6 +3164,8 @@ function normalizeData(d){
     })).filter(m => m.items.length || m.custom);
     day.total = Number(day.total)||0;
     day.protein = Number(day.protein)||0;
+    day.fat = Number(day.fat)||0;
+    day.carb = Number(day.carb)||0;
   });
   if(!menu.edited || typeof menu.edited !== 'object' || Array.isArray(menu.edited)) menu.edited = {};
   if(!menu.bought || typeof menu.bought !== 'object' || Array.isArray(menu.bought)) menu.bought = {};
@@ -3022,6 +3178,26 @@ function normalizeData(d){
   ['themes','themeSeen'].forEach(k => {
     out.profile[k] = Array.isArray(out.profile[k]) ? out.profile[k].filter(x => typeof x === 'string') : [];
   });
+  // Избранное — список названий продуктов и блюд (и своих, и из базы). Пустую строку
+  // и повтор из чужой копии выбрасываем: список должен оставаться списком.
+  out.profile.favFoods = (Array.isArray(out.profile.favFoods) ? out.profile.favFoods : [])
+    .filter(x => typeof x === 'string' && x.trim())
+    .map(x => x.trim().slice(0,60))
+    .filter((x,i,a) => a.indexOf(x) === i);
+  // Привычные порции: «сколько я этого обычно ем». Кривую запись из чужой копии
+  // выбрасываем, чтобы она не сломала подстановку порции в тарелку.
+  const lastPortions = (out.profile.lastPortions && typeof out.profile.lastPortions === 'object'
+    && !Array.isArray(out.profile.lastPortions)) ? out.profile.lastPortions : {};
+  const portionsClean = {};
+  Object.keys(lastPortions).slice(0, 120).forEach(k => {
+    const rec = lastPortions[k];
+    if(!rec || typeof rec !== 'object' || Array.isArray(rec)) return;
+    const g = Math.max(0, Math.round(Number(rec.g)||0));
+    const q = Math.max(0, Math.round(Number(rec.q)||0));
+    if(!g && !q) return;
+    portionsClean[String(k).slice(0,80)] = q ? {q:q, g:g} : {g:g};
+  });
+  out.profile.lastPortions = portionsClean;
   // Свои продукты и блюда: добавленное человеком. Кривую строку из чужой копии
   // выбрасываем, чтобы одна такая запись не уронила поиск, а цифры приводим к числам.
   out.profile.customFoods = (Array.isArray(out.profile.customFoods) ? out.profile.customFoods : [])
@@ -4374,12 +4550,31 @@ function renderHubItems(){
 //           диаметра — и соседние пункты накладываются друг на друга. Это то
 //           самое правило владельца «иконки не перекрывают друг друга»;
 //           проверяет его dev/verify_layout.js попарно.
-// Дуга = шаг*(n-1) — это длина окружности; переводим её в угол и делим пополам.
-function hubHalfAngle(rr, n, cap, need){
+// Дуга рейла: пункты стоят на окружности радиуса rr, и расстояние между соседями по
+// дуге (хорда) обязано быть не меньше диаметра кружка — иначе «иконки налезают друг
+// на друга». Возвращает половину раствора дуги в ГРАДУСАХ и считается от трёх
+// пределов:
+//   по шагу   — сколько нужно, чтобы соседи разошлись ровно на need;
+//   по ширине — пункты не должны заходить на сам рейл (x не ближе marginX к нему);
+//   по высоте — весь ряд должен остаться в окне (roomY — сколько точек есть вверх и
+//               вниз от центра кнопки до края с запасом на высоту пункта).
+// Раньше здесь стоял предел asin((rr−10)/rr) «дальше центра экрана не надо». Он
+// резал раствор даже тогда, когда места хватало: в окне 667×375 дуга получала
+// половину раствора 31.6° вместо нужных 59.5°, кружки сходились на 23 точки и
+// налезали друг на друга. Это и была ошибка, которую видно на узком окне.
+// cap — общий предел раствора: дуга не должна разворачиваться на полкруга и
+// уходить назад за кнопку.
+// Нечисловые пределы отбрасываем: одно NaN превратило бы стили в NaN.
+function hubHalfAngle(rr, n, cap, need, roomY, marginX){
   if(!(rr > 0) || n < 2) return 0;
-  const arcAngle = (need * (n - 1)) / rr;         // радианы
-  const maxSpread = Math.asin(Math.min(1, (rr - 10) / rr)); // дальше центра экрана не надо
-  return Math.min(cap, Math.min(arcAngle, maxSpread) * 90 / Math.PI);
+  const rg = x => x*180/Math.PI;
+  // Половина раствора под шаг: длина дуги need*(n-1) делится на радиус, а потом
+  // полученный ПОЛНЫЙ угол ещё раз пополам — функция возвращает половину раствора.
+  const halfNeed = ((need*(n-1))/rr)*90/Math.PI;
+  const halfWidth = rg(Math.acos(Math.min(1, Math.max(0, marginX)/rr)));
+  const halfHeight = rg(Math.asin(Math.min(1, Math.max(0.08, (roomY||0)/rr))));
+  const half = Math.min(cap, halfNeed, halfWidth, halfHeight);
+  return isFinite(half) && half > 0 ? Math.max(6, half) : 6;
 }
 // Радиус купола: самый маленький из пределов. Нижняя граница задаётся вызовом:
 // в рейле меню раскрывается вбок и ему нужен запас побольше, а в куполе радиус
@@ -4396,16 +4591,87 @@ function hubRadius(limits, minR){
 // Размеры ячейки пункта меню-полукруга берём замером по факту, а не числом в коде:
 // диаметр кружка лежит в --hub-circle, подпись может занять одну строку или две, и
 // любое расхождение с раскладкой сразу превращается в наложение иконок. Возвращает
-// половину высоты ячейки (для расчёта, докуда дуге можно опуститься) и шаг между
-// соседями (не меньше диаметра кружка — иначе кружки налезают друг на друга).
-function hubItemMetrics(items){
-  const el=items && items[0];
-  if(!el) return { half:28, need:38 };
-  const h=el.getBoundingClientRect().height;
-  const circle=el.querySelector('.hi-circle');
-  const d=circle ? circle.getBoundingClientRect().width : 38;
-  // Шаг по умолчанию — диаметр кружка плюс точка запаса.
-  return { half:(h>4?h:56)/2, need:(d>10?d:38)+1 };
+// половину высоты ячейки (для расчёта, докуда дуге можно опуститься), диаметр кружка
+// и шаг между соседями (не меньше диаметра плюс зазор — иначе кружки налезают).
+//
+// ВАЖНО: всё считается от размера окна и от ширины текста подписи, а НЕ замером
+// готовой ячейки. Замер врёт по двум причинам, и обе уже приводили к ошибкам:
+//   1) у пунктов идёт анимация появления с масштабом от .5 до 1, и прямоугольник
+//      во время неё меньше настоящего;
+//   2) сразу после смены --hub-circle браузер ещё отдаёт ПРЕЖНЮЮ ширину кружка —
+//      даже offsetWidth. Из-за этого на узком окне в расчёт попадал кружок 46 вместо
+//      38, раствор дуги выходил 10° вместо 60°, и меню вырождалось в ряд.
+// Поэтому: ширину подписи меряем на скрытом образце с тем же шрифтом (её не
+// ограничивает ячейка), высоту ячейки собираем из кружка, зазора и строк подписи.
+const HUB_CIRCLE_MAX = 46, HUB_CIRCLE_MIN = 34, HUB_GAP = 12, HUB_PAD = 12;
+const HUB_CELL_MAX = 64, HUB_CELL_MIN = 40;
+let _hubFont=null;
+function hubLabelFont(items){
+  if(_hubFont) return _hubFont;
+  const l=items && items[0] && items[0].querySelector('.hi-label');
+  const cs=l?getComputedStyle(l):null;
+  _hubFont = cs
+    ? {weight:cs.fontWeight, size:cs.fontSize, lh:parseFloat(cs.lineHeight)||12, family:cs.fontFamily}
+    : {weight:'600', size:'10px', lh:12, family:'sans-serif'};
+  return _hubFont;
+}
+// Настоящая ширина самой длинной подписи («Прогресс», «Настройки»). Меряется на
+// скрытом образце: у самой подписи ширина ограничена ячейкой, и при узкой ячейке
+// scrollWidth показывает перенос, а не текст.
+function hubLabelNeed(items){
+  const f=hubLabelFont(items);
+  const probe=document.createElement('span');
+  probe.style.cssText='position:fixed;left:-10000px;top:0;visibility:hidden;white-space:nowrap;margin:0;padding:0;border:0';
+  probe.style.fontWeight=f.weight; probe.style.fontSize=f.size;
+  probe.style.lineHeight=f.lh+'px'; probe.style.fontFamily=f.family;
+  document.body.appendChild(probe);
+  let need=0;
+  (items||[]).forEach(el=>{
+    const l=el.querySelector('.hi-label'); if(!l) return;
+    probe.textContent=l.textContent||'';
+    const w=probe.getBoundingClientRect().width;
+    if(w>need) need=w;
+  });
+  probe.remove();
+  return Math.ceil(need) || 30;
+}
+// Ширина ячейки пункта (кружок вместе с подписью). Обычно 64 точки: столько нужно
+// «Прогрессу» и «Настройкам», чтобы подпись встала в одну строку. На совсем узком
+// окне ячейка сжимается — подпись тогда переносится, но не обрезается.
+function hubCellFit(avail, n, labelNeed){
+  const text = labelNeed || 30;
+  const per = Math.min(HUB_CELL_MAX, Math.max(HUB_CELL_MIN, text + 8));
+  return Math.round(Math.max(HUB_CELL_MIN, Math.min(per, (avail/Math.max(1,n)) - 2)));
+}
+// Половина высоты ячейки и шаг между соседями — от выбранного кружка и числа строк
+// подписи. Кружок + зазор 3 + строки подписи по line-height.
+function hubMetricsFor(items, circleD, cellW){
+  const n=items ? items.length : 0;
+  const c=circleD>0 ? circleD : HUB_CIRCLE_MAX;
+  if(!n) return { half:(c+3+12)/2, need:c+HUB_GAP, circle:c, labelNeed:30, cellW:HUB_CELL_MAX, lines:1 };
+  const f=hubLabelFont(items);
+  const labelNeed=hubLabelNeed(items);
+  const cw=cellW>0 ? cellW : HUB_CELL_MAX;
+  const lines=Math.min(3, Math.max(1, Math.ceil(labelNeed/Math.max(24, cw-4))));
+  return { half:(c + 3 + lines*f.lh)/2, need:c+HUB_GAP, circle:c,
+           labelNeed:labelNeed, cellW:cw, lines:lines };
+}
+// Подгонка диаметра кружка под свободное место. Пять кружков по 46 точек с зазором
+// занимают 280 точек — на экране 346 этого хватает с запасом, а вот на 300 и меньше
+// уже нет. Поэтому диаметр уменьшается, пока ряд с подписями не поместится целиком:
+// лучше чуть меньшие иконки, чем налезающие друг на друга.
+// Возвращает выбранный диаметр; сама переменная --hub-circle ещё не менялась.
+function hubCircleFit(items, avail, labelNeed){
+  const n=items ? items.length : 0;
+  if(n<2) return HUB_CIRCLE_MAX;
+  const text=labelNeed || hubLabelNeed(items);
+  const cellW=Math.max(44, Math.min(HUB_CELL_MAX, text+8));
+  const room=(avail - cellW)/Math.max(1, n-1) - HUB_GAP;
+  let c=Math.floor(Math.min(HUB_CIRCLE_MAX, room)/2)*2;
+  // Дробный шаг запрещён: нечётный диаметр даёт полупиксельные границы и «дрожащие»
+  // кружки при повторной раскладке.
+  if(!(c > 0)) c=HUB_CIRCLE_MIN;
+  return Math.max(HUB_CIRCLE_MIN, Math.min(HUB_CIRCLE_MAX, c));
 }
 function layoutHub(){
   const btn=document.getElementById('nav-hub'), dome=document.getElementById('hub-dome');
@@ -4415,65 +4681,69 @@ function layoutHub(){
   const cx=r.left+r.width/2, cy=r.top+r.height/2, n=items.length;
   const vw=Math.round(window.innerWidth||0), vh=Math.round(window.innerHeight||0);
   const narrow=window.matchMedia('(max-width:640px)').matches;
+  const inset = sideInset();
   if(narrow){
-    // Купол: половина круга, плоский край лежит на верхней кромке полоски
-    // разделов (так требует проверка dev/verify_layout.js), а ряд пунктов
-    // поднят над ней на запас. Полукруг с краем ровно по центру молнии
-    // потребовал бы радиуса 140 при доступных 84 — дуга вырождалась, и кружки
-    // налезали друг на друга. Это и была ошибка с зазором −31,7.
-    //
-    // Радиус — самый большой из тех, при которых цело и то, и другое:
-    //   по бокам — от центра до края за вычетом половины ячейки пункта;
-    //   сверху  — от центра до строки состояния (там же верх купола);
-    //   снизу   — столько, чтобы нижний пункт остался выше полоски разделов.
-    // Нечисловые пределы отбрасываем: Math.min(null, 260) молча даёт ноль.
-    //
-    // В горизонтали высота окна 360 и 320 точек, и полоска разделов отнимает
-    // снизу 79. От центра кнопки до её верха остаётся 29 и 9 точек — меньше, чем
-    // высота пункта (кружок 46 плюс подпись). Тогда радиуса «снизу» не хватает,
-    // и hubRadius честно вернёт нижнюю границу: дуга садится на плоский край и
-    // уходит за него. Поэтому здесь же считаем, сколько точек есть на самом деле,
-    // и не даём дуге опуститься ниже: пункты разъезжаются вбок, но остаются над
-    // полоской — «иконки не перекрывают друг друга и ничего не заслоняют».
-    const inset = sideInset();
+    // Меню-полукруг: плоский край подложки лежит на верхней кромке полоски разделов
+    // (так требует dev/verify_layout.js), а пункты стоят ПО ДУГЕ — это радиальное
+    // меню, а не строка. Раньше всем пунктам ставилась одна высота, и дуга
+    // вырождалась в ряд. Причина была в нехватке радиуса: считалось, что над
+    // полоской есть всего ~84 точки, а для пяти кружков нужно 140, и ряд
+    // «примирял» это тем, что разводил пункты вбок. Радиус надо брать не от
+    // кнопки, а от всей свободной высоты: купол поднимается почти до верха экрана,
+    // и этого хватает на настоящий полукруг. Если и этого мало — уменьшается
+    // кружок (нижняя граница 34) и сужается ячейка, но дуга остаётся дугой.
+    const pad = HUB_PAD + Math.max(inset.l, inset.r);
+    const avail = Math.max(150, (vw || 360) - pad*2);
     const navTop = navTopY();
-    const domeCx = r.left + r.width/2, domeCy = r.top + r.height/2;
-    // Половина высоты ячейки пункта и шаг между соседями — замером (см. выше).
-    const met = hubItemMetrics(items);
-    // Ширина ячейки и подписи — тоже замером: шаг меньше ширины ячейки означал бы
-    // пересечение прямоугольников пунктов между собой, а шаг меньше ширины
-    // подписи — налезающие подписи (они шире кружков: «Прогресс», «Настройки»).
-    let cellW=0, labelW=0;
-    items.forEach(el=>{ const rr=el.getBoundingClientRect();
-      if(rr.width>cellW) cellW=rr.width;
-      const l=el.querySelector('.hi-label');
-      if(l){ const lr=l.getBoundingClientRect(); if(lr.width>labelW) labelW=lr.width; } });
-    let step=Math.max(met.need, cellW+1, labelW+4);
-    if(vw) step=Math.min(step, Math.max(met.need, (vw - inset.l - inset.r - met.need - 24) / (n-1)));
-    // Купол остаётся полукругом: высота равна радиусу. Радиус — наименьший, при
-    // котором в полукруг укладываются все пункты: у полукруга с центром на его
-    // низу дальняя точка ряда отстоит от центра примерно на полуразмах ряда.
-    //
-    // Плоский край лежит на верхe полоски разделов, а НЕ по центру кнопки. По
-    // центру кнопки он стоял раньше, но это было возможно только вместе с дугой
-    // радиуса R−48: там пункты стояли на окружности у самого края, и куда
-    // опустится низ купола, было неважно. При целом ряде пунктов низ купола должен
-    // быть не ниже плоского края, иначе центр купола уезжает к полоске и под неё
-    // попадает половина подложки. Кнопка-молния при этом стоит там же и остаётся
-    // видимой: полоска разделов рисуется поверх, а сам купол виден над ней.
-    const rowHalf=step*(n-1)/2;
-    const baseY=navTop!==null ? navTop : domeCy;
-    const domeR=Math.max(64, rowHalf + 26);
-    // Ряд — на 34 точки выше плоского края. Столько нужно, чтобы низ подписей лёг
-    // с запасом над плоским краем: центр ячейки и её низ связаны не через половину
-    // высоты (подпись уходит ниже центра). При подъёме 12 низ подписей оказывался
-    // на самой полоске разделов, при 30 ложился впритык (4.3 точки) — на экране
-    // это меньше двух миллиметров, поэтому поднимаем ещё на 4 точки.
-    const ROW_LIFT=34;
+    const baseY = navTop!==null ? navTop : cy;
+    // Центр подложки. По центру кнопки, но так, чтобы купол не вылезал за бока.
+    const domeCx = (vw || 360)/2;
+    // 1. Подпись, кружок и ширина ячейки — под свободную ширину экрана.
+    const labelNeed = hubLabelNeed(items);
+    const cellW = hubCellFit(avail, n, labelNeed);
+    document.documentElement.style.setProperty('--hub-cell', cellW+'px');
+    const fit = hubCircleFit(items, avail, labelNeed);
+    document.documentElement.style.setProperty('--hub-circle', fit+'px');
+    const met = hubMetricsFor(items, fit, cellW);
+    // 2. Раствор дуги и её радиус. Раствор берём как можно шире (до 176°, то есть
+    //    почти полный полукруг) — от широкого раствора дуга и читается дугой.
+    //    Для каждого раствора считаем, каким обязан быть радиус:
+    //      • не меньше, чем нужно для шага между соседями по дуге (хорда);
+    //      • не меньше, чем нужно, чтобы крайние пункты остались выше полоски
+    //        разделов (у них низ подписи не должен лезть на полоску);
+    //    и каким он может быть:
+    //      • не больше, чем позволяет свободная высота над полоской (верхний пункт
+    //        не должен уехать за верх экрана);
+    //      • не больше, чем позволяет свободная ширина вбок.
+    //    Берём самый широкий раствор, для которого такое пересечение непусто.
+    const baseSpan = Math.max(70, (vw || 360)/2 - pad - cellW/2);
+    const topRoom = Math.max(80, baseY - met.half - 6);
+    // Радиус дуги не может быть так велик, чтобы купол перестал помещаться в экран по
+    // ширине: купол — полукруг радиуса arcR + высота пункта, и он не должен вылезать.
+    const domeRoom = Math.max(60, (vw || 360)/2 - Math.max(inset.l, inset.r) - met.half - 8);
+    const need = Math.max(met.need, labelNeed + 4);
+    let half = 0, arcR = 0;
+    for(let deg=88; deg>=10; deg-=2){
+      const hr = deg*Math.PI/180;
+      // Хорда между соседями: 2*rr*sin(шаг/2), шаг = 2*half/(n-1).
+      const loChord = n<2 ? 20 : need/(2*Math.sin(hr/Math.max(1, n-1)));
+      const loAbove = (met.half + 12)/Math.cos(hr);
+      const lo = Math.max(loChord, loAbove, 40);
+      const hi = Math.min(topRoom, domeRoom, baseSpan/Math.max(0.02, Math.sin(hr)));
+      if(lo <= hi){ half = deg; arcR = Math.min(hi, lo*1.15); break; }
+    }
+    // Не нашлось ни одного раствора — берём узкий и такой радиус, чтобы всё влезло.
+    if(!half){ half = 10; arcR = Math.max(40, Math.min(topRoom, domeRoom, baseSpan/0.18)); }
+    // 3. Купол: полукруг, вмещающий всю дугу с подписями.
+    let domeR = Math.max(64, arcR + met.half + 8);
+    if(baseY > 0) domeR = Math.min(domeR, baseY - 2);
+    domeR = Math.max(domeR, 48);
+    // 4. Пункты — на дуге радиуса arcR с центром в центре подложки. a=0 — верх дуги.
     items.forEach((el,i)=>{
-      const off=n<2 ? 0 : (i-(n-1)/2)*step;
-      el.style.left=(domeCx+off)+'px';
-      el.style.top=(baseY - ROW_LIFT)+'px';
+      const back=n<2 ? 0.5 : i/(n-1);
+      const a=(-half + 2*half*back)*Math.PI/180;
+      el.style.left=(domeCx + arcR*Math.sin(a))+'px';
+      el.style.top=(baseY - arcR*Math.cos(a))+'px';
     });
     dome.style.cssText='left:'+(domeCx-domeR)+'px;top:'+(baseY-domeR)+'px;width:'+(2*domeR)+'px;height:'+domeR+
       'px;border-radius:'+domeR+'px '+domeR+'px 0 0;transform-origin:50% 100%';
@@ -4482,21 +4752,66 @@ function layoutHub(){
     // иначе дуга заходила бы на саму полоску с вкладками. Дуга при этом ещё и
     // подрезана по высоте окна: в горизонтали (360–420 точек) прежний радиус
     // 150–250 выбрасывал нижние пункты за нижний край экрана.
-    const inset = sideInset();
-    const limits = [Math.min((vh-60)/2, 250)];
-    if(vh) limits.push(cy - inset.t - 10, vh - cy - 10);
-    if(vw) limits.push(vw - r.right - 50);
-    const R = hubRadius(limits);
+    //
+    // Диаметр кружка и раствор дуги считаются вместе: раствор ограничен высотой
+    // окна, и если он мал, хорда между соседями становится короче диаметра. Тогда
+    // уменьшаем кружок и считаем заново — так иконки не налезают даже в низком
+    // окне. Обычно хватает одного-двух проходов.
+    document.documentElement.style.setProperty('--hub-cell', HUB_CELL_MAX+'px');
+    const vAvail = Math.max(150, (vh || 600) - 2*(HUB_PAD + Math.max(inset.t, inset.b)));
+    const hAvail = Math.max(150, (vw || 900) - r.right - 24);
+    const labelNeed = hubLabelNeed(items);
+    let fit = Math.min(hubCircleFit(items, hAvail, labelNeed), hubCircleFit(items, vAvail, labelNeed));
+    let R = 0, rr = 0, half = 0, met = null;
+    for(let attempt=0; attempt<8; attempt++){
+      document.documentElement.style.setProperty('--hub-circle', fit+'px');
+      met = hubMetricsFor(items, fit, HUB_CELL_MAX);
+      // Радиус купола — наименьший из пределов окна, но не меньше, чем кружок плюс
+      // сорок точек: при меньшем радиусе дуга вырождается в точку.
+      const limits = [Math.min((vh-60)/2, 250)];
+      if(vh) limits.push(cy - inset.t - 10, vh - cy - inset.b - 10);
+      if(vw) limits.push(vw - r.right - 50);
+      R = hubRadius(limits, met.circle + 40);
+      // Сколько точек есть от центра кнопки вверх и вниз с запасом на высоту пункта.
+      const roomY = Math.max(20, Math.min(cy - inset.t - met.half - 8,
+                                          (vh || 600) - inset.b - met.half - 8 - cy));
+      const halfW = HUB_CELL_MAX/2, halfH = met.half;
+      // Радиус дуги. Пункты стоят на дуге ВНУТРИ купола, и в купол обязан поместиться
+      // не только центр пункта, но и весь его прямоугольник: у купола-полукруга
+      // дальний угол крайнего пункта легко выходит за окружность. Идём от самого
+      // большого радиуса вниз и берём первый, при котором дальний угол ещё внутри.
+      let found = null;
+      for(let r2 = Math.max(26, R - met.circle/2 - 8); r2 > 22; r2 -= 2){
+        const h2 = hubHalfAngle(r2, n, 62, met.need, roomY, 14 + inset.l);
+        const H2 = h2*Math.PI/180;
+        const D = Math.hypot(r2*Math.cos(H2) + halfW, r2*Math.sin(H2) + halfH);
+        if(D <= R - 2){ found = {rr:r2, half:h2}; break; }
+      }
+      if(!found){
+        const r2 = Math.max(24, Math.round(R*0.55));
+        found = {rr:r2, half:hubHalfAngle(r2, n, 62, met.need, roomY, 14 + inset.l)};
+      }
+      rr = found.rr; half = found.half;
+      // Хорда между соседями на дуге: если она короче кружка, иконки налезают —
+      // значит выбранный диаметр велик для этого окна.
+      const stepRad = (2*half/(n-1))*Math.PI/180;
+      const chord = 2*rr*Math.sin(stepRad/2);
+      if(chord >= met.circle || fit <= HUB_CIRCLE_MIN) break;
+      fit = Math.max(HUB_CIRCLE_MIN, fit - 2);
+    }
     const ox=r.right;
     dome.style.cssText='left:'+ox+'px;top:'+(cy-R)+'px;width:'+R+'px;height:'+(2*R)+
       'px;border-radius:0 '+R+'px '+R+'px 0;transform-origin:0 50%';
-    const rr=R-46;
-    const half=hubHalfAngle(rr, n, 62, hubItemMetrics(items).need);
     items.forEach((el,i)=>{
       const back=n<2?0.5:i/(n-1);
       const a=(-half + 2*half*back)*Math.PI/180;
-      el.style.left=(ox+rr*Math.cos(a))+'px';
-      el.style.top=(cy+rr*Math.sin(a))+'px';
+      let x=ox+rr*Math.cos(a), y=cy+rr*Math.sin(a);
+      // Подпись и ячейка не должны упираться в край экрана: вдвигаем по обеим осям.
+      const halfW=HUB_CELL_MAX/2;
+      x=Math.min(Math.max(x, halfW + 6 + inset.l), (vw||900) - halfW - 6 - inset.r);
+      y=Math.min(Math.max(y, met.half + inset.t + 6), (vh||600) - met.half - inset.b - 6);
+      el.style.left=x+'px';
+      el.style.top=y+'px';
     });
   }
 }
@@ -4532,7 +4847,14 @@ function openHub(){
   document.querySelectorAll('#hub-items .hub-item').forEach(i=>{ i.style.display=''; });
   menu.hidden=false;
   layoutHub();
-  requestAnimationFrame(()=>menu.classList.add('open'));
+  // Второй расчёт — на следующем кадре. Он нужен не «на всякий случай»: сразу после
+  // menu.hidden=false браузер ещё не пересчитал ширину кружка по только что
+  // изменённой переменной --hub-circle (замер возвращает прежний размер), и раскладка
+  // считалась бы по чужому диаметру — на узком экране раствор дуги выходил 10°
+  // вместо 60°, то есть меню вырождалось в ряд. К этому кадру стили уже посчитаны.
+  // Пользователь этого не видит: меню ещё прозрачное, анимация появления стартует
+  // на том же кадре.
+  requestAnimationFrame(()=>{ layoutHub(); menu.classList.add('open'); });
   btn.classList.add('open'); btn.setAttribute('aria-expanded','true');
 }
 function closeHub(){
@@ -5139,7 +5461,9 @@ function settingsForm(){
     goalKind: (gk && gk.dataset.v) || 'lose',
     equipment: (eq && eq.dataset.v) || 'home',
     kcalNorm: Number(val('set-kcal'))||0,
-    proteinNorm: Number(val('set-protein'))||0
+    proteinNorm: Number(val('set-protein'))||0,
+    fatNorm: Number(val('set-fat'))||0,
+    carbNorm: Number(val('set-carb'))||0
   };
 }
 // Цель меняет и подпись, и то, нужен ли вопрос про снаряды: без набора веса он лишний.
@@ -5191,6 +5515,10 @@ function settingsPreview(){
   if(!el) return;
   const kcal = f.kcalNorm || calcKcalNorm(f, w);
   const prot = f.proteinNorm || calcProteinNorm(w, f);
+  const fat  = f.fatNorm || calcFatNorm(w, f);
+  // Углеводы — от той же нормы калорий, что показана здесь, а не от сохранённой:
+  // иначе правка нормы калорий в этом окне не сдвинула бы остаток до «Сохранить».
+  const carb = f.carbNorm || calcCarbNorm(kcal, prot, fat, w);
   let t;
   if(f.kcalNorm){
     t = 'Норма калорий задана вручную: <b>'+f.kcalNorm+' ккал</b>.';
@@ -5203,6 +5531,13 @@ function settingsPreview(){
   }
   t += '<br>Белок: <b>'+prot+' г</b>'+(f.proteinNorm ? ' (задано вручную)' :
         ' — по '+String(goal.protein).replace('.',',')+' г на килограмм веса');
+  t += '<br>Жиры: <b>'+fat+' г</b>'+(f.fatNorm ? ' (задано вручную)' :
+        ' — по '+String(FAT_G_PER_KG).replace('.',',')+' г на килограмм веса');
+  t += '<br>Углеводы: <b>'+carb+' г</b>'+(f.carbNorm ? ' (задано вручную)' :
+        ' — остаток калорий после белка и жиров, по '+CARB_KCAL_PER_G+' ккал на грамм');
+  // Остаток не сошёлся — говорим об этом прямо здесь, где нормы и правят.
+  const leftNote = carbLeftText({kcal:kcal, protein:prot, fat:fat});
+  if(leftNote && !f.carbNorm) t += '<br><span class="set-warn">'+leftNote+'</span>';
   el.innerHTML = t;
 }
 function showSettings(firstRun){
@@ -5302,6 +5637,12 @@ function showSettings(firstRun){
         '<input class="set-in" id="set-kcal" type="number" inputmode="numeric" placeholder="авто" value="'+num(stored.kcalNorm)+'"></div>'+
       '<div class="set-group"><label class="set-lbl" for="set-protein">Норма белка, г</label>'+
         '<input class="set-in" id="set-protein" type="number" inputmode="numeric" placeholder="авто" value="'+num(stored.proteinNorm)+'"></div>'+
+    '</div>'+
+    '<div class="set-grid">'+
+      '<div class="set-group"><label class="set-lbl" for="set-fat">Норма жиров, г</label>'+
+        '<input class="set-in" id="set-fat" type="number" inputmode="numeric" placeholder="авто" value="'+num(stored.fatNorm)+'"></div>'+
+      '<div class="set-group"><label class="set-lbl" for="set-carb">Норма углеводов, г</label>'+
+        '<input class="set-in" id="set-carb" type="number" inputmode="numeric" placeholder="авто" value="'+num(stored.carbNorm)+'"></div>'+
     '</div>'+
     '<div class="set-calc" id="set-calc">—</div>'+
     '<div class="set-group" style="margin-top:18px"><span class="set-lbl">Тема</span>'+
@@ -5530,9 +5871,31 @@ function syncDayNav(){
     ? (past ? 'Осталось за день' : 'Осталось сегодня') : 'Норма калорий';
 }
 // Дневник дня: четыре блока приёмов, как в макете «Дневник».
+// Строка «Б / Ж / У» в карточке приёма: факт по этому приёму и цель на день.
+// Цель одна на весь БЖУ, поэтому стоит отдельной подписью под цифрами. Факт
+// складывается из записей приёма; у записи без жиров и углеводов (ручной ввод «знаю
+// только калории») стоит «—», а не выдуманный ноль.
+function macroDayRow(items, mn){
+  const sum = fn => items.reduce((s,x)=>s+(Number(fn(x.m))||0), 0);
+  const has = fn => items.some(x => fn(x.m) !== undefined);
+  const cell = (label, value, known) => '<span class="md-c"><em>'+label+'</em><b>'+
+    (known ? Math.round(value) : '—')+'</b> г</span>';
+  const goal = '<span class="md-goal">цель '+
+    'Б '+macroGoalNum(mn.protein)+' · Ж '+macroGoalNum(mn.fat)+' · У '+macroGoalNum(mn.carb)+'</span>';
+  return '<div class="meal-macros">'+
+    cell('Б', sum(x=>x.protein), has(x=>x.protein))+
+    cell('Ж', sum(x=>x.fat), has(x=>x.fat))+
+    cell('У', sum(x=>x.carb), has(x=>x.carb))+
+    goal+'</div>';
+}
+// Цель в строке дня — коротко: «150», а если нормы нет — прочерк, а не чужое число.
+function macroGoalNum(n){
+  return (Number(n) > 0) ? String(Math.round(n)) : '—';
+}
 function renderDashMeals(todayCal){
   const box=document.getElementById('dash-meals'); if(!box) return;
   const meals=(todayCal&&todayCal.meals)?todayCal.meals:[];
+  const mn = macroNorms(profileOf(data), data);
   const buckets={breakfast:[],lunch:[],dinner:[],snack:[]};
   meals.forEach(function(m,i){buckets[mealGroupKey(m.meal)].push({m:m,i:i});});
   let html='';
@@ -5551,6 +5914,9 @@ function renderDashMeals(todayCal){
       +'<span class="mt"><b>'+g.title+'</b><em>'+pfEsc(preview||(items.length+' запись'))+'</em></span>'
       +'<span class="mk">'+kcal+' <em>'+prot+' г</em></span>'
       +'<button class="addbtn" title="Добавить" onclick="openFoodEntry(\''+g.key+'\')">＋</button></div>'
+      // Строка Б/Ж/У видна сразу, без раскрытия подробностей: по ней и решают,
+      // добирать ли белок или углеводы.
+      +macroDayRow(items, mn)
       +'<div class="meal-rows">';
     items.forEach(function(x){
       html+='<div class="dish"><span class="dn">'+pfEsc(x.m.food||mealLabel(x.m.meal))+'</span>'
@@ -5620,6 +5986,34 @@ function renderProfileLabels(){
   if(goalNote) goalNote.textContent = prof.goalWeight ? 'цель '+prof.goalWeight+' кг' : 'цель —';
   document.title = name ? 'PrimeFit — '+name : 'PrimeFit — Фитнес-трекер';
 }
+// Подсказка по БЖУ на главной: одна строка фактов о вчерашнем/сегодняшнем дне.
+// Если всё в норме — строка прячется: приставать к человеку без повода незачем.
+function renderMacroHint(){
+  const el = document.getElementById('dash-macro-hint');
+  if(!el) return;
+  const mn = macroNorms(profileOf(data), data);
+  const meals = (data.calorieLog[viewDay()]||{}).meals || [];
+  const sum = fn => meals.reduce((s,m)=>s+(Number(fn(m))||0),0);
+  const text = macroHintText(mn, {protein:sum(m=>m.protein), fat:sum(m=>m.fat), carb:sum(m=>m.carb)});
+  el.hidden = !text;
+  el.textContent = text;
+}
+
+// Подпись цели рядом с фактом: «из 150 г», а если нормы нет — честное «норма не задана».
+// Раньше здесь стояли зашитые «140–160 г», не имевшие отношения к человеку.
+function macroGoalText(norm, unit){
+  return (Number(norm) > 0) ? ('из '+Math.round(norm)+' '+unit) : 'норма не задана';
+}
+// Одна полоска БЖУ: ширина — доля от цели, цвет — по тому, набрано ли уже.
+function macroBarSet(name, fact, norm, fullColor){
+  const value = document.getElementById('dash-'+name);
+  if(value) value.innerHTML = fact+' <small>'+macroGoalText(norm, 'г')+'</small>';
+  const bar = document.getElementById('dash-'+name+'-bar');
+  if(!bar) return;
+  bar.style.width = Math.min(100, norm?fact/norm*100:0)+'%';
+  bar.style.background = (norm&&fact>=norm)?fullColor
+    :((norm&&fact>=norm*0.7)?'var(--yellow)':'var(--bar-idle)');
+}
 
 function renderDashboard() {
   data = loadData();
@@ -5654,10 +6048,15 @@ function renderDashboard() {
 
   const todayCal = data.calorieLog[viewDay()];
   const kcalTotal = (todayCal&&todayCal.total)||0;
-  const proteinTotal = (todayCal&&todayCal.meals)?todayCal.meals.reduce((s,m)=>s+(m.protein||0),0):0;
+  const dayMeals = (todayCal&&todayCal.meals)||[];
+  const daySum = fn => dayMeals.reduce((s,m)=>s+(Number(fn(m))||0),0);
+  const proteinTotal = Math.round(daySum(m=>m.protein));
+  const fatTotal = Math.round(daySum(m=>m.fat));
+  const carbTotal = Math.round(daySum(m=>m.carb));
   // Нет личной нормы — нет и «осталось столько-то»: вместо неё путь вписать данные.
   const personalNorm = normIsPersonal(prof, data);
-  const norm = personalNorm ? prof.kcalNorm : 0, protNorm = prof.proteinNorm;
+  const norm = personalNorm ? prof.kcalNorm : 0;
+  const mn = macroNorms(prof, data);
   const kcalPct = norm ? Math.min(100, kcalTotal/norm*100) : 0;
   const left = norm ? Math.max(0, norm-kcalTotal) : 0;
   document.getElementById('dash-cal').textContent = kcalTotal>0?kcalTotal:'—';
@@ -5678,11 +6077,16 @@ function renderDashboard() {
   }
   document.getElementById('dash-cal-bar').style.width=kcalPct+'%';
   document.getElementById('dash-cal-bar').className='progress-bar-fill '+((norm&&kcalTotal>norm)?'orange':'green');
-  document.getElementById('dash-protein').innerHTML = proteinTotal+' <small>'+(protNorm?'из '+protNorm+' г':'норма не задана')+'</small>';
+  renderMacroHint();
+  document.getElementById('dash-protein').innerHTML = proteinTotal+' <small>'+macroGoalText(mn.protein, 'г')+'</small>';
   const protBar = document.getElementById('dash-protein-bar');
-  protBar.style.width = Math.min(100, protNorm?proteinTotal/protNorm*100:0)+'%';
-  protBar.style.background = (protNorm&&proteinTotal>=protNorm)?'var(--accent)'
-    :((protNorm&&proteinTotal>=protNorm*0.7)?'var(--yellow)':'var(--bar-idle)');
+  protBar.style.width = Math.min(100, mn.protein?proteinTotal/mn.protein*100:0)+'%';
+  protBar.style.background = (mn.protein&&proteinTotal>=mn.protein)?'var(--accent)'
+    :((mn.protein&&proteinTotal>=mn.protein*0.7)?'var(--yellow)':'var(--bar-idle)');
+  // Жиры и углеводы показываются теми же правилами, что белок: норма — словами,
+  // полоска — доля от неё. Разница только в цвете, чтобы полоски не сливались.
+  macroBarSet('fat', fatTotal, mn.fat, 'var(--yellow)');
+  macroBarSet('carb', carbTotal, mn.carb, 'var(--blue)');
   document.getElementById('dashboard-date').textContent=new Intl.DateTimeFormat('ru-RU',{weekday:'short',day:'numeric',month:'long'}).format(new Date(viewDay()+'T12:00:00'));
   renderDashMeals(todayCal);
   syncDayNav();
@@ -6290,6 +6694,9 @@ function menuFoodLoose(name){
 }
 function menuItemKcal(it){ const f = menuFood(it.n); return f ? Math.round(f.k * (Number(it.g)||0) / 100) : 0; }
 function menuItemProt(it){ const f = menuFood(it.n); return f ? (Number(f.p)||0) * (Number(it.g)||0) / 100 : 0; }
+function menuItemFat(it){ const f = menuFood(it.n); return f ? (Number(f.f)||0) * (Number(it.g)||0) / 100 : 0; }
+function menuItemCarb(it){ const f = menuFood(it.n); return f ? (Number(f.c)||0) * (Number(it.g)||0) / 100 : 0; }
+const menuR1 = v => Math.round(v*10)/10;
 function menuTitle(items){ return (items||[]).map(it => it.n + ' ' + it.g + ' г').join(' + '); }
 function menuRound5(v){ return Math.max(1, Math.round(v/5)*5); }
 // Приём пищи превращается в строку меню: калории и белок считаются по базе, поэтому
@@ -6302,14 +6709,20 @@ function menuDayPack(meals){
     // цифры человека сохраняются как есть и помечаются, а не подменяются нашими.
     if(!items.length && m.custom && m.food)
       return { meal:String(m.meal||'Приём'), food:String(m.food), kcal:Math.round(Number(m.kcal)||0),
-               protein:Math.round((Number(m.protein)||0)*10)/10, items:[], custom:true };
+               protein:Math.round((Number(m.protein)||0)*10)/10,
+               fat:Math.round((Number(m.fat)||0)*10)/10, carb:Math.round((Number(m.carb)||0)*10)/10,
+               items:[], custom:true };
     const kcal = items.reduce((s,it) => s + menuItemKcal(it), 0);
     const protein = items.reduce((s,it) => s + menuItemProt(it), 0);
+    const fat = items.reduce((s,it) => s + menuItemFat(it), 0);
+    const carb = items.reduce((s,it) => s + menuItemCarb(it), 0);
     return { meal:String(m.meal||'Приём'), food:items.length ? menuTitle(items) : String(m.food||''),
-             kcal:kcal, protein:Math.round(protein*10)/10, items:items };
+             kcal:kcal, protein:menuR1(protein), fat:menuR1(fat), carb:menuR1(carb), items:items };
   }).filter(m => (m.items.length || m.custom) && m.food);
   return { meals:out, total:out.reduce((s,m) => s + m.kcal, 0),
-           protein:Math.round(out.reduce((s,m) => s + m.protein, 0)*10)/10 };
+           protein:menuR1(out.reduce((s,m) => s + m.protein, 0)),
+           fat:menuR1(out.reduce((s,m) => s + (Number(m.fat)||0), 0)),
+           carb:menuR1(out.reduce((s,m) => s + (Number(m.carb)||0), 0)) };
 }
 function menuDraftKcal(draft){
   return draft.reduce((s,m) => s + m.items.reduce((t,it) => t + menuItemKcal(it), 0), 0);
@@ -6347,6 +6760,73 @@ function menuFitToNorm(draft, norm){
     flex.g = g;
   }
 }
+// ---- Белок в меню ----
+// Белковые продукты дня берутся по роли слота: мясо и рыба, творог, яйца, бобовые и
+// спортпит. Роль видна только в черновике (в готовом дне остаётся состав), поэтому
+// набор ролей объявлен один раз здесь.
+const MENU_PROTEIN_ROLES = {meat:1, curd:1, egg:1, legume:1, protein:1};
+// Норму белка меню берёт из профиля: та же цифра, что на главной и в настройках.
+function menuProteinNorm(){ return macroNorms(profileOf(data), data).protein; }
+function menuDraftProt(draft){
+  return draft.reduce((s,m) => s + m.items.reduce((t,it) => t + menuItemProt(it), 0), 0);
+}
+// Белковые позиции дня, отсортированные по «сколько белка на ккал»: сначала те, где
+// белок достаётся дешевле всего (творог и грудка), в конце — сыр и орехи.
+function menuProteinItems(draft){
+  const out = [];
+  draft.forEach(m => m.items.forEach(it => {
+    if(!MENU_PROTEIN_ROLES[it.role]) return;
+    const f = menuFood(it.n);
+    if(!f || !(Number(f.k) > 0) || !(Number(f.p) > 0)) return;
+    out.push({it:it, food:f, eff:(Number(f.p)||0)/(Number(f.k)||1)});
+  }));
+  return out.sort((a,b) => b.eff - a.eff);
+}
+// Добор белка без ломки калорий: порции белковых продуктов растут шагом 5 г, но день
+// не выходит за верхнюю границу допуска по калориям. Основной приём (обед, ужин) не
+// превышает 400 г — порция должна остаться порцией.
+function menuFitToProtein(draft, protNorm, kcalNorm){
+  if(!(protNorm > 0) || !(kcalNorm > 0)) return;
+  // Верхняя граница жёстче, чем допуск калорийной подгонки (±10%): белок не должен
+  // вытеснять саму норму калорий. 4% — это запас на округление порций до 5 г.
+  const ceiling = kcalNorm*1.04;
+  const items = menuProteinItems(draft);
+  if(!items.length) return;
+  for(let pass=0; pass<3; pass++){
+    if(menuDraftProt(draft) >= protNorm) return;
+    let moved = false;
+    for(const src of items){
+      // Цель уже набрана другим продуктом — больше не добавляем ничего.
+      if(menuDraftProt(draft) >= protNorm) return;
+      const perG = (Number(src.food.p)||0)/100;
+      if(!(perG > 0)) continue;
+      const bulk = src.food.pw ? 200 : 400;
+      const need = protNorm - menuDraftProt(draft);
+      // Границы считаем в шаге 5 г и обязательно вниз по обоим ограничителям: и по
+      // нехватке белка, и по верхнему краю калорий. Иначе одна порция закроет всю
+      // нехватку и день станет белковым перекосом.
+      let add = Math.floor((need/perG)*0.6/5)*5;
+      const maxAdd = bulk - src.it.g;
+      if(add > maxAdd) add = Math.floor(maxAdd/5)*5;
+      // Сколько граммов ещё влезает в калорийность: остаток бюджета делим на
+      // калорийность продукта на грамм.
+      const kcalPerG = (Number(src.food.k)||0)/100;
+      if(kcalPerG > 0){
+        const room = Math.floor(((ceiling - menuDraftKcal(draft))/kcalPerG)/5)*5;
+        if(add > room) add = room;
+      }
+      if(add < 5) continue;
+      // 5 г шага меняют калории на единицы — перебираем, насколько хватит запаса.
+      for(let g=5; g<=add; g+=5){
+        const was = src.it.g;
+        src.it.g = was + g;
+        if(menuDraftKcal(draft) > ceiling){ src.it.g = was; break; }
+        moved = true;
+      }
+    }
+    if(!moved) return;
+  }
+}
 function menuDayBuild(seedStr, norm){
   const rng = menuRng(menuSeed(seedStr));
   const spec = menuMealSpec(norm);
@@ -6360,6 +6840,10 @@ function menuDayBuild(seedStr, norm){
     })
   }));
   menuFitToNorm(draft, norm);
+  // Белок подтягиваем сразу после калорий: порции белковых продуктов растут, пока
+  // день остаётся в допуске по калориям (см. menuFitToProtein).
+  const protNorm = menuProteinNorm();
+  menuFitToProtein(draft, protNorm, norm);
   // Если после подгонки день всё ещё далеко от нормы (очень большая или очень
   // маленькая цель), день добирается или урезается приёмом — а не порцией на 400 г.
   let day = menuDayPack(draft);
@@ -6377,6 +6861,7 @@ function menuDayBuild(seedStr, norm){
       draft.pop();
     }
     menuFitToNorm(draft, norm);
+    menuFitToProtein(draft, protNorm, norm);
     day = menuDayPack(draft);
   }
   return day;
@@ -6470,9 +6955,12 @@ function menuCustomMeals(){
 }
 function menuEnsure(){
   const wk = menuWeekKey(), norm = menuNorm();
+  // Норма белка — такая же часть раскладки, как калории: изменил её в настройках или
+  // в облаке — меню пересобирается, а не остаётся собранным под старую цифру.
+  const prot = menuProteinNorm();
   const m = (data.menu && typeof data.menu === 'object' && !Array.isArray(data.menu)) ? data.menu : null;
   let out;
-  if(m && m.week === wk && Number(m.norm) === norm && menuHasDays(m)) out = m;
+  if(m && m.week === wk && Number(m.norm) === norm && Number(m.protNorm || 0) === prot && menuHasDays(m)) out = m;
   else out = menuRebuild(wk, norm);
   if(menuImportLegacy(out)) menuSave();
   return out;
@@ -6482,7 +6970,8 @@ function menuRebuild(wk, norm){
   MENU_DAYS.forEach(d => { days[d] = menuDayBuild(wk + '#' + d, norm); });
   // Отметки «куплено» и добавленное руками живут ровно одну неделю: на новой неделе
   // и меню другое, и список другой.
-  data.menu = { week:wk, norm:norm, days:days, edited:{}, bought:{}, manual:[] };
+  data.menu = { week:wk, norm:norm, protNorm:menuProteinNorm(), days:days,
+                edited:{}, bought:{}, manual:[] };
   menuSave();
   return data.menu;
 }
@@ -6686,9 +7175,12 @@ function renderNutrition() {
   const sub = document.getElementById('nutrition-sub');
   if(sub){
     const p = profileOf(data), personal = normIsPersonal(p, data);
+    const mn = macroNorms(p, data);
+    // Нормы БЖУ называем теми же словами, что на главной: человек не должен
+    // сверять два экрана и догадываться, одинаковые там числа или нет.
     sub.textContent = 'Меню на неделю '+menuWeekRange(menu.week)+' · '+
-      (personal ? 'ваша норма '+p.kcalNorm+' ккал, белок '+p.proteinNorm+' г'
-                : 'норма общая '+p.kcalNorm+' ккал: '+normMissingText(p, data)+' для личной');
+      (personal ? 'ваша норма '+mn.kcal+' ккал, белок '+mn.protein+' г, жиры '+mn.fat+' г, углеводы '+mn.carb+' г'
+                : 'норма общая '+mn.kcal+' ккал: '+normMissingText(p, data)+' для личной');
   }
   renderMealDay(nutritionDay); renderTodayCalLog(); renderMineFoods();
 }
@@ -6703,16 +7195,20 @@ function renderMealDay(day) {
       menuDayActions(day);
     return;
   }
-  let html='<table><thead><tr><th>Приём</th><th>Состав</th><th>Ккал</th><th>Белок</th></tr></thead><tbody>';
+  let html='<table class="mn-table"><thead><tr><th>Приём</th><th>Состав</th><th>Ккал</th><th>Белок</th><th class="mn-fat">Жиры</th><th class="mn-carb">Углев.</th></tr></thead><tbody>';
   d.meals.forEach((m,i)=>{
     // Блюдо из прежней версии помечаем честно: состав не разобран, цифры прежние.
     const mark = m.custom ? ' <em class="mn-old">из прежнего меню, состав уточнить</em>' : '';
     html+='<tr><td>'+pfEsc(m.meal)+'</td><td class="mn-ing">'+pfEsc(m.food)+mark+
       ' <button class="btn btn-outline btn-xs mn-del" type="button" title="Убрать приём" '+
       'onclick="menuRemoveMeal(\''+day+'\','+i+')">✕</button></td>'+
-      '<td>≈'+m.kcal+'</td><td>'+fdNum(m.protein)+' г</td></tr>';
+      '<td>≈'+m.kcal+'</td><td>'+fdNum(m.protein)+' г</td>'+
+      '<td class="mn-fat">'+(m.fat===undefined?'—':fdNum(m.fat)+' г')+'</td>'+
+      '<td class="mn-carb">'+(m.carb===undefined?'—':fdNum(m.carb)+' г')+'</td></tr>';
   });
-  html+='<tr style="font-weight:700;background:var(--surface2)"><td>ИТОГО</td><td></td><td>≈'+d.total+' ккал</td><td>'+fdNum(d.protein)+' г</td></tr></tbody></table>';
+  html+='<tr style="font-weight:700;background:var(--surface2)"><td>ИТОГО</td><td></td><td>≈'+d.total+' ккал</td>'+
+    '<td>'+fdNum(d.protein)+' г</td><td class="mn-fat">'+fdNum(d.fat||0)+' г</td>'+
+    '<td class="mn-carb">'+fdNum(d.carb||0)+' г</td></tr></tbody></table>'+menuDayMacroNote(d);
   // «≈» стоит не для красоты: порции округлены до 5 г, а калории посчитаны по базе.
   const diff = norm ? Math.round((d.total-norm)/norm*100) : 0;
   let note = '≈ — порции округлены до 5 г, калории и белок посчитаны по базе продуктов и блюд.';
@@ -6723,6 +7219,16 @@ function renderMealDay(day) {
   if(customs) note += ' Блюда из прежнего меню ('+customs+'): состав не разобран, поэтому цифры там прежние — разбери их по продуктам в правке меню.';
   html+='<p class="mn-note">'+note+'</p>'+menuDayActions(day);
   box.innerHTML=html;
+}
+// Жиры и углеводы дня короткой строкой: на узком экране их столбцы скрыты, чтобы
+// таблица меню не уезжала вбок, а здесь они всё равно видны — вместе с целью.
+function menuDayMacroNote(d){
+  const mn = macroNorms(profileOf(data), data);
+  const fact = 'Жиры '+fdNum(d.fat||0)+' г, углеводы '+fdNum(d.carb||0)+' г';
+  const goal = (mn.fat || mn.carb)
+    ? ' Цель дня: Б '+macroGoalNum(mn.protein)+' · Ж '+macroGoalNum(mn.fat)+' · У '+macroGoalNum(mn.carb)+' г.'
+    : ' Цель по БЖУ появится, когда будет вес и норма калорий.';
+  return '<p class="mn-note mn-macros">'+fact+'.'+goal+'</p>';
 }
 function menuDayActions(day){
   return '<div class="mn-actions">'+
@@ -7920,6 +8426,7 @@ function fdDishHTML(f){
     +'<span class="fd-dp" onclick="fdAdd(\''+attrEsc(f.n)+'\')">'+pfEsc(f.portion||((f.pw||100)+' г'))+'</span>'
     +'<span class="fd-dk" onclick="fdAdd(\''+attrEsc(f.n)+'\')"><b>'+kk+' ккал</b> · Б '+pp+' · Ж '+ff+' · У '+cc+'</span>'
     +(has?'<button type="button" class="fd-info" data-dish="'+pfEsc(f.n)+'" title="Карточка блюда">i</button>':'')
+    +fdStarHTML(f.n, 'fd-star tile')
     +'</div>';
 }
 // Карточка блюда: те же подписи, что в списке, плюс рецепт и честная оговорка.
@@ -8037,6 +8544,183 @@ function renderChips(){
   const box=document.getElementById('fd-chips'); if(!box) return;
   box.innerHTML=FD_CHIPS.map(n=>'<span class="fd-chip" onclick="fdAdd(\''+attrEsc(n)+'\')">'+pfEsc(n)+'</span>').join('');
 }
+
+// ==================== БЫСТРАЯ ЗАПИСЬ ЕДЫ ====================
+// Повтор привычного продукта должен занимать одно-два нажатия. Для этого сверху
+// окна добавления стоят: недавнее и частое из дневника, избранное и кнопка «повторить
+// прошлый приём». Ничего нового обязательного здесь нет — обычный поиск работает как
+// раньше, а этот блок просто избавляет от повторного ввода.
+const FD_LOOKUP_CACHE = {sig:'', map:null};
+// Указатель «нормализованное название → продукт» собирается один раз на версию базы
+// вместе со своими продуктами: поиск по базе остаётся прежним по скорости.
+function fdLookupMap(){
+  const sig = customFoodSig() + '#' + FOOD_DB.length;
+  if(FD_LOOKUP_CACHE.map && FD_LOOKUP_CACHE.sig === sig) return FD_LOOKUP_CACHE.map;
+  const map = {};
+  fdAllFoods().forEach(f => { const k = fdNorm(f.n); if(k && !map[k]) map[k] = f; });
+  FD_LOOKUP_CACHE.sig = sig; FD_LOOKUP_CACHE.map = map;
+  return map;
+}
+// Какой продукт базы стоит за строкой дневника. Название записи бывает длиннее
+// («Гречка варёная 200 г»), поэтому сначала пробуем точное совпадение, потом — начало.
+function fdFoodFromLogName(name){
+  const key = fdNorm(name); if(!key) return null;
+  const map = fdLookupMap();
+  if(map[key]) return map[key];
+  const keys = Object.keys(map);
+  for(let i=0;i<keys.length;i++) if(key.indexOf(keys[i]) === 0) return map[keys[i]];
+  return null;
+}
+let fdQuickCache = null;
+// Дневник меняется при каждой записи и удалении — тогда список пересобирается.
+function fdQuickInvalidate(){ fdQuickCache = null; }
+// Недавнее и частое одним списком: частота важнее давности, при равной частоте —
+// то, что ели позже. Свежая запись за сегодня поднимается наверх: её и повторяют.
+function fdQuickList(limit){
+  if(fdQuickCache) return fdQuickCache.slice(0, limit || 10);
+  const stat = {};
+  const log = (data && data.calorieLog) || {};
+  Object.keys(log).sort().forEach(date => {
+    ((log[date]||{}).meals||[]).forEach(m => {
+      if(!m || !m.food) return;
+      const f = fdFoodFromLogName(m.food); if(!f || !f.n) return;
+      const s = stat[f.n] || (stat[f.n] = {food:f, count:0, last:'', today:false});
+      s.count++;
+      s.last = date;
+      if(date >= localDateKey()) s.today = true;
+    });
+  });
+  const list = Object.keys(stat).map(n => stat[n]).sort((a,b) =>
+    (b.today?1:0) - (a.today?1:0) || b.count - a.count || String(b.last).localeCompare(String(a.last)) || a.food.n.localeCompare(b.food.n));
+  fdQuickCache = list;
+  return list.slice(0, limit || 10);
+}
+// Запомненная порция: «сколько я этого обычно ем». Живёт в профиле, поэтому едет
+// вместе с данными на другое устройство.
+function fdLastPortion(food){
+  const box = (data && data.profile && data.profile.lastPortions) || {};
+  const rec = box[fdNorm(food && food.n)]; if(!rec) return null;
+  const grams = Number(rec.g) || 0;
+  if(food && food.pw){
+    const qty = Number(rec.q) || 0;
+    if(qty > 0) return {qty:qty, unit:'шт'};
+    if(grams > 0) return {qty:Math.max(1, Math.round(grams/food.pw)), unit:'шт'};
+  }
+  if(grams > 0) return {qty:Math.round(grams), unit:'г'};
+  return null;
+}
+// Одно нажатие по строке — привычная порция в тарелке. Поле «порция» остаётся: в
+// тарелке её всегда видно и можно тут же поправить.
+function fdAddQuick(name){
+  const food = fdFoodByName(name); if(!food) return;
+  const last = fdLastPortion(food);
+  const piece = !!food.pw;
+  plate.push({n:food.n, qty:last ? last.qty : (piece?1:100), unit:last ? last.unit : (piece?'шт':'г'),
+    k:food.k, p:food.p||0, f:Number(food.f)||0, c:Number(food.c)||0,
+    pw:food.pw||0, port:food.portion||'', own:!!food.custom});
+  const s=document.getElementById('fd-search'); if(s) s.value='';
+  const box=document.getElementById('fd-suggest'); if(box){box.hidden=true;box.innerHTML='';}
+  renderQuickFoods();
+  renderPlate();
+}
+// Избранное: своё и из базы в одном списке, отмеченное видно первым в поиске.
+function fdIsFav(name){
+  const box = (data && data.profile && data.profile.favFoods) || [];
+  return box.indexOf(name) >= 0;
+}
+function fdToggleFav(name){
+  if(!name) return;
+  const list = ((data.profile || {}).favFoods || []).slice();
+  const i = list.indexOf(name);
+  if(i >= 0) list.splice(i,1); else list.push(name);
+  data.profile = {...(data.profile||{}), favFoods:list};
+  saveData(data);
+  showToast(i >= 0 ? ('«'+name+'» убран из избранного') : ('«'+name+'» в избранном'));
+  renderQuickFoods();
+  renderSuggest();
+}
+function fdStarHTML(name, cls){
+  const on = fdIsFav(name);
+  return '<button type="button" class="'+(cls||'fd-star')+(on?' on':'')+'" data-fav="'+pfEsc(name)
+    +'" aria-pressed="'+(on?'true':'false')+'" title="'+(on?'Убрать из избранного':'В избранное')
+    +'">'+(on?'★':'☆')+'</button>';
+}
+// ---- повтор прошлого приёма ----
+// Последний приём ищем по времени: он у каждой записи свой, и это честнее, чем
+// «последняя добавленная строка». Записи без времени считаются самыми ранними.
+function lastMealEntry(){
+  const log = (data && data.calorieLog) || {};
+  const today = localDateKey();
+  const days = Object.keys(log).filter(k => k <= today).sort().reverse();
+  for(const date of days){
+    const meals = ((log[date]||{}).meals||[]);
+    if(!meals.length) continue;
+    let best = -1, bestMin = -2;
+    meals.forEach((m,i) => { const mn = calMinutes(m.time); if(mn > bestMin){ bestMin = mn; best = i; } });
+    if(best >= 0) return {date:date, entry:meals[best]};
+  }
+  return null;
+}
+function repeatLastMeal(){
+  const last = lastMealEntry();
+  if(!last) return showToast('Прошлых приёмов пока нет','warn');
+  const m = last.entry;
+  addCalEntry(m.meal||'breakfast', Number(m.kcal)||0, Number(m.protein)||0, String(m.food||''),
+              Number(m.fat)||0, Number(m.carb)||0);
+  showToast('Повторил приём: '+((Number(m.kcal)||0))+' ккал');
+}
+function repeatLastMealText(){
+  const last = lastMealEntry();
+  if(!last) return '';
+  const m = last.entry;
+  const when = last.date === localDateKey() ? 'сегодня' : ruDayMonth(last.date);
+  return '↩ Повторить приём: '+mealLabel(m.meal)+', '+m.kcal+' ккал ('+when+')';
+}
+// ---- отрисовка блока ----
+function fdQuickRow(food){
+  const last = fdLastPortion(food);
+  const grams = last ? (last.unit === 'шт' ? last.qty*(food.pw||0) : last.qty) : (food.pw ? food.pw : 100);
+  const kcal = Math.round((Number(food.k)||0)*grams/100);
+  const portion = last
+    ? (last.unit === 'шт' ? last.qty+' шт' : last.qty+' г')
+    : (food.portion || (food.pw ? '1 шт' : '100 г'));
+  return '<div class="fd-quick-row">'
+    +'<button type="button" class="fd-quick-main" data-quick="'+pfEsc(food.n)+'">'
+      +'<span class="fq-n">'+pfEsc(food.n)+(food.custom?' <em class="fd-mine">свой</em>':'')+'</span>'
+      +'<span class="fq-p">'+pfEsc(portion)+'</span>'
+      +'<span class="fq-k">'+kcal+' ккал</span>'
+    +'</button>'
+    +fdStarHTML(food.n, 'fd-star')
+    +'</div>';
+}
+function renderQuickFoods(){
+  const box = document.getElementById('fd-quick'); if(!box) return;
+  // Избранное стоит первым и в списке повторов не дублируется: один продукт должен
+  // быть виден один раз, иначе строки выглядят как разные.
+  const favNames = (((data.profile||{}).favFoods)||[]).map(n => fdFoodByName(n)).filter(Boolean);
+  const favSet = {};
+  favNames.forEach(f => { favSet[fdNorm(f.n)] = 1; });
+  const list = fdQuickList(10).filter(x => !favSet[fdNorm(x.food.n)]);
+  let html = '';
+  const repeat = repeatLastMealText();
+  if(repeat){
+    html += '<div class="fd-quick-bar"><button type="button" class="btn btn-outline btn-sm" '
+      +'data-quick-meal="1">'+pfEsc(repeat)+'</button>'
+      +'<span class="fd-quick-hint">тот же приём одной кнопкой</span></div>';
+  }
+  if(favNames.length){
+    html += '<div class="fd-quick-hint">Избранное</div>'
+      + '<div class="fd-quick-list">'+favNames.map(fdQuickRow).join('')+'</div>';
+  }
+  if(list.length){
+    html += '<div class="fd-quick-hint">Недавнее и частое</div>'
+      + '<div class="fd-quick-list">'+list.map(x => fdQuickRow(x.food)).join('')+'</div>';
+  }
+  // Ни истории, ни избранного — блок не показываем вовсе: пустая рамка только мешает.
+  box.innerHTML = html;
+  box.hidden = !html;
+}
+
 function fdSugHTML(f){
   // Подсказка несёт и порцию, и макросы: в кафе важно увидеть «1 порция 250 г — 350 ккал».
   const m=dishRead(f);
@@ -8050,6 +8734,7 @@ function fdSugHTML(f){
         +(f.portion?'<em class="fd-sug-p">'+pfEsc(f.portion)+'</em>':'')
       +'</span>'
       +(f.portion?'<button type="button" class="fd-info" data-dish="'+pfEsc(f.n)+'" title="Карточка блюда">i</button>':'')
+      +fdStarHTML(f.n, 'fd-star sug')
     +'</div>'
     +'<span class="fd-sug-k" onclick="fdAdd(\''+attrEsc(f.n)+'\')">'+right+'</span>'
     +'</div>';
@@ -8098,16 +8783,37 @@ function renderPlate(){
     : 'Ничего не добавлено';
   if(btn) btn.disabled=!plate.length;
   renderRepeatDay();
+  renderQuickFoods();
+}
+// Привычная порция: запоминаем последнюю граммовку (или число штук) по продукту,
+// чтобы в следующий раз подставить именно её, а не общие 100 г.
+function fdRememberPortions(){
+  if(!data.profile) data.profile = {};
+  const box = {...((data.profile.lastPortions && typeof data.profile.lastPortions === 'object')
+    ? data.profile.lastPortions : {})};
+  plate.forEach(it => {
+    const key = fdNorm(it.n); if(!key) return;
+    const grams = Math.round(fdGrams(it));
+    if(!(grams > 0)) return;
+    box[key] = it.unit === 'шт' ? {q: Number(it.qty)||1, g: grams} : {g: grams};
+  });
+  // Список не растёт бесконечно: помним последние 60 продуктов.
+  const keys = Object.keys(box);
+  if(keys.length > 60) keys.slice(0, keys.length-60).forEach(k => { delete box[k]; });
+  data.profile.lastPortions = box;
 }
 function savePlate(){
   if(!plate.length) return;
   const food=plate.map(it=>it.n+' '+fdPortion(it)).join(' + ');
   const kc=Math.round(plate.reduce((s,it)=>s+fdKcal(it),0));
   const pr=Math.round(plate.reduce((s,it)=>s+fdProt(it),0));
+  const ft=Math.round(plate.reduce((s,it)=>s+fdFat(it),0));
+  const cb=Math.round(plate.reduce((s,it)=>s+fdCarb(it),0));
   const meal=(document.getElementById('meal-select')||{}).value||'breakfast';
-  addCalEntry(meal,kc,pr,food);
+  fdRememberPortions();
+  addCalEntry(meal,kc,pr,food,ft,cb);
   plate=[]; renderPlate();
-  showToast('Записано: '+kc+' ккал, белок '+pr+' г');
+  showToast('Записано: '+kc+' ккал, Б '+pr+' · Ж '+ft+' · У '+cb+' г');
   const s=document.getElementById('fd-search'); if(s) s.focus();
 }
 // ==================== ПОВТОРИТЬ ВЧЕРА ====================
@@ -8149,10 +8855,28 @@ function initFoodCalc(){
     const b=e.target.closest?e.target.closest('[data-dish]'):null;
     if(b){ dishInfo(b.getAttribute('data-dish')); e.preventDefault(); }
   };
+  // Звёздочка избранного одна на все списки: и в подсказках, и в плитках блюд.
+  const favClick=e=>{
+    const b=e.target.closest?e.target.closest('[data-fav]'):null;
+    if(!b) return false;
+    fdToggleFav(b.getAttribute('data-fav'));
+    e.preventDefault();
+    return true;
+  };
   const box=document.getElementById('fd-suggest');
-  if(box) box.addEventListener('click',openCard);
+  if(box) box.addEventListener('click',e=>{ if(favClick(e)) return; openCard(e); });
   const tiles=document.getElementById('fd-dishes');
-  if(tiles) tiles.addEventListener('click',openCard);
+  if(tiles) tiles.addEventListener('click',e=>{ if(favClick(e)) return; openCard(e); });
+  // Быстрая запись: тап по строке — привычная порция в тарелке, ещё один тап по
+  // «Повторить приём» — целый приём одной кнопкой.
+  const quick=document.getElementById('fd-quick');
+  if(quick) quick.addEventListener('click',e=>{
+    if(favClick(e)) return;
+    const mealBtn=e.target.closest?e.target.closest('[data-quick-meal]'):null;
+    if(mealBtn){ repeatLastMeal(); return; }
+    const row=e.target.closest?e.target.closest('[data-quick]'):null;
+    if(row) fdAddQuick(row.getAttribute('data-quick'));
+  });
   const tags=document.getElementById('fd-scope');
   if(tags) tags.addEventListener('click',e=>{ const b=e.target.closest?e.target.closest('.fd-tab'):null; if(b) fdSetScope(b.dataset.scope); });
   renderChips(); renderPlate(); renderMineFoods(); fdSetScope('prod');
@@ -8396,15 +9120,19 @@ function showHolidayGuide() {
 }
 // Единая точка записи еды: и калькулятор, и ручной ввод идут через неё,
 // чтобы удаление и синхронизация работали одинаково.
-function addCalEntry(meal,kcal,protein,food) {
+function addCalEntry(meal,kcal,protein,food,fat,carb) {
   const date=viewDay();
   if(!data.calorieLog[date]) data.calorieLog[date]={meals:[],total:0};
   const day=data.calorieLog[date];
-  const entry={meal,kcal,protein,food,time:new Date().toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'})};
+  // Жиры и углеводы необязательны: ручной ввод и старые вызовы их не передают,
+  // поэтому в записи оказывается ноль, а не undefined.
+  const entry={meal,kcal,protein,food,time:new Date().toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit'}),
+    fat:Math.round((Number(fat)||0)*10)/10, carb:Math.round((Number(carb)||0)*10)/10};
   day.meals.push(entry);
   // повторное добавление той же записи отменяет прежнее удаление
   if(day.removed) delete day.removed[mealKey(entry)];
   day.total=day.meals.reduce((s,m)=>s+(Number(m.kcal)||0),0);
+  fdQuickInvalidate();
   saveData(data); renderTodayCalLog(); renderDashboard();
   return entry;
 }
@@ -8451,7 +9179,7 @@ function renderTodayCalLog() {
     if((a.min<0)!==(b.min<0)) return a.min<0?1:-1;   // записи без времени — в конец
     return a.min-b.min;
   });
-  let html='<div class="callog"><div class="cl-row head"><span>Время</span><span>Приём</span><span>Что съедено</span><span class="cl-kcal">Ккал</span><span class="cl-prot">Белок</span><span></span></div>';
+  let html='<div class="callog"><div class="cl-row head"><span>Время</span><span>Приём</span><span>Что съедено</span><span class="cl-kcal">Ккал</span><span class="cl-prot">Белок</span><span class="cl-fat">Жиры</span><span class="cl-carb">Углев.</span><span></span></div>';
   rows.forEach(({m,i})=>{
     html+='<div class="cl-row">'
       +'<span class="cl-time">'+(calMinutes(m.time)>=0?m.time:'—')+'</span>'
@@ -8459,12 +9187,27 @@ function renderTodayCalLog() {
       +'<span class="cl-food">'+pfEsc(m.food||'—')+'</span>'
       +'<span class="cl-kcal">'+m.kcal+' <em>ккал</em></span>'
       +'<span class="cl-prot">'+(m.protein||0)+' <em>г</em></span>'
+      // Запись без жиров и углеводов (ручной ввод) показывает прочерк — выдумывать
+      // ноль там, где человек просто не вводил цифру, нечестно.
+      +'<span class="cl-fat">'+(m.fat?'':'—')+' <em>'+(m.fat?'г':'')+'</em></span>'
+      +'<span class="cl-carb">'+(m.carb?'':'—')+' <em>'+(m.carb?'г':'')+'</em></span>'
       +'<button class="cl-del" title="Удалить" onclick="deleteCalEntry('+i+')">✕</button>'
       +'</div>';
   });
+  const logSum = fn => log.meals.reduce((s,m)=>s+(Number(fn(m))||0),0);
   html+='<div class="cl-row total"><span class="cl-food">ИТОГО за день</span>'
     +'<span class="cl-kcal">'+log.total+' / 2000 <em>ккал</em></span>'
-    +'<span class="cl-prot">'+log.meals.reduce((s,m)=>s+(m.protein||0),0)+' <em>г</em></span></div></div>';
+    +'<span class="cl-prot">'+Math.round(logSum(m=>m.protein))+' <em>г</em></span>'
+    +'<span class="cl-fat">'+Math.round(logSum(m=>m.fat))+' <em>г</em></span>'
+    +'<span class="cl-carb">'+Math.round(logSum(m=>m.carb))+' <em>г</em></span></div></div>';
+  // Цель дня по БЖУ — той же строкой, что и в карточках приёмов: без неё итог
+  // приходится сравнивать по памяти.
+  const mn = macroNorms(profileOf(data), data);
+  html+='<p class="mn-note">За день: белок '+Math.round(logSum(m=>m.protein))+' г, жиры '+
+    Math.round(logSum(m=>m.fat))+' г, углеводы '+Math.round(logSum(m=>m.carb))+' г — цель Б '+
+    macroGoalNum(mn.protein)+' · Ж '+macroGoalNum(mn.fat)+' · У '+macroGoalNum(mn.carb)+' г.</p>';
+  const hint = macroHintText(mn, {protein:logSum(m=>m.protein), fat:logSum(m=>m.fat), carb:logSum(m=>m.carb)});
+  if(hint) html+='<p class="mn-note">'+pfEsc(hint)+'</p>';
   el.innerHTML=html;
   syncDayNav();
 }
@@ -9653,6 +10396,8 @@ function dataHasSomething(d){
   if(Object.keys((d.menu&&d.menu.edited)||{}).length) return true;
   if(Object.keys((d.menu&&d.menu.bought)||{}).length) return true;
   if(((d.profile&&d.profile.customFoods)||[]).length) return true;
+  if(((d.profile&&d.profile.favFoods)||[]).length) return true;
+  if(Object.keys((d.profile&&d.profile.lastPortions)||{}).length) return true;
   const p = d.profile || {};
   if(p.onboarded === true) return true;
   if(String(p.name||'').trim()) return true;
@@ -9660,7 +10405,7 @@ function dataHasSomething(d){
   // Поля профиля сравниваем с заготовкой: значения по умолчанию ('m', 'light', 0) —
   // это ещё не записи человека, а вот любое отличие от них уже его.
   const важные = ['sex','age','height','goalWeight','waistGoal','neck','hips','activity',
-                  'goalKind','equipment','kcalNorm','proteinNorm'];
+                  'goalKind','equipment','kcalNorm','proteinNorm','fatNorm','carbNorm'];
   for(let i = 0; i < важные.length; i++){
     const k = важные[i];
     if(String(p[k]) !== String(defaultProfile[k])) return true;

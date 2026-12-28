@@ -1,0 +1,140 @@
+# Выкладка сайта на Firebase Hosting.
+#
+# Сайт обновляется сам после выпуска приложения: конвейер выпуска публикует
+# релиз, а этот, увидев его, выкладывает на сайт ту же самую страницу. Порядок
+# важен: сначала выпуск, потом сайт — иначе на сайте оказалась бы страница,
+# которой никто не проверял.
+#
+# Перед выкладкой страница сверяется с той, что лежит ВНУТРИ выпущенного APK.
+# Проверка побайтовая: если они разойдутся, выкладка остановится. Это защита от
+# самого неприятного случая — когда сайт и приложение показывают разное.
+#
+# По кнопке (workflow_dispatch) тот же конвейер может выложить сайт без нового
+# APK — для заплатки одного сайта. Для этого есть галочка skip_apk_check,
+# по умолчанию выключенная.
+
+name: Выкладка сайта
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      skip_apk_check:
+        description: 'Заплатка сайта без нового APK (обычно не нужно)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-site
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Код
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+
+      - name: Какая версия выкладывается
+        id: ver
+        run: |
+          set -e
+          # Версия берётся из страницы — она же в теге выпуска и в имени файла.
+          VER=$(sed -n "s/.*VERSION[[:space:]]*=[[:space:]]*'\([^']*\)'.*/\1/p" fitness-app/sw.js | head -1)
+          if [ -z "$VER" ]; then
+            echo "::error title=Не нашлась версия::в fitness-app/sw.js нет строки вида VERSION = 'v1.2.3'"
+            exit 1
+          fi
+          echo "версия страницы: $VER"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "$VER" ]; then
+            echo "::error title=Тег не совпадает с версией::тег ${GITHUB_REF_NAME}, а в странице $VER. На сайте оказалась бы одна версия, в приложении другая."
+            exit 1
+          fi
+          echo "tag=$VER" >> "$GITHUB_OUTPUT"
+          echo "skip=${{ inputs.skip_apk_check }}" >> "$GITHUB_OUTPUT"
+
+      - name: Страница внутри выпущенного APK должна совпадать с исходником
+        if: ${{ inputs.skip_apk_check != true }}
+        run: |
+          set -e
+          VER="${{ steps.ver.outputs.tag }}"
+          URL="https://github.com/${{ github.repository }}/releases/download/${VER}/PrimeFit-${VER}.apk"
+          echo "скачиваю $URL"
+          curl -fL --retry 3 -o /tmp/app.apk "$URL"
+          echo "файл: $(wc -c < /tmp/app.apk) байт"
+          unzip -p /tmp/app.apk assets/public/index.html > /tmp/inside.html
+          if ! cmp -s /tmp/inside.html fitness-app/index.html; then
+            echo "::error title=Страница разошлась::страница внутри APK не совпадает с fitness-app/index.html. Сначала разберитесь, почему, потом выкладывайте."
+            echo "в APK:  $(wc -c < /tmp/inside.html) байт, $(sha256sum < /tmp/inside.html | cut -c1-16)"
+            echo "в коде: $(wc -c < fitness-app/index.html) байт, $(sha256sum < fitness-app/index.html | cut -c1-16)"
+            exit 1
+          fi
+          echo "страница внутри APK совпала с исходником"
+
+      - name: Собрать копию сайта
+        run: |
+          set -e
+          # Сайт всегда собирается из папки fitness-app — это единственный источник.
+          rm -rf deploy/firebase/public
+          mkdir -p deploy/firebase/public
+          cp -r fitness-app/. deploy/firebase/public/
+          # _headers — формат Netlify, в Firebase он не нужен (заголовки в firebase.json).
+          rm -f deploy/firebase/public/_headers
+
+      - name: Все ролики на месте
+        run: |
+          set -e
+          MISSING=0
+          while IFS= read -r name; do
+            [ -z "$name" ] && continue
+            if [ ! -s "deploy/firebase/public/videos/$name" ]; then
+              echo "::error title=Пропал ролик::videos/$name отсутствует или пуст"
+              MISSING=1
+            fi
+          done < apk/videos.txt
+          if [ "$MISSING" != "0" ]; then
+            echo "выкладка остановлена: без роликов сайт публиковать нельзя"
+            exit 1
+          fi
+          echo "роликов на месте: $(ls deploy/firebase/public/videos | wc -l)"
+          echo "файлов к выкладке: $(find deploy/firebase/public -type f | wc -l)"
+
+      - name: Выложить
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+        run: |
+          set -e
+          if [ -z "$FIREBASE_TOKEN" ]; then
+            echo "::error title=Нет ключа выкладки::в секретах репозитория нет FIREBASE_TOKEN. Добавьте его: Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+          npm install --global firebase-tools@latest >/dev/null 2>&1
+          firebase deploy --only hosting --project primefit-a9df2 --non-interactive --token "$FIREBASE_TOKEN"
+
+      - name: Проверить живьём
+        run: |
+          set -e
+          VER="${{ steps.ver.outputs.tag }}"
+          sleep 5
+          LIVE=$(curl -fsS "https://primefit-a9df2.web.app/version.json")
+          echo "сайт отвечает: $LIVE"
+          case "$LIVE" in
+            *"$VER"*) echo "версия на сайте совпала: $VER" ;;
+            *) echo "::error title=Сайт не обновился::на сайте не $VER. Проверьте выкладку."; exit 1 ;;
+          esac
+          curl -fsS -o /tmp/live.html "https://primefit-a9df2.web.app/index.html"
+          if cmp -s /tmp/live.html deploy/firebase/public/index.html; then
+            echo "страница на сайте совпала с выложенной байт в байт"
+          else
+            echo "::error title=Страница на сайте другая::возможно, отдаётся кэш или выкладка не дошла"
+            exit 1
+          fi

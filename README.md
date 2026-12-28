@@ -6,6 +6,8 @@
 - `apk/` — оболочка для Android (см. `apk/README.md`).
 - `.github/workflows/build-apk.yml` — выпуск APK по тегу.
 - `.github/workflows/build-test.yml` — тестовая сборка по кнопке, отдельным приложением.
+- `.github/workflows/publish-site.yml` — выкладка сайта после выпуска, сама по себе.
+- `apk/videos.txt` — список роликов: без них сайт не публикуется.
 - `dev/check_apk_manifest.py` — разбор манифеста внутри готового APK (его запускает сборка).
 
 Правки вносятся только в `fitness-app/`. Сборка приложения копирует страницу к себе

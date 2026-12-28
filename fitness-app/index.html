@@ -1990,9 +1990,9 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
         <button class="btn btn-primary" onclick="logCalories()">📝 Записать</button>
       </div>
     </details>
-    <!-- Свои продукты и блюда: то, что человек добавил сам. Лежат в профиле, поэтому
-         уезжают в облако вместе с ним — из них собирается общий справочник. Здесь же
-         их видно и можно удалить. -->
+    <!-- Свои продукты и блюда: то, что человек добавил сам. Лежат в профиле и уезжают
+         в облако — но только те, что он разрешил передать (галка в форме): снятая
+         галка означает «только у меня». Здесь же их видно и можно удалить. -->
     <details class="mine-entry" id="food-mine-box">
       <summary id="food-mine-sum">Свои продукты</summary>
       <div id="food-mine-list"></div>
@@ -2263,9 +2263,12 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
         Ваш браузер не поддерживает видео.
       </video>
     </div>
-    <div style="padding:10px 16px;display:flex;align-items:center;justify-content:space-between">
-      <span style="font-size:12px;color:var(--text2)" id="video-status">⬇ Скачай видео — запусти videos\download.ps1</span>
-      <a id="video-fallback" href="#" target="_blank" class="btn btn-outline btn-sm">↗ YouTube</a>
+    <div style="padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <span style="font-size:12px;color:var(--text2)" id="video-status">Ролик скачается при первом просмотре и останется на телефоне</span>
+      <span style="display:flex;gap:6px;flex:0 0 auto">
+        <button class="btn btn-outline btn-sm" type="button" id="video-retry" style="display:none" onclick="openVideo(videoCurrent)">Повторить</button>
+        <a id="video-fallback" href="#" target="_blank" class="btn btn-outline btn-sm">↗ YouTube</a>
+      </span>
     </div>
   </div>
 </div>
@@ -3034,6 +3037,18 @@ function normalizeData(d){
       });
       return o;
     });
+  // Список удалённых своих продуктов: без него удалённый продукт возвращался бы из
+  // облака — отличить «удалили» от «на этом устройстве такого не вводили» нечем.
+  // Ключ — название в нормальном виде (fdNorm), значение — время удаления.
+  // Через полгода запись не нужна: продукт либо вернулся, либо про него забыли.
+  const gone = (out.profile.customFoodsGone && typeof out.profile.customFoodsGone === 'object'
+                && !Array.isArray(out.profile.customFoodsGone)) ? out.profile.customFoodsGone : {};
+  const goneEdge = Date.now() - 180*24*60*60*1000;
+  out.profile.customFoodsGone = {};
+  Object.keys(gone).forEach(k => {
+    const t = Number(gone[k]) || 0;
+    if(t >= goneEdge) out.profile.customFoodsGone[k] = t;
+  });
   out.profile.devMode = !!out.profile.devMode;
   return out;
 }
@@ -3051,6 +3066,19 @@ function syncMeta(d){
   if(!d.meta.deviceId) d.meta.deviceId = Math.random().toString(36).slice(2,10);
   if(!d.meta.keys || typeof d.meta.keys !== 'object') d.meta.keys = {};
   if(typeof d.meta.updatedAt !== 'number') d.meta.updatedAt = 0;
+  // Владелец записей — тот аккаунт, под которым они заведены. Без этой отметки вход
+  // под другим аккаунтом молча увозил бы чужие записи в чужое облако: приложение
+  // не знало бы, чьи это данные.
+  if(typeof d.meta.ownerUid !== 'string') d.meta.ownerUid = '';
+  // Время сервера, на котором мы последний раз приняли или отдали каждый раздел.
+  // Именно оно решает, чья правка свежее (см. syncNow): часы устройства для этого
+  // не годятся — на одном они убежали вперёд, на другом отстали.
+  if(!d.meta.serverAt || typeof d.meta.serverAt !== 'object') d.meta.serverAt = {};
+  // Метки разделов, которые лежали на сервере в тот момент, когда мы с ним
+  // последний раз сошлись. По ним видно, менялся ли раздел там вообще: время
+  // записи у документа одно на все разделы, поэтому без этой отметки чужая
+  // запись в соседний раздел выглядела бы как правка всех разделов сразу.
+  if(!d.meta.seenKey || typeof d.meta.seenKey !== 'object') d.meta.seenKey = {};
   return d.meta;
 }
 function initSnap(d){ syncMeta(d); _prevSnap = snapOf(d); }
@@ -4822,6 +4850,9 @@ function onbAfterSync(){
 // синхронизации: иначе окно оставалось на экране до следующего обмена.
 async function onbReadCloud(){
   if(!signedIn() || onbResetThisSession) return false;
+  // Пока человек не решил, чьи это записи, из облака ничего не берём: профиль нового
+  // аккаунта подмешался бы к записям прежнего человека до его ответа.
+  if(ownerBlocksSync()) return false;
   try{
     const remote = await fsReadDoc(0);
     // Документ хранит разделы вместе: профиль лежит в payload.sections.profile.
@@ -5026,6 +5057,9 @@ async function onbAccount(kind){
     if(creating) await authSignUp(c.email, c.password);
     else await authSignIn(c.email, c.password);
     showToast(creating ? 'Аккаунт создан' : 'Вход выполнен');
+    // Чьи записи лежат на устройстве — выясняем до любого обмена: если аккаунт
+    // другой, человек сам решит, оставить их, объединить или очистить.
+    ownerReadyForSync();
     onbStateKnown();
     // Дальше данные едут в облако сами. Но знакомство могло быть пройдено на другом
     // устройстве — тогда профиль читаем прямо сейчас и окно закрываем, не дожидаясь
@@ -5416,6 +5450,9 @@ function accountDone(text){
   showToast(text);
   const m = document.getElementById('settings-modal'); if(m) m.remove();
   renderDashboard();
+  // Сначала выясняем, чьи записи на устройстве: если вошёл другой аккаунт, обмен
+  // ждёт ответа человека, а не увозит чужие записи в чужое облако (см. ownerAsk).
+  ownerReadyForSync();
   syncNow();
 }
 function accountSyncNow(){
@@ -5428,8 +5465,12 @@ function accountSyncNow(){
 }
 function accountSignOut(){
   authSignOut();
+  // Записи остаются на устройстве, и владелец у них записан: при входе под другим
+  // аккаунтом приложение спросит, что с ними делать, а не увезёт их молча.
+  const owner = dataOwner(loadData());
   setSyncStatus('needAuth', 'войди в аккаунт — и данные поедут на другие устройства');
-  showToast('Вышел из аккаунта');
+  showToast(owner ? 'Вышел из аккаунта. Записи остались на устройстве'
+                  : 'Вышел из аккаунта');
   const m = document.getElementById('settings-modal'); if(m) m.remove();
   showSettings();
 }
@@ -5983,21 +6024,175 @@ document.addEventListener('keydown', e => { if(e.key==='Escape') closeTimer(); }
 function beep(){try{const ctx=new(window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=800;o.type='square';g.gain.value=0.1;o.start();o.stop(ctx.currentTime+0.15);}catch(e){}}
 
 // ==================== VIDEO PLAYER ====================
-function openVideo(videoFile){
-  const player=document.getElementById('video-player');
-  const path='videos/'+videoFile+'.mp4';
-  player.src=path; player.play().catch(()=>{});
-  document.getElementById('video-fallback').href='https://www.youtube.com/results?search_query='+encodeURIComponent(videoFile.replace(/-/g,'+'))+' +техника';
-  document.getElementById('video-status').textContent='📁 '+videoFile+'.mp4';
+// Ролики техники лежат на сайте, а не внутри приложения: девять файлов весят
+// 19,3 МБ — это 82 % готового APK. Приложение берёт их по полному адресу сайта,
+// а первый просмотр скачивает ролик целиком и кладёт в память приложения, чтобы
+// дальше он открывался с телефона и без сети.
+//
+// Почему память приложения (IndexedDB), а не обычный кэш: в оболочке приложения
+// служебный кэш не регистрируется вовсе (см. inShell), а обычный кэш браузера
+// хранит файл «как получится» и по своим срокам — на «навсегда» он не годится.
+// Двоичный объект, положенный в хранилище приложения, лежит там, пока человек сам
+// не почистит данные приложения, и открывается через blob: без всякой сети.
+const VIDEO_BASE = 'https://primefit-a9df2.web.app/videos/';
+const VIDEO_DB = 'primefit_videos', VIDEO_STORE = 'files';
+function videoUrl(file){ return VIDEO_BASE + encodeURIComponent(file) + '.mp4'; }
+function videoSizeText(bytes){
+  const b = Number(bytes) || 0;
+  if(b < 1024) return b + ' Б';
+  if(b < 1048576) return Math.round(b/1024) + ' КБ';
+  return (b/1048576).toFixed(1).replace('.', ',') + ' МБ';
+}
+// Хранилище роликов. Отдельная база, а не общий ключ данных: видео — это не записи
+// человека, и в резервную копию ему не место.
+function videoDb(){
+  return new Promise((resolve, reject) => {
+    let req;
+    try{ req = indexedDB.open(VIDEO_DB, 1); }
+    catch(e){ reject(e); return; }
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if(!db.objectStoreNames.contains(VIDEO_STORE)) db.createObjectStore(VIDEO_STORE);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('хранилище не открылось'));
+  });
+}
+async function videoGet(file){
+  try{
+    const db = await videoDb();
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(VIDEO_STORE, 'readonly');
+      const r = tx.objectStore(VIDEO_STORE).get(file);
+      r.onsuccess = () => resolve(r.result || null);
+      r.onerror = () => reject(r.error);
+      tx.oncomplete = () => { try{ db.close(); }catch(e){} };
+    });
+  }catch(e){ return null; }
+}
+async function videoPut(file, blob){
+  const db = await videoDb();
+  const ok = await new Promise((resolve, reject) => {
+    const tx = db.transaction(VIDEO_STORE, 'readwrite');
+    tx.objectStore(VIDEO_STORE).put(blob, file);
+    tx.oncomplete = () => { try{ db.close(); }catch(e){} resolve(true); };
+    tx.onerror = () => reject(tx.error || new Error('не сохранилось'));
+  });
+  // Просим у браузера постоянное хранилище: без этой просьбы он вправе вытеснить
+  // скачанные ролики, если на телефоне кончается место. В приложении (оболочке) это
+  // ничего не меняет — там память и так своя и не вытесняется.
+  try{
+    if(navigator.storage && navigator.storage.persist && !videoPersistAsked){
+      videoPersistAsked = true;
+      navigator.storage.persist().catch(() => {});
+    }
+  }catch(e){}
+  return ok;
+}
+// Скачиваем ролик целиком: нужен не поток, а целый файл, который можно положить
+// в память. По ходу дела сообщаем, сколько уже скачано, — иначе человек смотрит
+// на неподвижную надпись и не понимает, идёт ли дело.
+async function videoDownload(file, onProgress){
+  const url = videoUrl(file);
+  const r = await fetch(url, { cache:'no-store' });
+  if(!r.ok) throw new Error('сервер ответил ' + r.status);
+  const total = Number(r.headers.get('content-length')) || 0;
+  const type = r.headers.get('content-type') || 'video/mp4';
+  if(!r.body || typeof r.body.getReader !== 'function'){
+    const b = await r.blob();
+    if(onProgress) onProgress(b.size, total || b.size);
+    return b;
+  }
+  const reader = r.body.getReader(), parts = [];
+  let got = 0;
+  for(;;){
+    const { done, value } = await reader.read();
+    if(done) break;
+    parts.push(value); got += value.length;
+    if(onProgress) onProgress(got, total);
+  }
+  return new Blob(parts, { type: type });
+}
+let videoCurrent = '', videoObjectUrl = '', videoPlayed = '', videoPersistAsked = false;
+function videoStatusText(html){ const el = document.getElementById('video-status'); if(el) el.innerHTML = html; }
+function videoRetryShow(show){
+  const b = document.getElementById('video-retry');
+  if(b) b.style.display = show ? '' : 'none';
+}
+function videoPlayBlob(blob, file){
+  const player = document.getElementById('video-player');
+  if(videoObjectUrl){ try{ URL.revokeObjectURL(videoObjectUrl); }catch(e){} videoObjectUrl = ''; }
+  // Ссылку на blob держим до закрытия окна: если освободить её раньше, плеер
+  // останется с пустым источником на середине просмотра.
+  videoObjectUrl = URL.createObjectURL(blob);
+  player.src = videoObjectUrl;
+  videoPlayed = file;      // что именно сейчас открыто из памяти телефона
+  player.play().catch(() => {});
+}
+async function openVideo(videoFile){
+  const player = document.getElementById('video-player');
+  const file = String(videoFile || '');
+  if(!file) return;
+  videoCurrent = file;
+  document.getElementById('video-fallback').href='https://www.youtube.com/results?search_query='+encodeURIComponent(file.replace(/-/g,'+'))+' +техника';
   document.getElementById('video-modal').style.display='flex';
   // Общее правило для всех окон: страница под видео стоит на месте.
   pfScrollLockSync();
-  cacheVideo(path);
   if(timerRunning){clearInterval(timerInterval);timerRunning=false;document.getElementById('timer-start-btn').textContent='▶';}
+  videoRetryShow(false);
+  // Тот же ролик уже открыт и играет из памяти телефона (нажали «Повторить» на
+  // сохранённом ролике) — второй раз читать и создавать ссылку незачем.
+  if(videoPlayed === file && videoObjectUrl){
+    document.getElementById('video-player').play().catch(() => {});
+    videoStatusText('✓ Ролик сохранён на телефоне — играет без сети');
+    return;
+  }
+  // Уже скачан — играем с телефона, сети не нужно вовсе.
+  const saved = await videoGet(file);
+  if(videoCurrent !== file) return;              // успели открыть другой ролик
+  if(saved && saved.size){
+    videoPlayBlob(saved, file);
+    videoStatusText('✓ Ролик сохранён на телефоне (' + videoSizeText(saved.size) + ') — откроется и без сети');
+    return;
+  }
+  if(!navigator.onLine){
+    // Пустой чёрный прямоугольник ничего не объясняет: говорим, что случилось.
+    player.removeAttribute('src'); player.load();
+    videoStatusText('📵 Нет сети, а ролик ещё не скачан. Включи интернет и открой его снова — '
+      + 'он сохранится на телефоне и дальше будет работать без сети.');
+    videoRetryShow(true);
+    return;
+  }
+  // Смотрим сразу с сайта, а файл тем временем скачивается целиком — в следующий
+  // раз ролик откроется с телефона.
+  player.src = videoUrl(file);
+  videoPlayed = '';
+  player.play().catch(() => {});
+  videoStatusText('⬇ Скачивается, чтобы остаться на телефоне…');
+  try{
+    const blob = await videoDownload(file, (got, total) => {
+      if(videoCurrent !== file) return;
+      const часть = total ? Math.round(got * 100 / total) + ' %' : videoSizeText(got);
+      videoStatusText('⬇ Скачивается: ' + часть + ' — пока играет из сети');
+    });
+    await videoPut(file, blob);
+    if(videoCurrent !== file) return;
+    // Источник на середине просмотра не подменяем: ролик уже скачан и в следующий
+    // раз откроется с телефона, а обрывать начатый просмотр незачем.
+    videoStatusText('✓ Сохранено на телефоне (' + videoSizeText(blob.size) + ') — дальше откроется без сети');
+  }catch(e){
+    if(videoCurrent !== file) return;
+    videoStatusText('⚠ Сохранить ролик не удалось (' + ((e && e.message) || 'нет связи')
+      + '). Сейчас он играет из сети. Попробуй ещё раз, когда связь будет устойчивее.');
+    videoRetryShow(true);
+  }
 }
 function closeVideo(){
   const player=document.getElementById('video-player');
-  player.pause(); player.src='';
+  player.pause(); player.removeAttribute('src'); player.load();
+  if(videoObjectUrl){ try{ URL.revokeObjectURL(videoObjectUrl); }catch(e){} videoObjectUrl = ''; }
+  videoCurrent = ''; videoPlayed = '';
+  videoRetryShow(false);
   document.getElementById('video-modal').style.display='none';
   pfScrollLockSync();
 }
@@ -7345,7 +7540,7 @@ function customFoodsBox(){
   return data.profile.customFoods;
 }
 function customFoodsList(){
-  return customFoodsBox().filter(x => x && typeof x === 'object' && typeof x.n === 'string' && x.n.trim());
+  return customFoodsLive(data.profile);
 }
 function cfNum(v){ const n = Number(v); return isFinite(n) ? n : 0; }
 // Отпечаток списка: по нему пересобираются кэши записей и указателя поиска.
@@ -7551,8 +7746,8 @@ function renderMineFoods(){
   if(sum) sum.textContent = 'Свои продукты ('+list.length+')';
   if(!list.length){
     box.innerHTML = '<p class="fd-empty">Пока пусто. Здесь появятся продукты и блюда, которые ты '
-      +'добавил сам: они лежат в профиле и уезжают в облако вместе с ним — из них мы соберём '
-      +'общий справочник.</p>';
+      +'добавил сам: они лежат у тебя, а в облако уезжают те, что ты разрешил передать '
+      +'(из них мы соберём общий справочник).</p>';
     return;
   }
   box.innerHTML = '<div class="mine-list">'+list.map(x => {
@@ -7575,12 +7770,22 @@ function customFoodRemove(ts){
   const i = box.findIndex(x => x && (Number(x.ts)||0) === Number(ts));
   if(i < 0) return false;
   const gone = box[i];
+  // Из списка запись уходит по-настоящему, а отметка о удалении ложится рядом:
+  // без неё продукт вернулся бы из облака при следующем обмене — отличить «удалили»
+  // от «на этом устройстве такого не вводили» было бы нечем. Отметка уезжает вместе
+  // с профилем и снимается сама, если продукт добавят заново позже этого времени.
+  const name = (gone && gone.n) ? gone.n : '';
   box.splice(i,1);
+  if(name){
+    if(!data.profile.customFoodsGone || typeof data.profile.customFoodsGone !== 'object')
+      data.profile.customFoodsGone = {};
+    data.profile.customFoodsGone[fdNorm(name)] = Date.now();
+  }
   saveData(data);
   FDD = null;
   renderMineFoods();
   const s = document.getElementById('fd-search'); if(s){ s.value=''; renderSuggest(); }
-  showToast('«'+((gone && gone.n) ? gone.n : 'Свой продукт')+'» удалён из своих');
+  showToast('«'+(name || 'Свой продукт')+'» удалён из своих');
   return true;
 }
 
@@ -8508,6 +8713,58 @@ function addMeasurement(){
 function exportData(){const m=Array.isArray(data.measurements)?data.measurements:[];let csv='Дата,Вес(кг),Талия(см),%Жира\n';m.forEach(x=>{csv+=x.date+','+(Number(x.weight)||0)+','+(Number(x.waist)||0)+','+(Number(x.bf)||0).toFixed(1)+'\n';});const b=new Blob(['\uFEFF'+csv],{type:'text/csv'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='primefit_progress.csv';a.click();URL.revokeObjectURL(u);}
 
 // ==================== РЕЗЕРВНАЯ КОПИЯ ====================
+// Снимок состояния перед рискованным действием: объединением копии, импортом,
+// сменой аккаунта. Живёт в отдельном ключе и держит последнее, что было ДО
+// действия, — чтобы испорченный шаг можно было откатить, а не искать старый файл.
+const SNAPSHOT_KEY = 'primefit_data_before';
+function snapshotBefore(reason){
+  try{
+    const d = loadData();
+    localStorage.setItem(SNAPSHOT_KEY, JSON.stringify({
+      app:'PrimeFit', snapshotAt:Date.now(), reason:String(reason||''), data:d
+    }));
+    return true;
+  }catch(e){ return false; }
+}
+function snapshotRead(){
+  try{
+    const raw = localStorage.getItem(SNAPSHOT_KEY);
+    if(!raw) return null;
+    const p = JSON.parse(raw);
+    if(!p || !p.data || typeof p.data !== 'object') return null;
+    return p;
+  }catch(e){ return null; }
+}
+// Откат разрешён только пока снимок свежий: старый снимок вернул бы человека на
+// позавчерашнее состояние, и это было бы хуже, чем отсутствие отката.
+function snapshotAgeText(p){
+  const d = Date.now() - (Number(p && p.snapshotAt) || 0);
+  const m = Math.floor(d/60000);
+  if(m < 1) return 'меньше минуты назад';
+  if(m < 60) return m + ' мин назад';
+  const h = Math.floor(m/60);
+  if(h < 24) return h + ' ч назад';
+  return Math.floor(h/24) + ' дн назад';
+}
+function snapshotInfo(){
+  const p = snapshotRead();
+  return p ? { text:'Снимок перед действием («'+(p.reason||'без названия')+'»): '+snapshotAgeText(p)+'.', at:Number(p.snapshotAt)||0 } : null;
+}
+function snapshotRestore(){
+  const p = snapshotRead();
+  if(!p) return false;
+  // Перед откатом снимаем текущее состояние: откат — такое же рискованное действие,
+  // и если он окажется не тем, что нужно, вернуться будет куда.
+  snapshotBefore('перед откатом к снимку');
+  data = normalizeData(p.data);
+  saveData(data);
+  try{ renderProgress(); renderDashboard(); updateBackupInfo(); }catch(e){}
+  showToast('Вернул состояние на ' + snapshotAgeText(p));
+  return true;
+}
+function snapshotForget(){
+  try{ localStorage.removeItem(SNAPSHOT_KEY); }catch(e){}
+}
 function countBackup(d){
   d=d||{};
   const meals=Object.values(d.calorieLog||{}).reduce((s,v)=>s+((v&&v.meals)?v.meals.length:0),0);
@@ -8518,8 +8775,17 @@ function countBackup(d){
 function updateBackupInfo(){
   const el=document.getElementById('backup-info'); if(!el) return;
   const c=countBackup(loadData());
-  let kb=0; try{ kb=Math.round(((localStorage.getItem(STORAGE_KEY)||'').length)/1024); }catch(e){}
-  el.innerHTML='Сейчас в памяти: <b>'+c.measurements+'</b> замеров · <b>'+c.meals+'</b> записей о еде за '+c.mealDays+' дн. · <b>'+c.training+'</b> отмеченных тренировок · <b>'+c.photos+'</b> фото.<br>Занято ~'+kb+' КБ из примерно 5000 КБ, доступных браузеру.';
+  let kb=0; try{ kb=Math.round(((localStorage.getItem(STORAGE_KEY)||'').length)/1024)+
+                   Math.round(((localStorage.getItem(SNAPSHOT_KEY)||'').length)/1024); }catch(e){}
+  // Снимок показываем рядом: человек должен видеть, что откат вообще возможен,
+  // и до какого состояния он вернёт. Молчащий снимок — тот же ноль пользы.
+  const snap = snapshotInfo();
+  const snapHTML = snap
+    ? '<br>Можно откатить: снимок перед действием сделан ' + pfEsc(snapshotAgeText(snapshotRead())) +
+      '. <button class="btn btn-outline btn-sm" type="button" onclick="snapshotRestore();updateBackupInfo();">↩ Откатить</button>' +
+      ' <button class="btn btn-outline btn-sm" type="button" onclick="snapshotForget();updateBackupInfo();">Убрать снимок</button>'
+    : '';
+  el.innerHTML='Сейчас в памяти: <b>'+c.measurements+'</b> замеров · <b>'+c.meals+'</b> записей о еде за '+c.mealDays+' дн. · <b>'+c.training+'</b> отмеченных тренировок · <b>'+c.photos+'</b> фото.<br>Занято ~'+kb+' КБ из примерно 5000 КБ, доступных браузеру.'+snapHTML;
 }
 function exportBackup(){
   const payload={app:'PrimeFit',version:1,exportedAt:new Date().toISOString(),data:loadData()};
@@ -8531,41 +8797,148 @@ function exportBackup(){
   setTimeout(()=>URL.revokeObjectURL(url),2000);
   showToast('Копия сохранена в загрузки');
 }
+// Названия разделов для честного сообщения о том, что именно объединилось.
+const SECTION_LABEL = {
+  measurements:'замеры', calorieLog:'записи о еде', photos:'фото', photoDates:'отметки о фото',
+  trainingLog:'журнал тренировок', plan:'план тренировок', training:'программа тренировок',
+  menu:'меню недели', notes:'заметки', weekStart:'начало недели', notifyEnabled:'уведомления',
+  profile:'профиль', theme:'тема оформления'
+};
+// Что в разделе вообще есть? По этому решаем, стоит ли вообще трогать раздел и
+// попадать ли в сообщение об объединении. Пустой раздел — это «нет данных».
+function hasContent(v){
+  if(v === undefined || v === null) return false;
+  if(Array.isArray(v)) return v.length > 0;
+  if(isPlainObj(v)) return Object.keys(v).length > 0;
+  if(typeof v === 'string') return v.trim() !== '';
+  return true;
+}
+function mealCount(log){
+  return Object.keys(log || {}).reduce((s,d) => s + (((log[d]||{}).meals||[]).length), 0);
+}
+function notesCount(n){
+  return (n && Array.isArray(n.items)) ? n.items.length : 0;
+}
+// Списки объединяем по ключу, а не «побеждает свежий список целиком»: в файле
+// могли быть записи, которых на этом устройстве нет, и терять их нельзя.
+// При совпадении ключа свежая сторона (из файла) побеждает по полям, но её пустые
+// поля не затирают заполненные — правило то же, что при обмене с облаком.
+function mergeListBy(out, section, incoming, keyOf, fieldMerge){
+  const base = Array.isArray(out[section]) ? out[section] : [];
+  if(!Array.isArray(incoming)) return;
+  const map = new Map(), order = [];
+  const put = (x, fresh) => {
+    const k = keyOf(x);
+    if(!k) return;
+    const prev = map.get(k);
+    if(!prev){ map.set(k, x); order.push(k); return; }
+    if(!fresh) return;
+    map.set(k, fieldMerge ? fieldMerge(prev, x) : x);
+  };
+  base.forEach(x => put(x, false));
+  incoming.forEach(x => put(x, true));
+  out[section] = order.map(k => map.get(k));
+  return out[section];
+}
+// Сколько записей приехало из файла — для сообщения. Считаем по ключам, которых
+// на устройстве не было (обновлённые записи в счёт не идут: человек их не увидит).
+function newKeysCount(base, incoming, keyOf){
+  if(!Array.isArray(incoming)) return 0;
+  const have = new Set((Array.isArray(base) ? base : []).map(keyOf));
+  return incoming.filter(x => { const k = keyOf(x); return k && !have.has(k); }).length;
+}
+let _lastMergeStats = [];
 function mergeData(base,incoming){
   const out=JSON.parse(JSON.stringify(base||{}));
-  const byDate={};
-  (out.measurements||[]).forEach(m=>{ if(m&&m.date) byDate[m.date]=m; });
-  (incoming.measurements||[]).forEach(m=>{ if(m&&m.date) byDate[m.date]=m; });
-  out.measurements=Object.values(byDate).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
-  out.calorieLog=out.calorieLog||{};
-  Object.keys(incoming.calorieLog||{}).forEach(date=>{
-    const inc=incoming.calorieLog[date]; if(!inc) return;
-    if(!out.calorieLog[date]) out.calorieLog[date]={meals:[],total:0};
-    const cur=out.calorieLog[date];
-    if(!Array.isArray(cur.meals)) cur.meals=[];
-    const seen=new Set(cur.meals.map(x=>[x.meal,x.kcal,x.food||'',x.time||''].join('|')));
-    (inc.meals||[]).forEach(m=>{
-      const key=[m.meal,m.kcal,m.food||'',m.time||''].join('|');
-      if(!seen.has(key)){ cur.meals.push(m); seen.add(key); }
-    });
-    cur.total=cur.meals.reduce((s,m)=>s+(Number(m.kcal)||0),0);
-  });
-  out.trainingLog=Object.assign({},out.trainingLog||{},incoming.trainingLog||{});
-  out.photos=Object.assign({},out.photos||{},incoming.photos||{});
-  out.photoDates=Object.assign({},out.photoDates||{},incoming.photoDates||{});
-  if(incoming.notifyEnabled) out.notifyEnabled=true;
-  // Открытые темы при объединении копий складываем: в файле могли быть темы,
-  // заработанные на другом устройстве, и терять их при объединении нельзя.
-  const lp = (out.profile && Array.isArray(out.profile.themes)) ? out.profile.themes : [];
-  const ip = (incoming.profile && Array.isArray(incoming.profile.themes)) ? incoming.profile.themes : [];
-  if(lp.length || ip.length || (incoming.profile && incoming.profile.devMode)){
-    out.profile = Object.assign({}, out.profile || {});
-    const themes = [];
-    lp.concat(ip).forEach(v => { if(typeof v === 'string' && themes.indexOf(v) < 0) themes.push(v); });
-    out.profile.themes = themes;
-    if(incoming.profile && incoming.profile.devMode) out.profile.devMode = true;
+  const inc = (incoming && typeof incoming === 'object' && !Array.isArray(incoming)) ? incoming : {};
+  const stats = [];
+  // У каждого раздела свой ключ: замеры — по дате, приём пищи — по составу записи,
+  // продукты — по названию. Список, которого нет в файле, не трогаем вовсе.
+  if(Array.isArray(inc.measurements)){
+    const added = newKeysCount(out.measurements, inc.measurements, measKey);
+    mergeListBy(out, 'measurements', inc.measurements, measKey, mergeFilled);
+    out.measurements.sort((x,y) => String((x||{}).date||'').localeCompare(String((y||{}).date||'')));
+    if(added) stats.push(['замеры', added]);
   }
+  (function(){
+    const before = JSON.stringify(out.calorieLog||{});
+    out.calorieLog = mergeMealLog(out.calorieLog, inc.calorieLog, true);
+    if(JSON.stringify(out.calorieLog||{}) !== before) stats.push(['записи о еде', mealCount(inc.calorieLog)]);
+  })();
+  // Фотографии: у каждой стороны свой снимок. Раздела нет в файле — не трогаем;
+  // есть — снимок из файла побеждает, но пустое значение не затирает имеющееся.
+  ['photos','photoDates'].forEach(s => {
+    if(inc[s] === undefined) return;
+    if(isEmptyValue(inc[s])) return;
+    const before = JSON.stringify(out[s]||{});
+    out[s] = mergeFilled(out[s], inc[s]);
+    if(JSON.stringify(out[s]||{}) !== before) stats.push([SECTION_LABEL[s], null]);
+  });
+  // Записи прежней версии и журнал тренировок: отмечали/нет и поля дня по отдельности.
+  ['trainingLog','plan'].forEach(s => {
+    if(inc[s] === undefined) return;
+    const before = JSON.stringify(out[s]||{});
+    out[s] = deepMergeFilled(out[s], inc[s]);
+    if(JSON.stringify(out[s]||{}) !== before) stats.push([SECTION_LABEL[s] || s, null]);
+  });
+  // Программа тренировок и меню недели — теми же правилами, что при обмене с облаком:
+  // правки человека и отметки «куплено» складываются, а не заменяются.
+  if(inc.training !== undefined){
+    const before = JSON.stringify(out.training||{});
+    out.training = deepMergeFilled(out.training, inc.training);
+    if(JSON.stringify(out.training||{}) !== before) stats.push(['программа тренировок', null]);
+  }
+  if(inc.menu !== undefined){
+    // Свежая сторона — файл: меню из копии важнее, но «куплено», добавленное руками
+    // и отметки правок складываются с обеих сторон (см. mergeMenu).
+    const before = JSON.stringify(out.menu||{});
+    out.menu = mergeMenu(out.menu, inc.menu, true);
+    if(JSON.stringify(out.menu||{}) !== before) stats.push(['меню недели и список покупок', null]);
+  }
+  if(inc.notes !== undefined){
+    const before = JSON.stringify(out.notes||{});
+    out.notes = mergeNotes(out.notes, inc.notes);
+    if(JSON.stringify(out.notes||{}) !== before) stats.push(['заметки', notesCount(inc.notes)]);
+  }
+  (function(){
+    const before = out.profile;
+    out.profile = mergeProfile(out.profile, inc.profile, true);
+    const added = Object.keys(inc.profile || {}).filter(k =>
+      k !== 'customFoods' && k !== 'themes' && k !== 'themeSeen' &&
+      JSON.stringify((before||{})[k]) !== JSON.stringify(out.profile[k])).length;
+    if(added) stats.push(['поля профиля', added]);
+  })();
+  // Простые значения верхнего уровня: тема оформления, начало недели, уведомления.
+  // Пустое значение из файла не затирает непустое (правило то же, что при обмене с
+  // облаком): незаполненное поле в старой копии — это «нет данных», а не «сотри».
+  ['theme','weekStart'].forEach(s => {
+    if(isEmptyValue(inc[s])) return;
+    if(JSON.stringify(out[s]) !== JSON.stringify(inc[s])){ out[s] = inc[s]; stats.push([SECTION_LABEL[s], null]); }
+  });
+  // Уведомления — осознанный выбор: выключенные в файле тоже переносим, но только
+  // если раздел в файле вообще есть (иначе не трогаем настройку устройства).
+  if(inc.notifyEnabled !== undefined && !!out.notifyEnabled !== !!inc.notifyEnabled){
+    out.notifyEnabled = !!inc.notifyEnabled;
+    stats.push([SECTION_LABEL.notifyEnabled, null]);
+  }
+  // Владельца и устройство из файла не берём: копию могли скачать с чужого телефона,
+  // а идентификатор устройства обязан остаться свой — иначе синхронизация начнёт
+  // считать это устройство другим и поднимет лишние метки правок.
+  const keepDevice = (out.meta && out.meta.deviceId) || '';
+  const keepOwner  = (out.meta && out.meta.ownerUid) || '';
+  out.meta = Object.assign({}, out.meta || {}, inc.meta || {});
+  if(keepDevice) out.meta.deviceId = keepDevice; else delete out.meta.deviceId;
+  if(keepOwner) out.meta.ownerUid = keepOwner; else delete out.meta.ownerUid;
+  _lastMergeStats = stats;
   return out;
+}
+// Короткий и честный перечень того, что приехало из файла: сообщение «Копия
+// объединена» без подробностей человек читает как «перенеслось всё».
+function mergeStatsText(stats){
+  const list = (stats || []).filter(x => x && x[0]);
+  if(!list.length) return 'Нового в копии не было — всё это уже есть на устройстве.';
+  return 'Объединено: ' + list.map(x =>
+    x[1] === null ? x[0] : (x[0] + ' — ' + x[1])).join(', ') + '.';
 }
 function importBackup(input){
   const file=input.files&&input.files[0]; if(!file) return;
@@ -8581,18 +8954,40 @@ function importBackup(input){
     const c=countBackup(incoming);
     const summary='В файле: '+c.measurements+' замеров, '+c.meals+' записей о еде, '+c.training+' тренировок, '+c.photos+' фото.';
     const replace=confirm(summary+'\n\nОК — заменить все текущие данные содержимым файла.\nОтмена — объединить файл с текущими данными.');
-    data = replace ? incoming : mergeData(loadData(),incoming);
+    // Снимок ставим до любых изменений: и замена, и объединение переписывают память,
+    // а объединение к тому же смешивает две версии одних и тех же записей.
+    const snapped = snapshotBefore(replace ? 'замена данных из копии' : 'объединение с копией');
+    data = replace ? Object.assign({}, incoming) : mergeData(loadData(),incoming);
+    if(replace){
+      // Идентификатор устройства и владелец принадлежат этому устройству, а не файлу:
+      // иначе обмен с облаком принял бы его за новое устройство и поднял все метки.
+      const was = loadData();
+      data.meta = Object.assign({}, data.meta || {});
+      if(was.meta && was.meta.deviceId) data.meta.deviceId = was.meta.deviceId; else delete data.meta.deviceId;
+      if(was.meta && was.meta.ownerUid) data.meta.ownerUid = was.meta.ownerUid;
+    }
+    data = normalizeData(data);
     saveData(data);
     input.value='';
     renderProgress(); renderDashboard(); updateBackupInfo();
-    showToast(replace?'Данные заменены из копии':'Копия объединена с текущими данными');
+    // Честно перечисляем, что именно приехало из файла: раньше сообщение говорило
+    // «Копия объединена» даже когда переносились только замеры и питание.
+    showToast(replace ? 'Данные заменены из копии'
+                      : ('Копия объединена. ' + mergeStatsText(_lastMergeStats) +
+                         (snapped ? ' Откат — в «Данных и резервной копии».' : '')));
   };
   reader.onerror=()=>{ showToast('Не удалось прочитать файл','err'); input.value=''; };
   reader.readAsText(file);
 }
 function resetAllData(){
   if(!confirm('Удалить все данные: замеры, питание, тренировки и фото?\n\nСначала лучше скачать резервную копию.')) return;
-  if(!confirm('Точно удалить? Отменить это будет нельзя.')) return;
+  if(!confirm('Точно удалить? Вернуть записи можно будет снимком в «Данных и резервной копии».')) return;
+  // Снимок перед стиранием: переживёт перезагрузку и вернёт записи одной кнопкой.
+  // Не вышло снять — не стираем: удалять без возможности вернуть нельзя.
+  if(!snapshotBefore('перед удалением всех данных')){
+    showToast('Снимок для отката сохранить не удалось — удаление отменено. Сначала скачай резервную копию.','err');
+    return;
+  }
   try{ localStorage.removeItem(STORAGE_KEY); }catch(e){}
   location.reload();
 }
@@ -9084,10 +9479,37 @@ setInterval(()=>{if(document.getElementById('page-dashboard').classList.contains
 // а ключ доступа — токен входа.
 // Токен храним отдельно от данных (primefit_auth): он не должен уезжать в облако.
 const AUTH_KEY = 'primefit_auth';
+// Кто входил на этом устройстве в прошлый раз. Нужно, чтобы отличить «вернулся свой»
+// от «вошёл другой»: по одной лишь отметке владельца данных этого не понять, если
+// данные заведены до того, как отметка появилась.
+const LAST_UID_KEY = 'primefit_last_uid';
+// Кто владел записями, лежащими сейчас на устройстве. Нужно ровно для одного случая:
+// отметки владельца в данных ещё нет (данные заведены до этой версии), а понять,
+// спрашивать ли человека про чужие записи, всё равно надо.
+const OWNER_SEEN_KEY = 'primefit_owner_seen';
 const AUTH_URL = 'https://identitytoolkit.googleapis.com/v1/accounts:';
 const TOKEN_URL = 'https://securetoken.googleapis.com/v1/token';
 const EMPTY_AUTH = { uid:'', email:'', idToken:'', refreshToken:'', expiresAt:0 };
 let auth = {...EMPTY_AUTH};
+function lastUidOf(){
+  try{ return String(localStorage.getItem(LAST_UID_KEY) || ''); }catch(e){ return ''; }
+}
+function rememberLastUid(uid){
+  try{
+    if(uid) localStorage.setItem(LAST_UID_KEY, String(uid));
+    else localStorage.removeItem(LAST_UID_KEY);
+  }catch(e){}
+}
+// Владелец записей, который был записан на устройстве в прошлый раз.
+function ownerSeen(){
+  try{ return String(localStorage.getItem(OWNER_SEEN_KEY) || ''); }catch(e){ return ''; }
+}
+function rememberOwnerSeen(uid){
+  try{
+    if(uid) localStorage.setItem(OWNER_SEEN_KEY, String(uid));
+    else localStorage.removeItem(OWNER_SEEN_KEY);
+  }catch(e){}
+}
 
 function authLoad(){
   try{
@@ -9096,6 +9518,7 @@ function authLoad(){
     const a = JSON.parse(raw) || {};
     auth = { uid:String(a.uid||''), email:String(a.email||''), idToken:String(a.idToken||''),
              refreshToken:String(a.refreshToken||''), expiresAt:Number(a.expiresAt)||0 };
+    if(auth.uid) rememberLastUid(auth.uid);
   }catch(e){ auth = {...EMPTY_AUTH}; }
 }
 function authSave(){
@@ -9105,6 +9528,9 @@ function authSave(){
     // поэтому при следующем запуске человек снова окажется вышедшим.
     if(auth.refreshToken && keepPref()) localStorage.setItem(AUTH_KEY, JSON.stringify(auth));
     else localStorage.removeItem(AUTH_KEY);
+    // «Кто входил» помним и при снятой галочке: это не сессия, а след для того,
+    // чтобы при следующем входе не спрашивать про свои же записи.
+    if(auth.uid) rememberLastUid(auth.uid);
   }catch(e){}
 }
 function signedIn(){ return !!(auth.uid && auth.refreshToken); }
@@ -9197,18 +9623,204 @@ function authSignOut(){
 // не вошёл, и он не синхронизируется вовсе — иначе данные достались бы всем.
 function accountDocId(){ return auth.uid ? ('u-' + auth.uid) : ''; }
 
+// ==================== ЧЬИ ЭТО ЗАПИСИ ====================
+// Выход и вход другим аккаунтом раньше не трогали записи на устройстве, а владелец
+// нигде не был записан. Получалось, что записи прежнего человека молча уезжали в
+// облако нового аккаунта. Теперь владелец записан в meta.ownerUid, и при входе под
+// другим аккаунтом приложение сначала спрашивает, что делать с этими записями.
+function dataOwner(d){
+  const m = (d && d.meta) || {};
+  return String(m.ownerUid || '');
+}
+// Есть ли на устройстве что-то, что человек вводил сам. Пустое приложение (первый
+// запуск) владельца не требует: записывать нечего, и спрашивать не о чем.
+// Профиль считаем заполненным по любому личному полю: имя, рост, возраст, нормы,
+// пройденное знакомство — это тоже записи человека, а не пустая заготовка.
+function dataHasSomething(d){
+  if(!d) return false;
+  if(((d.measurements||[]).length)) return true;
+  if(Object.keys(d.calorieLog||{}).length) return true;
+  if(Object.keys(d.trainingLog||{}).length) return true;
+  if(Object.keys(d.photos||{}).length) return true;
+  if(Object.keys(d.photoDates||{}).length) return true;
+  if(((d.notes&&d.notes.items)||[]).length) return true;
+  if(Object.keys((d.training&&d.training.plan)||{}).length) return true;
+  // План держит внутри две обёртки (план недели и меню): важно не то, что они есть —
+  // их заводит сама подготовка данных, — а то, что внутри них что-то лежит.
+  if(hasContent((d.plan||{}).training)) return true;
+  if(hasContent((d.plan||{}).meals)) return true;
+  if(((d.menu&&d.menu.manual)||[]).length) return true;
+  if(Object.keys((d.menu&&d.menu.edited)||{}).length) return true;
+  if(Object.keys((d.menu&&d.menu.bought)||{}).length) return true;
+  if(((d.profile&&d.profile.customFoods)||[]).length) return true;
+  const p = d.profile || {};
+  if(p.onboarded === true) return true;
+  if(String(p.name||'').trim()) return true;
+  if(((p.themes||[]).length)) return true;
+  // Поля профиля сравниваем с заготовкой: значения по умолчанию ('m', 'light', 0) —
+  // это ещё не записи человека, а вот любое отличие от них уже его.
+  const важные = ['sex','age','height','goalWeight','waistGoal','neck','hips','activity',
+                  'goalKind','equipment','kcalNorm','proteinNorm'];
+  for(let i = 0; i < важные.length; i++){
+    const k = важные[i];
+    if(String(p[k]) !== String(defaultProfile[k])) return true;
+  }
+  return false;
+}
+function ownerStamp(d, uid){
+  const m = syncMeta(d);
+  m.ownerUid = String(uid || '');
+  rememberOwnerSeen(m.ownerUid);
+  return m.ownerUid;
+}
+// Кому принадлежат записи, которые уже лежат на устройстве. Пустая отметка (данные
+// заведены до этой версии) — не повод спрашивать: если на этом устройстве входил
+// тот же человек, отметка просто дописывается. Имя в профиле сверяем с адресом
+// только когда про прошлый вход ничего не известно, и только в одной письменности
+// («Гоша» и gosha@ — это одно и то же имя, и путать их нельзя).
+function sameScript(a, b){
+  const cyr = s => /[\u0400-\u04FF]/.test(s), lat = s => /[a-z]/i.test(s);
+  return (cyr(a) && cyr(b)) || (lat(a) && lat(b));
+}
+function localOwnerMismatch(d, uid){
+  const owner = dataOwner(d);
+  const mine = String(uid || '');
+  // Записей прежнего человека на устройстве нет — охранять нечего. Спрашивать в этом
+  // случае вредно: лишний вопрос приучает отвечать на него не глядя, а окно выбора —
+  // единственная защита чужих записей от отправки в чужой аккаунт.
+  if(!dataHasSomething(d)) return false;
+  if(!owner){
+    // Отметки в данных нет (записи заведены до этой версии). Спрашиваем только тогда,
+    // когда про владельца этих записей ничего не известно, а имя в профиле спорит
+    // с вошедшим адресом.
+    const seen = ownerSeen() || lastUidOf();
+    if(seen) return seen !== mine;
+    const name = String((d && d.profile && d.profile.name) || '').trim();
+    const mail = String(auth.email || '');
+    if(name && mail){
+      const nick = mail.split('@')[0].trim();
+      if(sameScript(name, nick)){
+        const nk = nick.toLowerCase().replace(/[^a-zа-я0-9]/g,'');
+        const nm = name.toLowerCase().replace(/[^a-zа-я0-9]/g,'');
+        if(nk && nm && nm.indexOf(nk) < 0 && nk.indexOf(nm) < 0) return true;
+      }
+    }
+    return false;
+  }
+  return owner !== mine;
+}
+let pendingOwnerUid = '';
+// Заглушка синхронизации на время выбора: без неё обычный обмен успел бы уехать
+// в чужой документ до того, как человек ответит.
+function ownerBlocksSync(){ return !!pendingOwnerUid; }
+function ownerStuckText(){
+  return 'Вошёл другой аккаунт, а записи на этом устройстве принадлежат прежнему. ' +
+         'Выбери, что с ними делать — до этого обмен с облаком остановлен, ' +
+         'чтобы чужие записи не уехали в чужое облако.';
+}
+// Решение отложено — показываем его в строке состояния и не даём закрыть окно молча
+// (в углу — «решу позже»).
+function renderOwnerStuck(){
+  setSyncStatus('ownerAsk', ownerStuckText());
+}
+function ownerDecide(choice){
+  const uid = pendingOwnerUid;
+  if(!uid) return;
+  let snapped = true;
+  if(choice === 'clear'){
+    // Очистка уничтожает записи человека: снимок здесь обязателен, иначе откатывать
+    // будет нечего. Если снимок не удался — об этом надо сказать прямо.
+    snapped = snapshotBefore('перед очисткой записей');
+    data = normalizeData({...defaultData});
+    ownerStamp(data, uid);
+    saveData(data);
+  } else if(choice === 'merge'){
+    // Свои записи оставляем и дописываем владельца: облако приедет при первом обмене
+    // и сольётся с ними обычными правилами (пустое не затирает непустое).
+    snapped = snapshotBefore('перед сменой аккаунта');
+    data = loadData();
+    ownerStamp(data, uid);
+    saveData(data);
+  } else {
+    // «Оставить у себя» ничего не уничтожает: записи остаются как были, меняется
+    // только отметка владельца. Снимок тут ни к чему — и трогать прежний нельзя:
+    // он может понадобиться для отката другого действия.
+    data = loadData();
+    ownerStamp(data, uid);
+    saveData(data);
+  }
+  pendingOwnerUid = '';
+  const m = document.getElementById('owner-modal'); if(m) m.remove();
+  try{ renderProgress(); renderDashboard(); updateBackupInfo(); refreshCurrentPage(); }catch(e){}
+  if(choice === 'clear') showToast('Записи на этом устройстве очищены. Облако нового аккаунта подтянется при обмене.' +
+    (snapped ? ' Откат — в «Данных и резервной копии».' : ' Снимок для отката сохранить не удалось.'));
+  else if(choice === 'merge') showToast('Свои записи оставлены, владелец — новый аккаунт. Данные облака сольются с ними.' +
+    (snapped ? ' Откат — в «Данных и резервной копии».' : ''));
+  else showToast('Записи оставлены на этом устройстве и теперь принадлежат новому аккаунту.');
+  syncNow();
+}
+function ownerAsk(uid){
+  pendingOwnerUid = uid;
+  renderOwnerStuck();
+  if(document.getElementById('owner-modal')) return;
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay'; modal.id = 'owner-modal';
+  modal.innerHTML =
+    '<div class="modal" style="max-width:470px">'
+    +'<h3>Вошёл другой аккаунт</h3>'
+    +'<p class="set-hint" style="margin:0 0 12px">На этом устройстве уже есть записи'
+      +(dataOwner(data) ? '' : ' (владелец не был отмечен)')+'. Они не уедут в облако '
+      +'нового аккаунта, пока ты не решишь, что с ними делать.</p>'
+    +'<div class="set-btns" style="flex-direction:column;align-items:stretch;gap:8px">'
+      +'<button class="btn btn-outline" type="button" id="owner-keep">Оставить записи на этом устройстве</button>'
+      +'<button class="btn btn-primary" type="button" id="owner-merge">Объединить с данными аккаунта</button>'
+      +'<button class="btn btn-outline btn-danger" type="button" id="owner-clear">Очистить и начать с чистого листа</button>'
+      +'<button class="btn btn-outline btn-sm" type="button" onclick="ownerLater()">Решу позже</button>'
+    +'</div></div>';
+  document.body.appendChild(modal);
+  const on = (id, choice) => { const b = document.getElementById(id);
+    if(b) b.addEventListener('click', () => ownerDecide(choice)); };
+  on('owner-keep','keep'); on('owner-merge','merge'); on('owner-clear','clear');
+}
+function ownerLater(){
+  const m = document.getElementById('owner-modal'); if(m) m.remove();
+  showToast('Записи оставлены как есть. Обмен с облаком ждёт твоего решения.','warn');
+}
+// Кто владелец этих записей и можно ли начинать обмен. Возвращает true, если обмен
+// разрешён. Решение показывается окном, а не берётся молча: данные слишком дороги.
+function ownerReadyForSync(){
+  if(!signedIn()) return false;
+  const uid = String(auth.uid || '');
+  syncMeta(data);
+  if(!localOwnerMismatch(data, uid)){
+    // saveLocal, а не saveData: отметка владельца — не правка данных человека, и
+    // поднимать из-за неё метки разделов незачем.
+    if(dataOwner(data) !== uid){ ownerStamp(data, uid); saveLocal(data); }
+    return true;
+  }
+  ownerAsk(uid);
+  return false;
+}
+
 // ==================== СИНХРОНИЗАЦИЯ МЕЖДУ УСТРОЙСТВАМИ ====================
 // Хранилище — Firebase Firestore, обращаемся напрямую по REST (без библиотек).
 // Данные разложены на два документа: обычные данные и фото. Так сделано потому,
 // что у одного документа Firestore лимит 1 МБ, а фото его мгновенно превышают.
+// Общего документа на всех здесь больше нет: имя документа собирается из uid
+// вошедшего (см. syncDocName), и правила доступа пускают человека только в свой.
 const SYNC_CFG = {
   projectId: 'primefit-a9df2',
   apiKey:    'AIzaSyAnl-blCAgj1FtjbiC27_gv-DnNizDE6Vc',
   collection:'primefit',
+  // Идентификатор прежнего общего документа. Сама страница его не использует —
+  // это только метка боевой сборки: по ней сборка тестового приложения отличает
+  // тестовую сборку от боевой (apk/scripts/make-test-build.js) и без неё
+  // останавливается с требованием сверить страницу. Поэтому поле живёт здесь,
+  // пока жива та проверка; удалять их нужно вместе.
   docId:     'pf-918749c2241cc97a34817a0c'
 };
 const SYNC_DOCS = [
-  { sections:['profile','measurements','calorieLog','trainingLog','weekStart','notifyEnabled','notes','plan','menu','training'] },
+  { sections:['profile','theme','measurements','calorieLog','trainingLog','weekStart','notifyEnabled','notes','plan','menu','training'] },
   { sections:['photos','photoDates'] }
 ];
 let syncBusy=false, syncStatus='idle', syncDetail='', syncPushTimer=null, syncLastAt=0, syncFailCount=0;
@@ -9251,16 +9863,47 @@ async function fsFetch(url, opts){
   }
   return r;
 }
+// Отказ в доступе (403) — не поломка, а обычное дело: правила доступа пускают
+// человека только в свой документ. Поэтому вместо сухого «нет доступа» объясняем,
+// что делать: войти в аккаунт. Прежний общий документ приложению больше не открыт.
+const SYNC_NO_ACCESS = 'Нет доступа к записям в облаке. Войди в аккаунт — и синхронизация '
+  + 'заработает: у каждого свой документ, чужие приложение не читает и не меняет.';
+// Чтение документа. Три разных исхода нельзя путать: документа нет вовсе (404 —
+// это «первый вход», писать можно), документ есть и читается, и документ испорчен
+// (разбор строки не удался). В последнем случае писать поверх нельзя: мы не знаем,
+// что там лежит, и своя отправка стёрла бы чужие разделы целиком.
 async function fsReadDoc(i){
   const r = await fsFetch(syncUrl(i));
-  if(r.status===404) return null;
-  if(r.status===403) throw new Error('Нет доступа к документу');
+  if(r.status===404) return { status:'missing', payload:null, updatedAt:0, serverAt:0, reason:'' };
+  if(r.status===403) throw new Error(SYNC_NO_ACCESS);
   if(!r.ok) throw new Error('Firestore '+r.status);
   const j = await r.json(), f = j.fields || {};
-  let payload=null;
-  try { payload = f.payload && f.payload.stringValue ? JSON.parse(f.payload.stringValue) : null; } catch(e){ payload=null; }
-  return { payload, updatedAt: f.updatedAt && f.updatedAt.integerValue ? Number(f.updatedAt.integerValue) : 0 };
+  const raw = f.payload && typeof f.payload.stringValue === 'string' ? f.payload.stringValue : null;
+  // Время записи берём у сервера (updateTime), а не из своего поля updatedAt: своё
+  // поле заполняется часами телефона, а они врут — тогда свежее определял бы тот,
+  // у кого часы убежали вперёд, и чужие правки затирались бы. updateTime ставит
+  // сам Firestore, подделать его с устройства нельзя.
+  const updatedAt = fsServerTime(j.updateTime) || (f.updatedAt && f.updatedAt.integerValue ? Number(f.updatedAt.integerValue) : 0);
+  if(raw === null) return { status:'corrupt', payload:null, updatedAt, serverAt:updatedAt, reason:'в документе нет раздела с данными' };
+  let payload = null;
+  try { payload = JSON.parse(raw); }
+  catch(e){ return { status:'corrupt', payload:null, updatedAt, serverAt:updatedAt, reason:'строка данных не разбирается как JSON' }; }
+  if(!payload || typeof payload !== 'object')
+    return { status:'corrupt', payload:null, updatedAt, serverAt:updatedAt, reason:'в документе нет данных' };
+  return { status:'ok', payload, updatedAt, serverAt:updatedAt };
 }
+// Время сервера в миллисекундах. Firestore отдаёт updateTime строкой RFC 3339.
+// Разбираем строку сами: new Date() понимает её не во всех браузерах одинаково.
+function fsServerTime(s){
+  if(!s) return 0;
+  if(typeof s === 'number') return isFinite(s) ? s : 0;
+  const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?Z$/);
+  if(!m) return 0;
+  const ms = Date.UTC(+m[1], +m[2]-1, +m[3], +m[4], +m[5], +m[6], m[7] ? +((m[7]+'000').slice(0,3)) : 0);
+  return isFinite(ms) ? ms : 0;
+}
+// Отправка документа. Возвращает время сервера: по нему потом решается, чья правка
+// свежее, — и решается на всех устройствах одинаково, а не по их часам.
 async function fsWriteDoc(i, payload){
   const body = JSON.stringify({ fields: {
     payload:   { stringValue: JSON.stringify(payload) },
@@ -9269,9 +9912,11 @@ async function fsWriteDoc(i, payload){
   const r = await fsFetch(syncUrl(i), { method:'PATCH', body });
   if(!r.ok){
     const t = (await r.text()) || '';
-    if(r.status===403) throw new Error('Нет доступа к документу');
+    if(r.status===403) throw new Error(SYNC_NO_ACCESS);
     throw new Error('Firestore '+r.status+' '+t.slice(0,140));
   }
+  // Ответ на PATCH содержит updateTime — время именно этой записи.
+  try{ const j = await r.json(); return fsServerTime(j && j.updateTime); }catch(e){ return 0; }
 }
 const isPlainObj = v => !!v && typeof v==='object' && !Array.isArray(v);
 // Пустое значение — это отсутствие данных, а не данные. Нулю и пустой строке в поле
@@ -9324,22 +9969,75 @@ function mergeProfile(local, remote, remoteNewer){
   });
   // Свои продукты складываем с обеих сторон: добавленное человеком не должно
   // пропадать из-за того, что на другом устройстве список короче, — нам важна
-  // каждая строка, которую он внёс. При совпадении названий побеждает свежая запись.
-  const ownA = (local && Array.isArray(local.customFoods)) ? local.customFoods : [];
-  const ownB = (remote && Array.isArray(remote.customFoods)) ? remote.customFoods : [];
-  if(ownA.length || ownB.length){
-    const byName = {}, order = [];
-    const put = x => {
-      if(!x || typeof x !== 'object' || typeof x.n !== 'string' || !x.n.trim()) return;
-      const k = fdNorm(x.n);
-      if(!byName[k]){ byName[k] = x; order.push(k); return; }
-      if((Number(x.ts)||0) > (Number(byName[k].ts)||0)) byName[k] = x;
-    };
-    (remoteNewer ? ownB : ownA).forEach(put);
-    (remoteNewer ? ownA : ownB).forEach(put);
-    out.customFoods = order.map(k => byName[k]);
-  }
+  // каждая строка, которую он внёс. При совпадении названий побеждает свежая запись,
+  // а пометка удаления (del) не даёт удалённому продукту вернуться из облака:
+  // запись-надгробие свежее — побеждает она, и продукта снова не появляется.
+  mergeCustomFoods(out, local, remote);
   return out;
+}
+// ---- свои продукты: список удалённых и обещание «только у себя» ----
+// Удаление храним отдельным списком (profile.customFoodsGone), а не записью-надгробием
+// в самом списке: список своих продуктов должен честно уменьшаться при удалении, а
+// отметка нужна лишь на время, пока удаление не доехало до остальных устройств.
+function foodGoneList(box){
+  const g = (box && box.customFoodsGone && typeof box.customFoodsGone === 'object'
+             && !Array.isArray(box.customFoodsGone)) ? box.customFoodsGone : {};
+  return g;
+}
+// Удалён ли продукт с таким названием и не добавили ли его заново после удаления.
+function foodIsGone(box, name, ts){
+  const g = foodGoneList(box), k = fdNorm(name || '');
+  if(!k || !g[k]) return false;
+  // Добавили заново позже удаления — значит продукт вернулся, отметка своё отжила.
+  return (Number(ts) || 0) <= (Number(g[k]) || 0);
+}
+// Живые продукты: сюда не попадают удалённые, пустые строки и те, что вернулись.
+function customFoodsLive(box){
+  const list = (box && Array.isArray(box.customFoods)) ? box.customFoods : [];
+  return list.filter(x => x && typeof x === 'object' && typeof x.n === 'string' && x.n.trim() &&
+                          !foodIsGone(box, x.n, x.ts));
+}
+// Что именно уезжает в облако. Обещание в форме звучит так: «Снял галочку — продукт
+// остаётся только у тебя и никуда не передаётся». Поэтому share:false не отправляем
+// вовсе. Если такой продукт лежит в облаке от прежней версии приложения, отправляем
+// вместо него отметку удаления — чтобы он уехал и оттуда.
+function customFoodsForCloud(box, remoteBox){
+  const mine = (box && Array.isArray(box.customFoods)) ? box.customFoods : [];
+  const theirs = (remoteBox && Array.isArray(remoteBox.customFoods)) ? remoteBox.customFoods : [];
+  const gone = Object.assign({}, foodGoneList(box));
+  const out = [];
+  mine.forEach(x => {
+    if(!x || typeof x !== 'object' || !x.n) return;
+    if(foodIsGone(box, x.n, x.ts)) return;                 // уже удалён — не отправляем
+    if(x.share === false){
+      // Обещание: продукт остаётся только здесь. Если он есть в облаке — снимаем.
+      if(theirs.some(t => t && t.n && fdNorm(t.n) === fdNorm(x.n))) gone[fdNorm(x.n)] = Date.now();
+      return;
+    }
+    out.push(x);
+  });
+  return { foods: out, gone: gone };
+}
+// Слияние своих продуктов. Продукт с выключенной галкой не уезжает в облако, но и не
+// теряется от слияния: он просто живёт только здесь. Удаление перекрывает добавление
+// по времени, поэтому удалённый продукт не воскресает из облака.
+function mergeCustomFoods(out, local, remote){
+  const a = (local && Array.isArray(local.customFoods)) ? local.customFoods : [];
+  const b = (remote && Array.isArray(remote.customFoods)) ? remote.customFoods : [];
+  const gone = Object.assign({}, foodGoneList(local), foodGoneList(remote));
+  Object.keys(gone).forEach(k => { const t = Number(gone[k]) || 0; if(t > 0) gone[k] = t; else delete gone[k]; });
+  const box = { customFoods: [], customFoodsGone: gone };
+  const byName = {}, order = [];
+  const put = x => {
+    if(!x || typeof x !== 'object' || typeof x.n !== 'string' || !x.n.trim()) return;
+    const k = fdNorm(x.n);
+    if(!byName[k]){ byName[k] = x; order.push(k); return; }
+    if((Number(x.ts)||0) > (Number(byName[k].ts)||0)) byName[k] = x;
+  };
+  a.forEach(put); b.forEach(put);
+  // Удаление стирает продукт, если он не был добавлен заново после этого удаления.
+  out.customFoods = order.map(k => byName[k]).filter(x => !foodIsGone(box, x.n, x.ts));
+  out.customFoodsGone = gone;
 }
 // Ключ замера — дата. Замер без даты не выбрасываем: ключ строим по содержимому,
 // иначе такая запись исчезала бы при каждом обмене.
@@ -9511,39 +10209,138 @@ function mergeSection(section, local, remote, remoteNewer, localTouched){
   const fresh = remoteNewer ? remote : local, old = remoteNewer ? local : remote;
   return (isEmptyValue(fresh) && !isEmptyValue(old)) ? old : fresh;
 }
-async function pushDoc(i){
+// Чья версия раздела свежее. Решает время СЕРВЕРА, а не часы устройства: своё поле
+// updatedAt пишется часами телефона, и у устройства с убежавшими вперёд часами чужие
+// правки терялись бы всегда. Серверное время (updateTime документа) одинаково для
+// всех, подделать его с устройства нельзя.
+//   rk — метка правки раздела на сервере (rk[s] из документа);
+//   rmt — время сервера, когда документ последний раз записали;
+//   lt — метка правки раздела у нас: ненулевая, только если здесь правили руками;
+//   seen — серверное время, на котором мы в этот раздел последний раз смотрели;
+//   seenKey — метка раздела, которая лежала на сервере в тот же момент.
+function fsRemoteNewer(rk, rmt, lt, seen, seenKey){
+  const rkNow = Number(rk) || 0, ourKey = Number(seenKey) || 0;
+  // Сервер прислал ровно тот раздел, который мы уже приняли: новых правок там нет.
+  // Без этой проверки любая чужая запись играла бы против всех разделов сразу:
+  // время записи у документа одно, а правка обычно затрагивает один раздел. Тогда,
+  // например, отметка обеда на другом телефоне откатывала бы свежую смену темы тут.
+  // Нулевая метка — это «сервер про этот раздел ничего не сказал» (документ от
+  // старой версии или вовсе без меток), и делать из неё вывод нельзя.
+  if(rkNow && rkNow === ourKey) return false;
+  const remoteAt = Number(rmt) || rkNow || 0;
+  const ourAt = Number(seen) || 0;
+  if(!remoteAt) return false;                 // сервер времени не назвал — своей правкой не рискуем
+  // Первого обмена по этому разделу ещё не было: сравнивать не с чем — серверное
+  // время не с чем сопоставить, а часы устройства для этого не годятся. Тогда
+  // решает не «что новее», а «есть ли своя правка»: своя не отдаётся молча.
+  // Разделы, которых здесь не касались, целиком берутся с сервера — см. mergeSection.
+  if(!ourAt) return !(Number(lt) || 0);
+  return remoteAt > ourAt;
+}
+// Отправка документа. Вызывается только там, где чтение прошло успешно (или
+// документа ещё нет): писать поверх непрочитанного документа нельзя — см. syncNow.
+// remoteBox — профиль из облака: он нужен, чтобы убрать оттуда продукт, у которого
+// человек снял галку «передать в общий справочник» (см. customFoodsForCloud).
+async function pushDoc(i, remoteBox){
   const cfg = SYNC_DOCS[i], mk = (data.meta && data.meta.keys) || {};
   const sections = {}, keys = {};
+  // Обещание из формы добавления: «Снял галочку — продукт остаётся только у тебя
+  // и никуда не передаётся». Профиль уходит в облако целиком, поэтому свои продукты
+  // отбираем здесь, а не после отправки: иначе обещание осталось бы словами.
+  const ownForCloud = (i === 0) ? customFoodsForCloud(data.profile, remoteBox) : null;
   cfg.sections.forEach(s => {
-    sections[s] = (s==='photos' || s==='photoDates') ? (data[s]||{}) : data[s];
-    keys[s] = mk[s] || Date.now();
+    let v = (s==='photos' || s==='photoDates') ? (data[s]||{}) : data[s];
+    if(ownForCloud && s === 'profile'){
+      v = Object.assign({}, v || {});
+      v.customFoods = ownForCloud.foods;
+      v.customFoodsGone = ownForCloud.gone;
+    }
+    sections[s] = v;
+    // Метка раздела — это «когда здесь последний раз правили руками». Врать и
+    // подставлять текущее время нельзя: раздел, который мы всего лишь приняли из
+    // облака и отдаём назад, обязан уехать с прежней меткой. Иначе на другом
+    // устройстве он выглядел бы изменённым, и наша отправка откатывала бы там
+    // свежую правку (см. fsRemoteNewer).
+    keys[s] = mk[s] || (data.meta && data.meta.seenKey && data.meta.seenKey[s]) || 0;
   });
   // Разделы другой версии приложения переносим в документ как есть: свои данные
   // отправляем, чужие не трогаем. Без этого новая версия, отправив профиль,
   // стёрла бы из облака всё, чего сама не знает.
   const carry = syncForeign[i] || {}, carryKeys = syncForeignKeys[i] || {};
   Object.keys(carry).forEach(s => {
-    if(!(s in sections)){ sections[s] = carry[s]; keys[s] = carryKeys[s] || Date.now(); }
+    // Чужой раздел возвращаем с той же меткой, с какой его прочитали: мы его не
+    // меняли, и выдавать его за свою правку нельзя.
+    if(!(s in sections)){ sections[s] = carry[s]; keys[s] = Number(carryKeys[s]) || 0; }
   });
-  await fsWriteDoc(i, { sections, keys, deviceId:(data.meta&&data.meta.deviceId)||'', at:Date.now() });
+  const serverAt = await fsWriteDoc(i, { sections, keys, deviceId:(data.meta&&data.meta.deviceId)||'', at:Date.now() });
+  // Серверное время записи: по нему остальные устройства (и мы сами) видят, что
+  // документ обновлён, и сравнивают со своим — часов устройства для этого мало.
+  // Метки отправленных разделов возвращаем: по ним видно, что именно теперь лежит
+  // на сервере, и следующий обмен не примет свою же запись за чужую правку.
+  return { serverAt, keys };
 }
 async function syncNow(){
   if(!syncConfigured() || syncBusy) return;
   if(!signedIn()){ setSyncStatus('needAuth', 'войди в аккаунт — и данные поедут на другие устройства'); return; }
+  // Пока человек не решил, чьи это записи, обмен стоит: иначе они молча уехали бы
+  // в документ нового аккаунта. Решение показывается окном (см. ownerAsk).
+  if(ownerBlocksSync()){ renderOwnerStuck(); return; }
+  // Владелец записей известен — можно начинать обмен. Если отметки не было, она
+  // дописывается здесь; если записи чужие, дальше не идём до ответа человека.
+  if(!ownerReadyForSync()) return;
   if(!navigator.onLine){ setSyncStatus('offline'); onbStateKnown(); return; }
   syncBusy = true; setSyncStatus('busy');
   try{
     syncMeta(data);
     const mk = data.meta.keys;
-    let uiDirty = false, docError = null;
+    let uiDirty = false, docError = null, docBlocked = '';
+    const push = {};
     for(let i=0;i<SYNC_DOCS.length;i++){
       // Сбой одного документа не должен обрывать синхронизацию остальных.
       try {
         const cfg = SYNC_DOCS[i];
         const remote = await fsReadDoc(i);
-        if(!remote || !remote.payload){ await pushDoc(i); continue; }
+        // Документа нет вовсе (404) — это первый обмен, свои данные писать можно.
+        if(!remote || remote.status === 'missing'){
+          const w = (await pushDoc(i, null)) || {};
+          const at = w.serverAt || 0, now = at || Date.now();
+          // Документ создали мы — значит, на сервере теперь ровно наши разделы с
+          // нашими метками. Запоминаем и то и другое.
+          cfg.sections.forEach(s => {
+            data.meta.serverAt[s] = now;
+            data.meta.seenKey[s] = Number(w.keys && w.keys[s]) || 0;
+          });
+          continue;
+        }
+        // Ответ чтения без поля status — это данные, а не отказ: так выглядит вызов
+        // из проверок и из сборок, где чтение ещё не различало исходов. Настоящий
+        // отказ всегда помечен (status 'corrupt' или 'missing'), поэтому путаницы нет.
+        if(remote.status === undefined && remote.payload) remote.status = 'ok';
+        // Документ есть, но не читается. Ничего не пишем: что в нём лежит, нам
+        // неизвестно, и своя отправка заменила бы чужие разделы — а вместе с ними
+        // и данные человека с другого устройства или из другой версии приложения.
+        // syncForeign при этом не трогаем: прошлое удачное чтение остаётся в силе.
+        if(remote.status !== 'ok'){
+          if(!docBlocked) docBlocked = (i===0 ? 'Данные' : 'Фотографии') + ' в облаке не читаются — ' +
+            (remote.reason || 'документ повреждён') + '. Свои данные не отправлял, чтобы не потерять то, что там уже есть.';
+          continue;
+        }
         const rk = (remote.payload && remote.payload.keys) || {};
         const rs = (remote.payload && remote.payload.sections) || {};
+        // Профиль из облака нужен отправке: по нему видно, какие свои продукты
+        // лежат там сейчас и какие из них человек просил больше не передавать.
+        const remoteProfileBox = (i === 0 && rs.profile && typeof rs.profile === 'object') ? rs.profile : null;
+        // Смена темы на этом устройстве поднимает метку mk.theme (см. bumpSyncMeta).
+        // Если тему присылает сервер и правка сервера свежее нашей, берём серверную:
+        // иначе метка писалась бы, но никуда не вела, и тема не переезжала бы на телефон.
+        if(i === 0 && rs.theme !== undefined){
+          if(fsRemoteNewer(rk.theme, remote.serverAt, mk.theme, data.meta.serverAt.theme, data.meta.seenKey.theme)){
+            const было = data.theme;
+            data.theme = isEmptyValue(rs.theme) ? (data.theme || 'night') : rs.theme;
+            // Тема пришла из облака — это правка данных: её надо сохранить.
+            if(data.theme !== было) uiDirty = true;
+          }
+        }
         // Запоминаем чужие разделы, чтобы вернуть их в документ при отправке.
         const foreign = {}, foreignKeys = {};
         Object.keys(rs).forEach(s => {
@@ -9553,19 +10350,43 @@ async function syncNow(){
         // Знакомство могло быть пройдено на другом устройстве: запоминаем это и
         // после слияния закроем окно знакомства (см. onbAfterSync).
         if(rs.profile && rs.profile.onboarded === true) syncProfileOnboarded = true;
-        let serverNeedsUpdate = false;
+        let pushNeeded = false;
         // Каждый раздел объединяем всегда — «взять с сервера» и «отдать на сервер»
         // одновременно верны для разных разделов одного документа.
         cfg.sections.forEach(s => {
           const lt = mk[s] || 0, rt = rk[s] || 0;
           const before = data[s];
-          const merged = mergeSection(s, before, rs[s], rt > lt, lt > 0);
-          if(JSON.stringify(merged) !== JSON.stringify(rs[s])) serverNeedsUpdate = true;
+          // Свежесть стороны решает время сервера, а не часы телефона: у устройства
+          // с убежавшими вперёд часами иначе всегда «своя» правка, и чужие теряются.
+          const remoteNewer = fsRemoteNewer(rt, remote.serverAt, lt, data.meta.serverAt[s], data.meta.seenKey[s]);
+          const merged = mergeSection(s, before, rs[s], remoteNewer, lt > 0);
+          const differs = JSON.stringify(merged) !== JSON.stringify(rs[s]);
+          if(differs) pushNeeded = true;
           if(JSON.stringify(merged) !== JSON.stringify(before)) uiDirty = true;
           data[s] = merged;
-          mk[s] = Math.max(lt, rt);   // метки не поднимаем — иначе устройства зациклятся
+          mk[s] = Math.max(lt, rt);   // метки правок не поднимаем — зациклились бы
+          // На сервере не то, что у нас, — этот раздел придётся отдать назад.
+          push[s] = differs || data.meta.serverAt[s] === undefined;
+          // Раздел сошёлся — запоминаем, что именно лежит на сервере: и время записи,
+          // и его метку. Без метки следующая чужая запись в соседний раздел снова
+          // выглядела бы как правка этого.
+          if(!push[s]){ data.meta.serverAt[s] = remote.serverAt || 0; data.meta.seenKey[s] = rt; }
         });
-        if(serverNeedsUpdate) await pushDoc(i);
+        if(pushNeeded){
+          const w = (await pushDoc(i, remoteProfileBox)) || {};
+          const at = w.serverAt || 0;
+          // Сервер времени не назвал (так отвечают заглушки проверок): берём свои
+          // часы, чтобы раздел не считался вечно устаревшим.
+          const now = at || Date.now();
+          // После отправки на сервере лежит ровно то же, что и у нас, во ВСЕХ разделах
+          // документа: и в тех, что мы отдали, и в тех, что совпали. Запоминаем это по
+          // каждому разделу — иначе свои же данные при следующем обмене показались бы
+          // чужими и отправились бы по кругу.
+          cfg.sections.forEach(s => {
+            data.meta.serverAt[s] = now;
+            data.meta.seenKey[s] = Number(w.keys && w.keys[s]) || 0;
+          });
+        }
         // Профиль лежит в первом документе. Как только он прочитан, знакомство уже
         // знает своё состояние и не ждёт второй документ с фотографиями: иначе окно
         // висело бы лишний круг по сети.
@@ -9576,6 +10397,15 @@ async function syncNow(){
       _prevSnap = null; initSnap(data);
       saveLocal(data); refreshCurrentPage();
     }
+    // Тема могла приехать из облака или сложиться при объединении разделов. Приводим
+    // страницу к тому, что лежит в данных: иначе на экране осталась бы старая тема,
+    // а в данных — новая, и человек видел бы не то, что у него записано.
+    try{
+      if(currentTheme() !== document.documentElement.dataset.theme){
+        applyTheme(currentTheme());
+        if(typeof bgApply === 'function') bgApply();
+      }
+    }catch(e){}
     // Профиль мог приехать из облака уже пройденным знакомством — тогда окно
     // знакомства закрывается само (см. onbAfterSync).
     try{ onbAfterSync(); }catch(e){}
@@ -9583,6 +10413,12 @@ async function syncNow(){
     if(docError){
       syncFailCount++;
       setSyncStatus('error', (docError && docError.message) || 'неизвестная ошибка');
+    } else if(docBlocked){
+      // Отдельное состояние: связь есть, вход есть, а обмен не состоялся по вине
+      // облака. Молчать об этом нельзя — иначе «В облаке» показывалось бы тогда,
+      // когда на самом деле ничего не уехало.
+      syncFailCount++;
+      setSyncStatus('cloudBroken', docBlocked);
     } else {
       syncFailCount = 0;
       setSyncStatus('ok');
@@ -9627,6 +10463,11 @@ function setSyncStatus(s, detail){
     ok:      ['В облаке','ok'],
     offline: ['Нет сети','offline'],
     error:   ['Ошибка','error'],
+    // Данные в облаке есть, но прочитать их не вышло — свои мы туда не отправляли.
+    cloudBroken:['В облаке непорядок','error'],
+    // Вошёл другой аккаунт, а записи на устройстве принадлежат прежнему: ждём ответа
+    // человека, обмен стоит.
+    ownerAsk:['Чьи это записи?','error'],
     needAuth:['Нужен вход','offline'],
     off:     ['Не настроено','off']
   };
@@ -9693,11 +10534,6 @@ function isStandalone(){
   return inShell()
       || window.matchMedia('(display-mode: standalone)').matches
       || window.navigator.standalone === true;
-}
-function cacheVideo(url){
-  const sw = navigator.serviceWorker;
-  if (!sw || !sw.controller) return;
-  try { sw.controller.postMessage({ type: 'CACHE_URL', url: url }); } catch (e) {}
 }
 function initOfflineBadge(){
   const badge = document.getElementById('offline-badge');

@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "primefit-a9df2",
     "public": "deploy/firebase/public",
     "ignore": [
       "firebase.json",

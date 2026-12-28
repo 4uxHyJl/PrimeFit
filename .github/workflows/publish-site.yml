@@ -110,15 +110,20 @@ jobs:
 
       - name: Выложить
         env:
-          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          FIREBASE_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
           set -e
-          if [ -z "$FIREBASE_TOKEN" ]; then
-            echo "::error title=Нет ключа выкладки::в секретах репозитория нет FIREBASE_TOKEN. Добавьте его: Settings → Secrets and variables → Actions."
+          # Выкладка идёт служебным ключом проекта: тот же способ, что и вручную
+          # с рабочей машины. Браузерный ключ (--token) для этого не годится —
+          # он объявлен устаревшим и не умеет определять сайт проекта.
+          if [ -z "$FIREBASE_KEY" ]; then
+            echo "::error title=Нет ключа выкладки::в секретах репозитория нет FIREBASE_SERVICE_ACCOUNT. Добавьте его: Settings → Secrets and variables → Actions."
             exit 1
           fi
+          printf '%s' "$FIREBASE_KEY" > "$RUNNER_TEMP/service-account.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/service-account.json"
           npm install --global firebase-tools@latest >/dev/null 2>&1
-          firebase deploy --only hosting --project primefit-a9df2 --non-interactive --token "$FIREBASE_TOKEN"
+          firebase deploy --only hosting --project primefit-a9df2 --non-interactive
 
       - name: Проверить живьём
         run: |

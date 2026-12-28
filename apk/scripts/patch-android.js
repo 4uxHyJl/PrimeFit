@@ -181,6 +181,52 @@ for (const h of HARDEN) {
   }
 }
 
+// ---- Поворот экрана ----
+// Человек держит телефон как удобно, и приложение должно разворачиваться за ним.
+// В шаблоне Capacitor у <activity> стоит android:screenOrientation="portrait" —
+// это и есть замок: в горизонтали страница остаётся вертикальной и на боку
+// выглядит обрезанной. Ставим fullSensor: система отдаёт любое из четырёх
+// положений, включая перевёрнутые (на подставке телефон часто лежит вверх ногами).
+// Разрешения на это не нужно — screenOrientation не опасное разрешение.
+//
+// Атрибут не просто добавляем, а правим: у человека может стоять уже выпущенная
+// версия, и обновление обязано снять замок, а не остаться с ним.
+//
+// PWA не затрагивается: сайт остаётся прежним, в браузере поворот и без того
+// свободный. Меняется только собранный Android-проект, которого в репозитории нет
+// (его создаёт `npx cap add android` прямо на сборке).
+const WANT_ORIENTATION = 'fullSensor';
+
+function setActivityOrientation(text, value) {
+  const tag = (text.match(/<activity\b[^>]*>/g) || [])
+    .find(t => /android:name\s*=\s*"[^"]*MainActivity"/.test(t));
+  if (!tag) fail('в манифесте нет <activity> с MainActivity — шаблон Capacitor изменился, правь скрипт');
+  const re = /android:screenOrientation\s*=\s*"([^"]*)"/;
+  const found = tag.match(re);
+  if (found) {
+    if (found[1] === value) return { text, changed: false, was: found[1] };
+    return { text: text.replace(tag, tag.replace(re, 'android:screenOrientation="' + value + '"')),
+             changed: true, was: found[1] };
+  }
+  // Атрибута нет — вставляем сразу после android:name: так его точно увидит
+  // проверка в сборке, где бы он ни оказался в шаблоне Capacitor.
+  const next = tag.replace(/(android:name\s*=\s*"[^"]*MainActivity")/,
+    '$1 android:screenOrientation="' + value + '"');
+  return { text: text.replace(tag, next), changed: true, was: null };
+}
+
+{
+  const o = setActivityOrientation(man, WANT_ORIENTATION);
+  man = o.text;
+  if (o.changed) {
+    manChanged = true;
+    console.log('android:screenOrientation: ' + (o.was === null ? 'не было → ' : o.was + ' → ') +
+                WANT_ORIENTATION + ' — экран разворачивается за телефоном, горизонталь разрешена');
+  } else {
+    console.log('android:screenOrientation уже ' + WANT_ORIENTATION);
+  }
+}
+
 if (manChanged) fs.writeFileSync(MANIFEST, man);
 
 if (!fs.existsSync(ICON_SRC)) {
@@ -233,7 +279,9 @@ const check = fs.readFileSync(GRADLE, 'utf8');
 const manOut = fs.readFileSync(MANIFEST, 'utf8');
 const manOk = manOut.includes('SCHEDULE_EXACT_ALARM')
            && /android:allowBackup\s*=\s*"false"/.test(manOut)
-           && /android:usesCleartextTraffic\s*=\s*"false"/.test(manOut);
+           && /android:usesCleartextTraffic\s*=\s*"false"/.test(manOut)
+           && !/android:screenOrientation\s*=\s*"(portrait|landscape|reversePortrait|reverseLandscape|sensorPortrait|sensorLandscape|locked)"/.test(manOut)
+           && new RegExp('android:screenOrientation\\s*=\\s*"' + WANT_ORIENTATION + '"').test(manOut);
 const iconOk = fs.existsSync(ICON_DST) && fs.statSync(ICON_DST).size > 0;
 const gradleOk = check.includes('signingConfig signingConfigs.release')
               && check.includes('PF_KEYSTORE_PATH')
@@ -242,9 +290,10 @@ const gradleOk = check.includes('signingConfig signingConfigs.release')
               && !/debuggable\s+true/.test(check)
               && (!code || check.includes('versionCode ' + code));
 if (!gradleOk) console.error('ОШИБКА: build.gradle не получил подпись, номер версии или debuggable false');
-if (!manOk) console.error('ОШИБКА: в манифесте нет SCHEDULE_EXACT_ALARM, allowBackup=false или usesCleartextTraffic=false');
+if (!manOk) console.error('ОШИБКА: в манифесте нет SCHEDULE_EXACT_ALARM, allowBackup=false, ' +
+  'usesCleartextTraffic=false или поворот снова заперт (нужен screenOrientation="' + WANT_ORIENTATION + '")');
 if (!iconOk) console.error('ОШИБКА: значок уведомления не на месте');
 const ok = gradleOk && manOk && iconOk;
-console.log(ok ? 'проект готов к сборке: подпись, версия, разрешения, значок, запреты на месте'
+console.log(ok ? 'проект готов к сборке: подпись, версия, разрешения, значок, запреты и свободный поворот на месте'
                : 'ОШИБКА: правки не применились');
 process.exit(ok ? 0 : 1);

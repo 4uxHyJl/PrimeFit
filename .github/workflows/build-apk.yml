@@ -214,6 +214,18 @@ jobs:
             echo "::error title=Разрешено резервное копирование::в манифесте нет android:allowBackup=\"false\" — правку снесло синхронизацией проекта"
             exit 1
           fi
+          # Поворот экрана должен остаться свободным. Шаблон Capacitor приходит с
+          # android:screenOrientation="portrait": с ним приложение в горизонтали
+          # остаётся вертикальным и на боку выглядит обрезанным. Патч ставит
+          # fullSensor, а синхронизация проекта теоретически может вернуть замок.
+          if ! grep -q 'android:screenOrientation="fullSensor"' "$MANIFEST"; then
+            echo "::error title=Поворот заперт::в манифесте нет android:screenOrientation=\"fullSensor\" — экран не развернётся вслед за телефоном"
+            exit 1
+          fi
+          if grep -qE 'android:screenOrientation="(portrait|landscape|reversePortrait|reverseLandscape|locked|sensorPortrait|sensorLandscape|nosensor|behind|user)"' "$MANIFEST"; then
+            echo "::error title=Поворот заперт::в манифесте осталось жёсткое android:screenOrientation"
+            exit 1
+          fi
           # Сборка должна быть выпускной, а не отладочной: у отладочной
           # открыт отладчик, и её нельзя выкладывать людям.
           if grep -qE 'debuggable[[:space:]]+true' "$GRADLE"; then

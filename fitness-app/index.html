@@ -508,6 +508,11 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     --sab: env(safe-area-inset-bottom, 0px);
     --sal: env(safe-area-inset-left, 0px);
     --sar: env(safe-area-inset-right, 0px);
+    /* 1% настоящей видимой высоты. Ставит сценарий (vhFix), а до его первого
+       запуска работает 1vh: тогда --vh = ровно 1% высоты окна, то есть 100vh —
+       прежнее поведение. Нужно для горизонтали и открытой клавиатуры: там
+       настоящая высота меньше 100vh, и окно без этого уезжало за край. */
+    --vh: 1vh;
   }
   *{margin:0;padding:0;box-sizing:border-box}
   html{font-size:16px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -1113,6 +1118,12 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .wiz-overlay[hidden]{display:none}
   .modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);
     padding:26px;max-width:540px;width:100%;max-height:84vh;overflow-y:auto;box-shadow:var(--shadow-lg)}
+  /* Высота окна — меньшее из двух: своя доля экрана и место, оставшееся после
+     отступов оверлея. На телефоне в горизонтали (360 и 320 точек) 84vh оставляло
+     полосу шире, чем весь оверлей, и низ окна уходил под край. Верхнее значение
+     остаётся для больших экранов, где 84vh и есть ограничение. */
+  @supports (height:100dvh){ .modal{max-height:min(84dvh, 100%)} }
+  @supports not (height:100dvh){ .modal{max-height:min(84vh, 100%)} }
   .modal h3{margin-bottom:14px;font-size:17px;font-weight:650}
   .modal .close{float:right;cursor:pointer;font-size:20px;color:var(--text2);line-height:1}
   .modal .close:hover{color:var(--red)}
@@ -1353,12 +1364,18 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     top:0;left:0;width:100%;height:100%;background:#000}
 
   /* ---------- Всплывающее сообщение ---------- */
-  .toast{position:fixed;bottom:calc(28px + var(--sab));left:50%;transform:translateX(-50%);z-index:500;
+  /* Тост тоже стоит по середине безопасной полосы, а не экрана: в горизонтали
+     вырез камеры иначе закрывает его край. Сужаем и по вырезу, иначе на узком
+     экране с двумя вырезами текст снова уедет под них. */
+  .toast{position:fixed;bottom:calc(28px + var(--sab));left:50%;
+    transform:translateX(calc(-50% + (var(--sal) - var(--sar)) / 2));z-index:500;
     background:var(--surface);border:1px solid var(--accent);color:var(--text);padding:14px 26px;
     border-radius:var(--radius-sm);font-weight:650;font-size:14px;box-shadow:var(--shadow-lg);
+    max-width:calc(100% - 28px - var(--sal) - var(--sar));
     animation:su .3s ease-out,fo .3s ease-out 2.7s forwards}
-  @keyframes su{from{transform:translateX(-50%) translateY(18px);opacity:0}to{transform:translateX(-50%) translateY(0);opacity:1}}
-  @keyframes fo{to{opacity:0;transform:translateX(-50%) translateY(-10px)}}
+  @keyframes su{from{transform:translateX(calc(-50% + (var(--sal) - var(--sar)) / 2)) translateY(18px);opacity:0}
+    to{transform:translateX(calc(-50% + (var(--sal) - var(--sar)) / 2)) translateY(0);opacity:1}}
+  @keyframes fo{to{opacity:0;transform:translateX(calc(-50% + (var(--sal) - var(--sar)) / 2)) translateY(-10px)}}
 
   /* ---------- Индикатор синхронизации ---------- */
   .sync-indicator{display:flex;align-items:center;gap:9px;width:100%;padding:8px 9px;
@@ -1432,23 +1449,31 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     opacity:0;transform:scale(.86);transform-origin:50% 100%;transition:opacity .22s,transform .26s cubic-bezier(.2,.9,.3,1.1)}
   .hub-menu.open .hub-dome{opacity:1;transform:scale(1)}
   .hub-items{position:absolute;inset:0;pointer-events:none}
+  /* Кружок пункта меню-полукруга. Диаметр лежит в переменной, потому что от него
+     считается раскладка (layoutHub читает --hub-circle): пункты стоят дугой, и шаг
+     между соседями обязан быть не меньше диаметра, иначе иконки наезжают друг на
+     друга. 38 точек, а не 46: в вертикали над полоской разделов всего около 40
+     точек высоты, и пять кружков по 46 там физически не расходятся — соседние
+     налезали друг на друга на 31 точку. */
+  :root{--hub-circle:38px}
   .hub-item{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;
-    display:flex;flex-direction:column;align-items:center;gap:5px;width:68px;padding:0;
+    display:flex;flex-direction:column;align-items:center;gap:3px;width:52px;padding:0;
     background:none;border:0;cursor:pointer;font:inherit;opacity:0;
     transition:opacity .18s}
   .hub-menu.open .hub-item{opacity:1;animation:hub-in .3s cubic-bezier(.2,.9,.3,1.25) both;
     animation-delay:calc(var(--i,0)*26ms)}
-  .hi-circle{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;
+  .hi-circle{display:grid;place-items:center;width:var(--hub-circle);height:var(--hub-circle);
+    border-radius:50%;
     background:var(--surface2);border:1px solid var(--border);color:var(--accent);
     box-shadow:0 6px 16px rgba(var(--shadow-rgb),.45);transition:.16s}
   .hub-item:hover .hi-circle{border-color:var(--accent);background:var(--surface3);
     box-shadow:0 8px 20px rgba(var(--shadow-rgb),.5),0 0 16px rgba(var(--accent-rgb),.3)}
   .hub-item:active .hi-circle{transform:scale(.94)}
   .hub-item:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:14px}
-  .hi-circle svg{width:21px;height:21px;stroke:currentColor;fill:none;
+  .hi-circle svg{width:19px;height:19px;stroke:currentColor;fill:none;
     stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  .hi-label{font-size:9.5px;line-height:1.15;color:var(--text2);text-align:center;
-    max-width:62px;font-weight:600}
+  .hi-label{font-size:9px;line-height:1.15;color:var(--text2);text-align:center;
+    max-width:58px;font-weight:600}
   .hub-item.active .hi-circle{background:var(--accent-bg);border-color:var(--accent)}
   .hub-item.active .hi-label{color:var(--accent)}
   @keyframes hub-in{from{opacity:0;transform:translate(-50%,-50%) scale(.5)}
@@ -1476,11 +1501,15 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
 
   /* ---------- PWA ---------- */
   .install-banner{position:fixed;left:50%;bottom:calc(26px + var(--sab));z-index:400;width:min(560px,calc(100% - 32px));
-    transform:translateX(-50%) translateY(150%);opacity:0;pointer-events:none;
+    transform:translateX(calc(-50% + (var(--sal) - var(--sar)) / 2)) translateY(150%);opacity:0;pointer-events:none;
     display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--surface2);
     border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);
     transition:transform .4s cubic-bezier(.22,1,.36,1),opacity .3s}
-  .install-banner.show{transform:translateX(-50%) translateY(0);opacity:1;pointer-events:auto}
+  /* translateX считает не от края экрана, а от середины безопасной полосы: в
+     горизонтали вырез камеры съедает 20–30 px сбоку, и по центру экрана баннер
+     оказался бы под ним. Разница sal - sar сама сдвигает его в нужную сторону,
+     а без вырезов (обе переменные нули) правило даёт прежний translateX(-50%). */
+  .install-banner.show{transform:translateX(calc(-50% + (var(--sal) - var(--sar)) / 2)) translateY(0);opacity:1;pointer-events:auto}
   .install-banner .ib-icon{flex:none;width:44px;height:44px;border-radius:13px;overflow:hidden}
   .install-banner .ib-icon img{width:100%;height:100%;display:block}
   .install-banner .ib-text{flex:1;min-width:0}
@@ -1495,11 +1524,11 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
      баннер установки в полноэкранном режиме прячется, а обновление нужно как
      раз там — внутри приложения. */
   .update-banner{position:fixed;left:50%;bottom:calc(26px + var(--sab));z-index:410;width:min(560px,calc(100% - 32px));
-    transform:translateX(-50%) translateY(150%);opacity:0;pointer-events:none;
+    transform:translateX(calc(-50% + (var(--sal) - var(--sar)) / 2)) translateY(150%);opacity:0;pointer-events:none;
     display:flex;align-items:center;gap:14px;padding:14px 16px;background:var(--surface2);
     border:1px solid var(--border);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);
     transition:transform .4s cubic-bezier(.22,1,.36,1),opacity .3s}
-  .update-banner.show{transform:translateX(-50%) translateY(0);opacity:1;pointer-events:auto}
+  .update-banner.show{transform:translateX(calc(-50% + (var(--sal) - var(--sar)) / 2)) translateY(0);opacity:1;pointer-events:auto}
   .update-banner .ib-icon{flex:none;width:44px;height:44px;border-radius:13px;overflow:hidden}
   .update-banner .ib-icon img{width:100%;height:100%;display:block}
   .update-banner .ib-text{flex:1;min-width:0}
@@ -1522,11 +1551,12 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     border-radius:50%;background:var(--accent)}
 
   .offline-badge{position:fixed;top:calc(12px + var(--sat));left:50%;z-index:420;
-    transform:translateX(-50%) translateY(-190%);opacity:0;display:flex;align-items:center;gap:7px;
+    transform:translateX(calc(-50% + (var(--sal) - var(--sar)) / 2)) translateY(-190%);opacity:0;
+    display:flex;align-items:center;gap:7px;
     padding:7px 14px;border-radius:100px;background:rgba(var(--yellow-rgb),.15);
     border:1px solid rgba(var(--yellow-rgb),.34);color:var(--yellow);font-size:12px;font-weight:600;
     transition:transform .3s,opacity .3s}
-  .offline-badge.show{transform:translateX(-50%) translateY(0);opacity:1}
+  .offline-badge.show{transform:translateX(calc(-50% + (var(--sal) - var(--sar)) / 2)) translateY(0);opacity:1}
 
   .pwa-only{display:none}
 
@@ -1656,6 +1686,13 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     .update-banner .ib-text{flex:1 1 calc(100% - 90px)}
     .update-banner .btn{flex:1 1 100%;justify-content:center}
     .toast{bottom:calc(88px + var(--sab));padding:12px 20px;font-size:13px;max-width:calc(100% - 28px);text-align:center}
+    /* Плавающие полоски (установка, обновление, всплывающая подсказка) в
+       вертикали подняты на 84–88 точек — это высота полоски разделов. В
+       горизонтали полоска ниже (54 против 92), но зато вырез камеры сбоку и
+       подсказка шире, поэтому запас считается заново: своей высоты хватает,
+       чтобы не наехать на разделы и не уехать за верх экрана в 320 точках. */
+    .install-banner,.update-banner{bottom:calc(118px + var(--sab))}
+    .toast{bottom:calc(122px + var(--sab))}
   }
   @media(max-width:640px){
     .note-new textarea{min-height:66px;font-size:13.5px}
@@ -1674,6 +1711,77 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     .ring-hole b{font-size:20px}
     .page-date{font-size:10.5px}
     .card-value{font-size:22px}
+  }
+
+  /* ============================================================
+     Горизонталь и низкий экран (360 и 320 точек, клавиатура).
+     Разворот свободный, поэтому высота окна бывает 320–360 точек — меньше, чем
+     высота содержимого любого раздела. Правило владельца: всё помещается, и
+     ничего не наезжает друг на друга. Отсюда три вещи, которые здесь делаются:
+       1. страница прокручивается, а не режется: у main остаётся нижний запас на
+          полоску разделов и полоску жестов, а сам main не ограничивает высоту;
+       2. полоска разделов и её кнопка-молния сжимаются по высоте, чтобы от
+          содержимого осталось больше места;
+       3. ничего не спрятано за вырезом: боковые отступы sal/sar уже стоят в
+          общих правилах, здесь добавляются только вертикальные.
+     Полоска разделов есть только там, где ширина не больше 640 точек: на широком
+     экране разделы переезжают в боковой рейл, и его полей эти правила не трогают.
+     Порядок блоков важен: сперва полоска, потом поля содержимого, потом окна —
+     правила одной и той же силы, побеждает последнее. */
+  @media(max-width:640px) and (orientation:landscape) and (max-height:560px),
+        (max-width:640px) and (max-height:460px){
+    /* Полоска разделов. Поля считаются от тех же четырёх точек, что и в
+       вертикали, плюс полоска жестов снизу: иначе на телефоне без вырезов
+       появился бы постоянный сдвиг, а на телефоне с вырезом отступ пропал бы.
+       Снизу не 6, а 30: над полоской разделов выступает кнопка-молния на 24
+       точки, и с прежними 6 она попадала в полоску жестов — палец, тянущийся к
+       ней, системный жест забирал себе. 30 = 24 (выступ молнии) + 6 (поле).
+       Ширина ограничена нарочно: на широком экране разделы уезжают в боковой
+       рейл, и у него поля свои — их трогать нельзя. */
+    nav{padding:6px calc(4px + var(--sar)) calc(30px + var(--sab)) calc(4px + var(--sal))}
+    nav .nav-item{padding:5px 2px 4px;font-size:9px}
+    nav .nav-hub-slot{flex:0 0 62px;width:62px;height:auto;align-self:stretch}
+    /* Молния стоит ровно по середине полоски: смещение сверху и перенос центра
+       по вертикали, а не только по горизонтали. Без переноса по вертикали
+       кнопка уезжала вверх на свою высоту — и всё меню уходило за верх экрана. */
+    nav .nav-hub{left:50%;top:0;transform:translate(-50%,0)}
+    nav .hub-bolt{width:23px;height:23px}
+    nav .si-ring{flex-basis:24px;width:24px;height:24px}
+    nav .si-ring svg{width:14px;height:14px}
+    /* Содержимое: поля те же, что и в вертикали, плюс полоска жестов снизу.
+       Боковые поля считает общее правило выше, вместе с вырезом камеры: здесь
+       их трогать нельзя, иначе на телефоне с вырезом отступ пропадёт.
+       Сверху пустая полоса убрана: 13 вместо 26 — вертикального места всего
+       360 или 320 точек, и лишние 13 лучше отдать содержимому. */
+    main{padding-top:calc(13px + var(--sat));padding-bottom:calc(88px + var(--sab))}
+  }
+  /* Совсем низкий экран — открытая клавиатура или телефон на боку в 320 точек.
+     Окна получают явную высоту через --vh: 84vh в этом случае шире самого окна,
+     и низ уезжал под клавиатуру. Отступ 48 точек — это поля оверлея (16 сверху
+     и снизу) плюс по 8 точек запаса, чтобы окно не упиралось в самый край. */
+  @media (max-height:400px){
+    .modal{max-height:calc(100 * var(--vh) - 48px)}
+  }
+
+  /* Боковой рейл на низком экране (телефон в горизонтали, 360 и 320 точек).
+     В вертикали рейл упирается в верх и в низ, и его содержимое — логотип, поиск,
+     четыре раздела и кнопка обновления — на 360 точках не помещается: кнопка
+     обновления уезжала ниже края на 102 точки. Поэтому здесь рейл сжимается:
+     логотип теряет подпись, разделы становятся плотнее, а обновление остаётся
+     кружком без подписи. Плюс рейл получает прокрутку — если экран окажется ещё
+     ниже, ничего не потеряется, просто прокрутится. */
+  @media (min-width:641px) and (orientation:landscape) and (max-height:560px),
+        (min-width:641px) and (max-height:460px){
+    nav{gap:2px;overflow-y:auto;overflow-x:hidden}
+    nav .logo{gap:4px;margin-bottom:8px}
+    nav .logo .mark{width:30px;height:30px;border-radius:9px;font-size:14px}
+    nav .logo .brand{display:none}
+    nav .search{height:32px;margin-bottom:6px}
+    nav .nav-item{padding:6px 2px;gap:2px;font-size:9.5px}
+    nav .nav-item .icon svg{width:18px;height:18px}
+    nav .sync-indicator{padding:6px;justify-content:center}
+    nav .si-body{display:none}
+    nav .si-ring{flex:0 0 30px;width:30px;height:30px}
   }
 
   /* Режим установленного приложения (PWA). Раньше ТОЛЬКО здесь и жили отступы на
@@ -4225,39 +4333,163 @@ function renderHubItems(){
     if(fn && typeof window[fn]==='function') window[fn]();
   });
 }
+// Полуразмах дуги меню-полукруга в градусах.
+//   rr    — радиус, на котором стоят пункты;
+//   n     — сколько пунктов;
+//   cap   — прежний предел (55° на телефоне, 62° в рейле): шире не надо, подписи
+//           крайних пунктов начинают прижиматься к полоске разделов;
+//   need  — минимальный шаг между соседями в точках. Кружок пункта 46 точек,
+//           подпись под ним до 62: шаг меньше 46 — и соседние пункты накладываются
+//           друг на друга. Это то самое правило владельца «иконки не перекрывают
+//           друг друга»; проверяет его dev/verify_layout.js попарно.
+// Дуга = шаг*(n-1) — это длина окружности; переводим её в угол и делим пополам.
+function hubHalfAngle(rr, n, cap, need){
+  if(!(rr > 0) || n < 2) return 0;
+  const arcAngle = (need * (n - 1)) / rr;         // радианы
+  const maxSpread = Math.asin(Math.min(1, (rr - 10) / rr)); // дальше центра экрана не надо
+  return Math.min(cap, Math.min(arcAngle, maxSpread) * 90 / Math.PI);
+}
+// Радиус купола: самый маленький из пределов. Нижняя граница задаётся вызовом:
+// в рейле меню раскрывается вбок и ему нужен запас побольше, а в куполе радиус
+// упирается в верхний предел (строка состояния), и слишком большая нижняя
+// граница возвращала радиус сверх этого предела — тогда дуга выпрямлялась, и
+// соседние кружки налезали друг на друга. Нечисловые пределы (нулевое окно,
+// отсутствующие отступы) отбрасываются: одно NaN превратило бы стили в NaN.
+function hubRadius(limits, minR){
+  const floor = (typeof minR === 'number' && isFinite(minR) && minR > 0) ? minR : 110;
+  const ok = limits.filter(x => typeof x === 'number' && isFinite(x));
+  if(!ok.length) return floor;
+  return Math.max(floor, Math.min.apply(null, ok));
+}
+// Размеры ячейки пункта меню-полукруга берём замером по факту, а не числом в коде:
+// диаметр кружка лежит в --hub-circle, подпись может занять одну строку или две, и
+// любое расхождение с раскладкой сразу превращается в наложение иконок. Возвращает
+// половину высоты ячейки (для расчёта, докуда дуге можно опуститься) и шаг между
+// соседями (не меньше диаметра кружка — иначе кружки налезают друг на друга).
+function hubItemMetrics(items){
+  const el=items && items[0];
+  if(!el) return { half:28, need:38 };
+  const h=el.getBoundingClientRect().height;
+  const circle=el.querySelector('.hi-circle');
+  const d=circle ? circle.getBoundingClientRect().width : 38;
+  // Шаг по умолчанию — диаметр кружка плюс точка запаса.
+  return { half:(h>4?h:56)/2, need:(d>10?d:38)+1 };
+}
 function layoutHub(){
   const btn=document.getElementById('nav-hub'), dome=document.getElementById('hub-dome');
   const items=[...document.querySelectorAll('#hub-items .hub-item')];
   if(!btn||!dome||!items.length) return;
   const r=btn.getBoundingClientRect();
   const cx=r.left+r.width/2, cy=r.top+r.height/2, n=items.length;
-  if(window.matchMedia('(max-width:640px)').matches){
-    // Купол: половина круга, плоский край проходит по центру кнопки.
-    const R=Math.max(150,Math.min((window.innerWidth-16)/2, window.innerHeight-90, 200));
-    dome.style.cssText='left:'+(cx-R)+'px;top:'+(cy-R)+'px;width:'+(2*R)+'px;height:'+R+
-      'px;border-radius:'+R+'px '+R+'px 0 0;transform-origin:50% 100%';
-    // Углы с запасом: крайние пункты не должны прижиматься к полоске.
-    const rr=R-48, a0=145, a1=35;
+  const vw=Math.round(window.innerWidth||0), vh=Math.round(window.innerHeight||0);
+  const wide=window.matchMedia('(max-width:640px)').matches;
+  if(wide){
+    // Купол: половина круга, плоский край проходит ровно по центру кнопки-молнии.
+    // Опорой служит центр кнопки, а не верх полоски: молния выступает над
+    // полоской на 24 точки, и если считать от полоски, купол уезжает вверх, а
+    // пункты — вниз, за её край.
+    //
+    // Радиус — самый большой из тех, при которых цело и то, и другое:
+    //   по бокам — от центра до края за вычетом половины ячейки пункта;
+    //   сверху  — от центра до строки состояния (там же верх купола);
+    //   снизу   — столько, чтобы нижний пункт остался выше полоски разделов.
+    // Нечисловые пределы отбрасываем: Math.min(null, 260) молча даёт ноль.
+    //
+    // В горизонтали высота окна 360 и 320 точек, и полоска разделов отнимает
+    // снизу 79. От центра кнопки до её верха остаётся 29 и 9 точек — меньше, чем
+    // высота пункта (кружок 46 плюс подпись). Тогда радиуса «снизу» не хватает,
+    // и hubRadius честно вернёт нижнюю границу: дуга садится на плоский край и
+    // уходит за него. Поэтому здесь же считаем, сколько точек есть на самом деле,
+    // и не даём дуге опуститься ниже: пункты разъезжаются вбок, но остаются над
+    // полоской — «иконки не перекрывают друг друга и ничего не заслоняют».
+    const inset = sideInset();
+    const navTop = navTopY();
+    const domeCx = r.left + r.width/2, domeCy = r.top + r.height/2;
+    // Половина высоты ячейки пункта и шаг между соседями — замером (см. выше).
+    const met = hubItemMetrics(items);
+    // Ширина ячейки и подписи — тоже замером: шаг меньше ширины ячейки означал бы
+    // пересечение прямоугольников пунктов между собой, а шаг меньше ширины
+    // подписи — налезающие подписи (они шире кружков: «Прогресс», «Настройки»).
+    let cellW=0, labelW=0;
+    items.forEach(el=>{ const rr=el.getBoundingClientRect();
+      if(rr.width>cellW) cellW=rr.width;
+      const l=el.querySelector('.hi-label');
+      if(l){ const lr=l.getBoundingClientRect(); if(lr.width>labelW) labelW=lr.width; } });
+    let step=Math.max(met.need, cellW+1, labelW+4);
+    if(vw) step=Math.min(step, Math.max(met.need, (vw - inset.l - inset.r - met.need - 24) / (n-1)));
+    // Купол остаётся полукругом: высота равна радиусу. Радиус — наименьший, при
+    // котором в полукруг укладываются все пункты: у полукруга с центром на его
+    // низу дальняя точка ряда отстоит от центра примерно на полуразмах ряда.
+    //
+    // Плоский край лежит на верхe полоски разделов, а НЕ по центру кнопки. По
+    // центру кнопки он стоял раньше, но это было возможно только вместе с дугой
+    // радиуса R−48: там пункты стояли на окружности у самого края, и куда
+    // опустится низ купола, было неважно. При целом ряде пунктов низ купола должен
+    // быть не ниже плоского края, иначе центр купола уезжает к полоске и под неё
+    // попадает половина подложки. Кнопка-молния при этом стоит там же и остаётся
+    // видимой: полоска разделов рисуется поверх, а сам купол виден над ней.
+    const rowHalf=step*(n-1)/2;
+    const baseY=navTop!==null ? navTop : domeCy;
+    const domeR=Math.max(64, rowHalf + 26);
+    // Ряд — на 34 точки выше плоского края. Столько нужно, чтобы низ подписей лёг
+    // с запасом над плоским краем: центр ячейки и её низ связаны не через половину
+    // высоты (подпись уходит ниже центра). При подъёме 12 низ подписей оказывался
+    // на самой полоске разделов, при 30 ложился впритык (4.3 точки) — на экране
+    // это меньше двух миллиметров, поэтому поднимаем ещё на 4 точки.
+    const ROW_LIFT=34;
     items.forEach((el,i)=>{
-      const a=(a0-(a0-a1)*(n<2?0.5:i/(n-1)))*Math.PI/180;
-      el.style.left=(cx+rr*Math.cos(a))+'px';
-      el.style.top=(cy-rr*Math.sin(a))+'px';
+      const off=n<2 ? 0 : (i-(n-1)/2)*step;
+      el.style.left=(domeCx+off)+'px';
+      el.style.top=(baseY - ROW_LIFT)+'px';
     });
+    dome.style.cssText='left:'+(domeCx-domeR)+'px;top:'+(baseY-domeR)+'px;width:'+(2*domeR)+'px;height:'+domeR+
+      'px;border-radius:'+domeR+'px '+domeR+'px 0 0;transform-origin:50% 100%';
   } else {
     // В рейле меню раскрывается вбок: половина круга от правого края кнопки,
-    // иначе дуга заходила бы на саму полоску с вкладками.
-    const R=Math.max(150,Math.min((window.innerHeight-60)/2, 250));
+    // иначе дуга заходила бы на саму полоску с вкладками. Дуга при этом ещё и
+    // подрезана по высоте окна: в горизонтали (360–420 точек) прежний радиус
+    // 150–250 выбрасывал нижние пункты за нижний край экрана.
+    const inset = sideInset();
+    const limits = [Math.min((vh-60)/2, 250)];
+    if(vh) limits.push(cy - inset.t - 10, vh - cy - 10);
+    if(vw) limits.push(vw - r.right - 50);
+    const R = hubRadius(limits);
     const ox=r.right;
     dome.style.cssText='left:'+ox+'px;top:'+(cy-R)+'px;width:'+R+'px;height:'+(2*R)+
       'px;border-radius:0 '+R+'px '+R+'px 0;transform-origin:0 50%';
-    // Дуга уже, чем на телефоне: подписи крайних пунктов не должны лезть на полоску.
-    const rr=R-46, a0=-62, a1=62;
+    const rr=R-46;
+    const half=hubHalfAngle(rr, n, 62, hubItemMetrics(items).need);
     items.forEach((el,i)=>{
-      const a=(a0+(a1-a0)*(n<2?0.5:i/(n-1)))*Math.PI/180;
+      const back=n<2?0.5:i/(n-1);
+      const a=(-half + 2*half*back)*Math.PI/180;
       el.style.left=(ox+rr*Math.cos(a))+'px';
       el.style.top=(cy+rr*Math.sin(a))+'px';
     });
   }
+}
+// Системные отступы числами: у самой страницы env() читается только через
+// подставной элемент (в CSS он уже посчитан в --sat/--sab/--sal/--sar).
+let _sideInset=null;
+function sideInset(){
+  if(_sideInset) return _sideInset;
+  const d=document.createElement('div');
+  d.style.cssText='position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;'+
+    'padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);'+
+    'padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)';
+  document.body.appendChild(d);
+  const cs=getComputedStyle(d);
+  _sideInset={t:parseFloat(cs.paddingTop)||0, b:parseFloat(cs.paddingBottom)||0,
+    l:parseFloat(cs.paddingLeft)||0, r:parseFloat(cs.paddingRight)||0};
+  d.remove();
+  return _sideInset;
+}
+// Верх полоски разделов в точках. Нужен меню-полукругу: его пункты не должны
+// заходить на полоску, а в горизонтали полоска стоит внизу окна.
+function navTopY(){
+  const nav=document.getElementById('main-nav');
+  if(!nav) return null;
+  const r=nav.getBoundingClientRect();
+  return r.height > 0 ? r.top : null;
 }
 function openHub(){
   const menu=document.getElementById('hub-menu'), btn=document.getElementById('nav-hub');
@@ -4284,7 +4516,13 @@ function initHub(){
   const menu=document.getElementById('hub-menu');
   if(menu) menu.addEventListener('click',e=>{ if(e.target===menu) closeHub(); });
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&hubOpen) closeHub(); });
+  // Меню пересобирается при смене размера окна. Слушателей два: resize приходит
+  // при повороте, а visualViewport — когда меняется только видимая часть (ушла
+  // адресная строка, открылась клавиатура). Без второго меню оставалось бы
+  // посчитанным по старой высоте и уезжало на полоску разделов.
   window.addEventListener('resize',()=>{ if(hubOpen) layoutHub(); });
+  if(window.visualViewport && window.visualViewport.addEventListener)
+    window.visualViewport.addEventListener('resize',()=>{ if(hubOpen) layoutHub(); }, { passive:true });
 }
 // Отдельное окно с тремя подразделами: заметки, памятка и экспорт.
 // Настройки здесь больше не живут — они в самом меню с молнией.
@@ -6894,6 +7132,7 @@ const FOOD_DB = [
   {n:'Вода питьевая негазированная',k:1,p:0,f:0,c:0,pw:500},
   {n:'Вода минеральная',k:1,p:0,f:0,c:0,pw:500},
   {n:'Кола зеро',k:1,p:0,f:0,c:0,pw:330},
+  {n:'Кола без сахара и кофеина «Добрый»',k:1,p:0,f:0,c:0,pw:330},
   {n:'Газировка апельсиновая',k:46,p:0,f:0,c:11.5,pw:330},
   {n:'Сок яблочный',k:46,p:0.5,f:0.1,c:11.3,pw:500},
   {n:'Сок томатный',k:21,p:1.1,f:0,c:3.7,pw:500},
@@ -9882,6 +10121,22 @@ function bgGlyph(){
   if(r < .9)  return String.fromCharCode(0x30 + Math.floor(Math.random() * 10));
   return String.fromCharCode(0x41 + Math.floor(Math.random() * 26));
 }
+// Настоящая высота видимой части экрана. 100vh в браузере считается по самому
+// большому положению страницы: адресная строка уезжает, и на телефоне низ
+// оверлеев оказывается под ней. Пишем --vh числом и пересчитываем при повороте:
+// правило «ничего не уезжает за край» должно работать и в горизонтали.
+function vhFix(){
+  const h = (window.visualViewport && window.visualViewport.height) || window.innerHeight || 0;
+  if (!h) return;
+  document.documentElement.style.setProperty('--vh', (h * 0.01).toFixed(2) + 'px');
+}
+function initVhFix(){
+  vhFix();
+  window.addEventListener('resize', vhFix, { passive:true });
+  window.addEventListener('orientationchange', () => setTimeout(vhFix, 60), { passive:true });
+  if (window.visualViewport && window.visualViewport.addEventListener)
+    window.visualViewport.addEventListener('resize', vhFix, { passive:true });
+}
 function bgInit(){
   if(bg.canvas || !document.body) return;
   const c = document.createElement('canvas');
@@ -10192,6 +10447,8 @@ function renderBgBox(){
 }
 
 function initPWA(){
+  // Высота экрана нужна раньше всего остального: от неё зависят окна и меню.
+  initVhFix();
   initOfflineBadge();
   initInstallUI();
   handleShortcut();

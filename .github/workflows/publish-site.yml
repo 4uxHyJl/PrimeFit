@@ -121,8 +121,10 @@ jobs:
             exit 1
           fi
           printf '%s' "$FIREBASE_KEY" > "$RUNNER_TEMP/service-account.json"
+          echo "ключ получен: $(wc -c < "$RUNNER_TEMP/service-account.json") байт"
+          node -e 'const j=JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP+"/service-account.json","utf8")); console.log("ключ разобран: тип "+j.type+", проект "+j.project_id)' || { echo "::error title=Ключ не разбирается::секрет FIREBASE_SERVICE_ACCOUNT должен содержать ВЕСЬ текст файла firebase_admin.json, без кавычек и лишних символов по краям."; exit 1; }
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/service-account.json"
-          npm install --global firebase-tools@latest >/dev/null 2>&1
+          npm install --global firebase-tools@latest
           firebase deploy --only hosting --project primefit-a9df2 --non-interactive
 
       - name: Проверить живьём

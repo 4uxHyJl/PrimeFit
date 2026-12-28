@@ -3246,6 +3246,11 @@ function syncMeta(d){
   // под другим аккаунтом молча увозил бы чужие записи в чужое облако: приложение
   // не знало бы, чьи это данные.
   if(typeof d.meta.ownerUid !== 'string') d.meta.ownerUid = '';
+  // Отметка «профиль заведён без входа» — это отдельный локальный профиль, а не данные
+  // аккаунта. Нужна она затем, чтобы при следующем входе приложение не приняло чужой
+  // профиль за свой и не влило его в аккаунт (см. profileAsk). Ставится там, где
+  // человек заполняет профиль, и снимается, когда он решил, чей это профиль.
+  if(d.meta.localOnly !== true) delete d.meta.localOnly;
   // Время сервера, на котором мы последний раз приняли или отдали каждый раздел.
   // Именно оно решает, чья правка свежее (см. syncNow): часы устройства для этого
   // не годятся — на одном они убежали вперёд, на другом отстали.
@@ -5175,6 +5180,9 @@ async function onbReadCloud(){
   // Пока человек не решил, чьи это записи, из облака ничего не берём: профиль нового
   // аккаунта подмешался бы к записям прежнего человека до его ответа.
   if(ownerBlocksSync()) return false;
+  // И пока не решено, чей профиль на устройстве: облачный профиль затёр бы его молча,
+  // а человек ещё не выбрал (см. profileAsk).
+  if(profileAskBlocks() || profileMarked(loadData())) return false;
   try{
     const remote = await fsReadDoc(0);
     // Документ хранит разделы вместе: профиль лежит в payload.sections.profile.
@@ -5205,6 +5213,9 @@ function restartOnboarding(){
   data = loadData();
   data.profile = {...(data.profile||{}), onboarded:false};
   data.profile.tour = {seen: [], stopped: null};
+  // Знакомство заново без входа в аккаунт заводит отдельный профиль: вливать его в
+  // аккаунт молча нельзя. При живом входе согласие уже получено (см. restartOnboardingAsk).
+  profileMark(data, !signedIn());
   saveData(data);
   // Человек сам попросил пройти знакомство заново: облачная отметка перестаёт быть
   // главной в этом сеансе, иначе окно закрылось бы на первой же синхронизации.
@@ -5657,7 +5668,7 @@ function showSettings(firstRun){
     (firstRun ? '' : accountBlock())+
     (firstRun ? '' : '<div class="set-group" style="margin-top:18px"><span class="set-lbl">Знакомство</span>'+
       '<div class="set-btns" style="margin-top:0"><button class="btn btn-outline" type="button" '+
-        'onclick="restartOnboarding()">Показать обучение заново</button></div>'+
+        'onclick="restartOnboardingAsk()">Показать обучение заново</button></div>'+
       '<span class="set-hint">Три шага: аккаунт, цель и данные, расчёты — а следом тур по экранам.</span></div>')+
     '<div class="set-btns">'+
       (firstRun ? '<button class="btn btn-outline" type="button" onclick="skipOnboarding()">Позже</button>' : '')+
@@ -5708,6 +5719,10 @@ function saveSettings(){
   const w = Number((document.getElementById('set-weight')||{}).value)||0;
   const wa = Number((document.getElementById('set-waist')||{}).value)||0;
   data.profile = {...(data.profile||{}), ...f, onboarded:true};
+  // Профиль заполнен без входа — значит, это отдельный локальный профиль, а не данные
+  // аккаунта. Отметка не даёт влить его в чужой аккаунт при следующем входе. При
+  // живом входе, наоборот, снимается: человек правит профиль своего аккаунта.
+  profileMark(data, !signedIn());
   // Первый замер берём из этого же окна: иначе прогрессу не от чего считаться.
   if(w && !(data.measurements||[]).length){
     const bf = (f.neck && f.height && wa) ? navyBf(wa, f.neck, f.height, f.hips, f.sex) : 0;
@@ -5722,6 +5737,8 @@ function saveSettings(){
 function skipOnboarding(){
   data = loadData();
   data.profile = {...(data.profile||{}), onboarded:true};
+  // Знакомство пройдено без входа — профиль отдельный, в чужой аккаунт не уедет.
+  profileMark(data, !signedIn());
   saveData(data);
   const m = document.getElementById('settings-modal'); if(m) m.remove();
   renderDashboard();
@@ -9669,9 +9686,13 @@ function mergeData(base,incoming){
   // считать это устройство другим и поднимет лишние метки правок.
   const keepDevice = (out.meta && out.meta.deviceId) || '';
   const keepOwner  = (out.meta && out.meta.ownerUid) || '';
+  // Отметка «профиль заведён без входа» тоже принадлежит устройству, а не файлу:
+  // иначе восстановление копии снимало бы защиту чужого профиля.
+  const keepLocalOnly = !!(out.meta && out.meta.localOnly);
   out.meta = Object.assign({}, out.meta || {}, inc.meta || {});
   if(keepDevice) out.meta.deviceId = keepDevice; else delete out.meta.deviceId;
   if(keepOwner) out.meta.ownerUid = keepOwner; else delete out.meta.ownerUid;
+  if(keepLocalOnly) out.meta.localOnly = true; else delete out.meta.localOnly;
   _lastMergeStats = stats;
   return out;
 }
@@ -9708,6 +9729,8 @@ function importBackup(input){
       data.meta = Object.assign({}, data.meta || {});
       if(was.meta && was.meta.deviceId) data.meta.deviceId = was.meta.deviceId; else delete data.meta.deviceId;
       if(was.meta && was.meta.ownerUid) data.meta.ownerUid = was.meta.ownerUid;
+      // Отметка «профиль заведён без входа» — тоже своя, из файла её не берём.
+      if(was.meta && was.meta.localOnly) data.meta.localOnly = true; else delete data.meta.localOnly;
     }
     data = normalizeData(data);
     saveData(data);
@@ -10547,6 +10570,186 @@ function ownerReadyForSync(){
   return false;
 }
 
+// ==================== ПРОФИЛЬ — ЭТО ЛИЧНОСТЬ, А НЕ СПИСОК ПРИВЫЧЕК ====================
+// Что случилось у владельца: он показал приложение другому человеку, тот прошёл
+// знакомство БЕЗ входа, и её пол, возраст, рост, цель и обхваты при следующем входе
+// влились в его аккаунт. План, меню, тренировки и еда уцелели — пострадал профиль.
+//
+// Механизм был такой: профиль сливался по полям, а пустое значение (ноль) считалось
+// «не заполнено» и заполнялось значением с устройства. В облаке было бёдра: 0, на
+// устройстве 102 — и 102 уехало в облако. Проверено на живых данных: владелец записал
+// в облако профиль с бёдрами 0, телефон синхронизировался и вернул 102, остальные
+// поля остались его. Отсюда три правила:
+//   1) профиль берётся с одной стороны, а не собирается по полям с двух;
+//   2) пустое поле в облаке НЕ заполняется значением с устройства;
+//   3) профиль, заполненный без входа, — это отдельный человек: пока хозяин не решил,
+//      чей это профиль, обмен профилем с аккаунтом стоит, и его об этом спрашивают.
+//
+// Ноль различаем по контексту поля, а не по одному значению: для роста, возраста и
+// обхватов ноль — это «не заполнено» (бёдра мужчине не нужны вовсе), поэтому пустое
+// приравниваем к пустому, но пустое НЕ приравниваем к заполненному: расхождение
+// «0 против 102» — это спор двух сторон, и решает его человек, а не приложение.
+const PROFILE_IDENTITY = ['sex','age','height','goalWeight','waistGoal','neck','hips',
+                          'activity','goalKind','equipment','kcalNorm','proteinNorm','fatNorm','carbNorm'];
+function profileIdentityText(v){
+  if(v === undefined || v === null) return '';
+  if(typeof v === 'boolean') return v ? 'true' : '';
+  if(typeof v === 'string'){ const t = v.trim(); return t || ''; }
+  const n = Number(v);
+  // Ноль — это «не заполнено»: и пустая строка, и ноль дают пусто.
+  return (isFinite(n) && n !== 0) ? String(n) : '';
+}
+// Есть ли в профиле вообще личность (хоть одно заполненное поле из списка). Пустая
+// заготовка — это ещё не профиль: спрашивать про неё нечего.
+function profileHasIdentity(p){
+  if(!p || typeof p !== 'object') return false;
+  for(let i = 0; i < PROFILE_IDENTITY.length; i++)
+    if(profileIdentityText(p[PROFILE_IDENTITY[i]])) return true;
+  return false;
+}
+// Совпадают ли личности: те же значения у тех же полей. Пустое против пустого —
+// совпадение (и ноль, и пустая строка), пустое против заполненного — расхождение.
+function sameIdentity(a, b){
+  a = a || {}; b = b || {};
+  for(let i = 0; i < PROFILE_IDENTITY.length; i++){
+    const k = PROFILE_IDENTITY[i];
+    if(profileIdentityText(a[k]) !== profileIdentityText(b[k])) return false;
+  }
+  return true;
+}
+// Отметка «это отдельный локальный профиль»: заполнен без входа в аккаунт.
+function profileMarked(d){
+  const m = (d && d.meta) || {};
+  return m.localOnly === true;
+}
+function profileMark(d, on){
+  const m = syncMeta(d);
+  if(on) m.localOnly = true; else delete m.localOnly;
+  return m.localOnly === true;
+}
+let pendingProfileAsk = false, profileAskBusy = false, profileAskRemote = null;
+function profileAskBlocks(){ return pendingProfileAsk; }
+function profileStuckText(){
+  return 'Профиль на этом устройстве заполнен без входа в аккаунт. ' +
+         'В облаке уже есть твой профиль — выбери, какой оставить, чтобы один не затёр другой. ' +
+         'До ответа обмен с облаком остановлен.';
+}
+function renderProfileStuck(){ setSyncStatus('ownerAsk', profileStuckText()); }
+// Вопрос задаётся окном, как и выбор владельца записей, и безопасный выбор —
+// «оставить данные аккаунта»: профиль аккаунта не должен меняться от того, что
+// кто-то другой заполнил это приложение на этом телефоне.
+function profileAsk(remote){
+  pendingProfileAsk = true;
+  profileAskRemote = (remote && remote.payload && remote.payload.sections &&
+                      remote.payload.sections.profile) || null;
+  renderProfileStuck();
+  if(document.getElementById('profile-modal')) return;
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay'; modal.id = 'profile-modal';
+  modal.innerHTML =
+    '<div class="modal" style="max-width:470px">'
+    +'<h3>В облаке твои данные</h3>'
+    +'<p class="set-hint" style="margin:0 0 12px">Что делать с тем, что записано на этом '
+      +'устройстве? Здесь другой профиль: пол, возраст, рост, цель, активность или обхваты '
+      +'не совпадают с аккаунтом. Пока ты не решишь, в аккаунт ничего не уедет.</p>'
+    +'<div class="set-btns" style="flex-direction:column;align-items:stretch;gap:8px">'
+      +'<button class="btn btn-primary" type="button" id="prof-cloud">Оставить данные аккаунта</button>'
+      +'<button class="btn btn-outline" type="button" id="prof-local">Оставить профиль этого устройства</button>'
+      +'<button class="btn btn-outline btn-sm" type="button" onclick="profileLater()">Решу позже</button>'
+    +'</div></div>';
+  document.body.appendChild(modal);
+  const on = (id, choice) => { const b = document.getElementById(id);
+    if(b) b.addEventListener('click', () => profileDecide(choice)); };
+  on('prof-cloud','cloud'); on('prof-local','local');
+}
+function profileLater(){
+  const m = document.getElementById('profile-modal'); if(m) m.remove();
+  showToast('Профиль оставлен как есть. Обмен с облаком ждёт твоего решения.','warn');
+}
+// Решение принято. «Оставить данные аккаунта» — берём профиль из облака целиком и
+// говорим обмену, что своей правки профиля на устройстве нет. «Оставить профиль
+// устройства» — это уже явное согласие: профиль устройства становится профилем
+// аккаунта, поэтому отмечаем его как свежую правку и снимаем отметку «отдельный».
+function profileDecide(choice){
+  const uid = String(auth.uid || '');
+  const snapped = snapshotBefore(choice === 'cloud' ? 'перед заменой профиля данными аккаунта'
+                                                    : 'перед заменой профиля в аккаунте');
+  data = loadData();
+  if(choice === 'cloud'){
+    data.profile = {...(data.profile||{}), ...(profileAskRemote||{}), onboarded:true};
+    profileMark(data, false);
+    syncMeta(data).keys.profile = 0;
+  } else {
+    profileMark(data, false);
+    syncMeta(data).keys.profile = Date.now();
+  }
+  ownerStamp(data, uid);
+  saveLocal(data);
+  pendingProfileAsk = false; profileAskRemote = null;
+  const m = document.getElementById('profile-modal'); if(m) m.remove();
+  try{ renderDashboard(); renderProfileLabels(); }catch(e){}
+  showToast(choice === 'cloud'
+    ? ('Профиль взят из аккаунта. Записи устройства остались на месте.' +
+       (snapped ? ' Откат — в «Данных и резервной копии».' : ''))
+    : ('Профиль этого устройства станет профилем аккаунта.' +
+       (snapped ? ' Откат — в «Данных и резервной копии».' : '')));
+  syncNow();
+}
+// Профиль на устройстве заполнен без входа, а в аккаунте уже что-то есть: спрашиваем.
+// Возвращает true, если обмен можно продолжать. Пустое облако — не спор: тогда записи
+// устройства просто становятся данными аккаунта, и вопроса нет.
+async function profileReadyForSync(){
+  if(!signedIn()) return true;
+  if(pendingProfileAsk) return false;
+  if(profileAskBusy) return false;
+  let d = loadData();
+  if(!profileMarked(d)) return true;
+  profileAskBusy = true;
+  let remote = null;
+  try{ remote = await fsReadDoc(0); }catch(e){ remote = null; }
+  profileAskBusy = false;
+  if(pendingProfileAsk) return false;
+  if(remote && remote.status === 'ok' && remote.payload && remote.payload.sections){
+    const rp = remote.payload.sections.profile;
+    d = loadData();
+    if(profileHasIdentity(rp)){
+      if(sameIdentity(d.profile, rp)){
+        // Это тот же профиль — спорить не о чем, отметку снимаем молча.
+        profileMark(d, false); saveLocal(d);
+        return true;
+      }
+      profileAsk(remote);
+      return false;
+    }
+  }
+  // Профиля в облаке нет вовсе (или он пуст) — записи устройства становятся данными
+  // аккаунта. Здесь вопрос был бы вреден: человек только что создал аккаунт.
+  profileMark(d, false); saveLocal(d);
+  return true;
+}
+// «Пройти обучение заново» при живом входе — опасное действие: ответы знакомства
+// заменят профиль в аккаунте. Предупреждаем и делаем только после согласия.
+function restartOnboardingAsk(){
+  if(!signedIn()){ restartOnboarding(); return; }
+  if(document.getElementById('onb-warn-modal')) return;
+  const modal = document.createElement('div');
+  modal.className = 'modal-overlay'; modal.id = 'onb-warn-modal';
+  modal.innerHTML =
+    '<div class="modal" style="max-width:470px">'
+    +'<h3>Пройти обучение заново?</h3>'
+    +'<p class="set-hint" style="margin:0 0 14px">Ты вошёл в аккаунт. Ответы знакомства заменят '
+      +'профиль в аккаунте: пол, возраст, рост, цель, активность и обхваты станут теми, что ты '
+      +'введёшь. Замеры, еда, тренировки и меню останутся на месте.</p>'
+    +'<div class="set-btns">'
+      +'<button class="btn btn-outline" type="button" onclick="onbWarnClose()">Отмена</button>'
+      +'<button class="btn btn-primary" type="button" id="onb-warn-go">Пройти заново</button>'
+    +'</div></div>';
+  document.body.appendChild(modal);
+  const go = document.getElementById('onb-warn-go');
+  if(go) go.addEventListener('click', () => { modal.remove(); restartOnboarding(); });
+}
+function onbWarnClose(){ const m = document.getElementById('onb-warn-modal'); if(m) m.remove(); }
+
 // ==================== СИНХРОНИЗАЦИЯ МЕЖДУ УСТРОЙСТВАМИ ====================
 // Хранилище — Firebase Firestore, обращаемся напрямую по REST (без библиотек).
 // Данные разложены на два документа: обычные данные и фото. Так сделано потому,
@@ -10700,8 +10903,26 @@ function deepMergeFilled(older, newer){
 }
 // Профиль сливается по полям, а не целиком: незаполненное поле на устройстве больше
 // не вытесняет облачную копию с ростом, возрастом и обхватами.
-function mergeProfile(local, remote, remoteNewer){
+// Но у профиля есть вторая половина правила (opts.cloud): поля личности — пол,
+// возраст, рост, цель, активность и обхваты — НЕ добираются значением с устройства в
+// облако. Если основа слияния — облако (его правка свежее), пустое поле в нём
+// остаётся пустым: именно так в аккаунт владельца влились чужие обхваты (в облаке
+// бёдра 0, на устройстве 102 → 102 уехало в облако). Профиль без входа в аккаунт
+// помечен как отдельный (meta.localOnly) и в аккаунт не уезжает вовсе, пока человек
+// не решил, чей это профиль (см. profileAsk).
+function mergeProfile(local, remote, remoteNewer, opts){
   const out = mergeFilled(remoteNewer ? local : remote, remoteNewer ? remote : local);
+  const cloud = !!(opts && opts.cloud);
+  // Отметка «профиль заведён без входа» лежит в meta данных, а не в самом профиле,
+  // поэтому приходит сюда в opts.localOnly: в local здесь только поля профиля.
+  const marked = !!(opts && opts.localOnly);
+  if(cloud && (remoteNewer || marked)){
+    PROFILE_IDENTITY.forEach(k => {
+      // Ключа нет в облаке вовсе — трогать нечего: заполнять его устройством не
+      // запрещено, потому что в аккаунте на этом месте ничего не лежало.
+      if(remote && remote[k] !== undefined) out[k] = remote[k];
+    });
+  }
   // Открытые темы — список, и он объединяется, а не заменяется: иначе второе
   // устройство стирало бы то, что человек заработал на первом, а переустановка
   // отбирала бы темы назад. Отметки «уже показали» — тоже список.
@@ -10929,13 +11150,14 @@ function mergeMenu(local, remote, remoteNewer){
   }
   return out;
 }
-function mergeSection(section, local, remote, remoteNewer, localTouched){
+function mergeSection(section, local, remote, remoteNewer, localTouched, opts){
   // Раздел, который на этом устройстве пользователь ни разу не трогал, целиком
   // берём с сервера. Иначе данные-заглушки нового устройства (вес 90 кг из
   // defaultData) затирали бы реальную историю из облака.
   if(!localTouched && remote !== undefined) return remote;
-  // Профиль — по полям: незаполненное поле не вытесняет заполненное.
-  if(section==='profile') return mergeProfile(local, remote, remoteNewer);
+  // Профиль — по полям: незаполненное поле не вытесняет заполненное. В облачной
+  // ветке вдобавок не добирается личность с устройства (см. mergeProfile).
+  if(section==='profile') return mergeProfile(local, remote, remoteNewer, opts);
   if(section==='measurements') return mergeMeasurements(local, remote, remoteNewer);
   if(section==='calorieLog') return mergeMealLog(local, remote, remoteNewer);
   if(section==='notes') return mergeNotes(local, remote);
@@ -11033,6 +11255,11 @@ async function syncNow(){
   // Владелец записей известен — можно начинать обмен. Если отметки не было, она
   // дописывается здесь; если записи чужие, дальше не идём до ответа человека.
   if(!ownerReadyForSync()) return;
+  // Профиль, заполненный на устройстве без входа в аккаунт, — это отдельный человек,
+  // пока хозяин не сказал обратного. Пока не решено, обмен профилем стоит: иначе её
+  // пол, возраст, рост и обхваты уехали бы в аккаунт, как это и случилось у владельца.
+  if(profileAskBlocks()){ renderProfileStuck(); return; }
+  if(profileMarked(data) && !(await profileReadyForSync())) return;
   if(!navigator.onLine){ setSyncStatus('offline'); onbStateKnown(); return; }
   syncBusy = true; setSyncStatus('busy');
   try{
@@ -11104,7 +11331,8 @@ async function syncNow(){
           // Свежесть стороны решает время сервера, а не часы телефона: у устройства
           // с убежавшими вперёд часами иначе всегда «своя» правка, и чужие теряются.
           const remoteNewer = fsRemoteNewer(rt, remote.serverAt, lt, data.meta.serverAt[s], data.meta.seenKey[s]);
-          const merged = mergeSection(s, before, rs[s], remoteNewer, lt > 0);
+          const merged = mergeSection(s, before, rs[s], remoteNewer, lt > 0,
+                                      {cloud:true, localOnly:profileMarked(data)});
           const differs = JSON.stringify(merged) !== JSON.stringify(rs[s]);
           if(differs) pushNeeded = true;
           if(JSON.stringify(merged) !== JSON.stringify(before)) uiDirty = true;
@@ -12499,7 +12727,7 @@ function tourResetButton(){
   try{
     if(!themeDevMode()) return '';
     return '<button class="btn btn-outline btn-sm" type="button" id="set-reset-tour" '+
-      'onclick="restartOnboarding()">Показать знакомство и тур заново</button>';
+      'onclick="restartOnboardingAsk()">Показать знакомство и тур заново</button>';
   }catch(e){ return ''; }
 }
 function tourInit(){

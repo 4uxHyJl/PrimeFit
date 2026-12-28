@@ -16,6 +16,15 @@
 name: Выкладка сайта
 
 on:
+  # Основной путь: сборка приложения закончилась — выкладываем сайт.
+  # Именно workflow_run, а не release: выпуск создаётся тем же служебным ключом,
+  # а GitHub намеренно не запускает один конвейер из другого в этом случае —
+  # иначе получилось бы зацикливание. Проверено на выпуске 1.28.0: событие
+  # release не пришло, и сайт остался на прежней версии.
+  workflow_run:
+    workflows: ["APK"]
+    types: [completed]
+  # Ручной выпуск, созданный человеком, по-прежнему приходит событием release.
   release:
     types: [published]
   workflow_dispatch:
@@ -35,9 +44,15 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    # После сборки приложения выкладываем только если она закончилась успешно.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     steps:
       - name: Код
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # После сборки берём ровно тот коммит, который собрался. В остальных
+          # случаях — ветку или тег, по которому пришёл запуск.
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
 
       - name: Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4

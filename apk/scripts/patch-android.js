@@ -30,6 +30,12 @@
 const fs = require('fs');
 const path = require('path');
 
+// Что именно обязано стоять в собранном проекте — в одном файле, и его же читает
+// проверка scripts/check-android.js. Раньше список «запертых» ориентаций был
+// записан здесь и в файле сборки по отдельности и успел разойтись: проверка
+// считала замком не всё, что считал замком патч.
+const REQ = require('./android-requirements.json');
+
 const GRADLE = path.join(__dirname, '..', 'android', 'app', 'build.gradle');
 
 const SIGNING = `    signingConfigs {
@@ -146,12 +152,8 @@ if (man.includes('SCHEDULE_EXACT_ALARM')) {
 // приходит с allowBackup="true": система сама выгружает данные приложения в
 // облако и восстанавливает их на другом устройстве, а мы такого не обещали и
 // не хотим — в дневнике личные записи и фотографии.
-const HARDEN = [
-  { attr: 'allowBackup', value: 'false',
-    why: 'иначе система унесёт дневник в своё хранилище и восстановит его на другом устройстве' },
-  { attr: 'usesCleartextTraffic', value: 'false',
-    why: 'страница и синхронизация идут по https, открытый http не нужен' },
-];
+// Список и объяснения берутся из scripts/android-requirements.json.
+const HARDEN = REQ.applicationAttrs;
 
 function setApplicationAttr(text, attr, value) {
   const tag = (text.match(/<application\b[^>]*>/) || [])[0];
@@ -183,11 +185,13 @@ for (const h of HARDEN) {
 
 // ---- Поворот экрана ----
 // Человек держит телефон как удобно, и приложение должно разворачиваться за ним.
-// В шаблоне Capacitor у <activity> стоит android:screenOrientation="portrait" —
-// это и есть замок: в горизонтали страница остаётся вертикальной и на боку
-// выглядит обрезанной. Ставим fullSensor: система отдаёт любое из четырёх
-// положений, включая перевёрнутые (на подставке телефон часто лежит вверх ногами).
-// Разрешения на это не нужно — screenOrientation не опасное разрешение.
+// Шаблон Capacitor 7 приходит вообще без android:screenOrientation (у него
+// свободный поворот по умолчанию), но у более старых версий там стоял
+// android:screenOrientation="portrait" — это и есть замок: в горизонтали страница
+// остаётся вертикальной и на боку выглядит обрезанной. Ставим fullSensor явно:
+// система отдаёт любое из четырёх положений, включая перевёрнутые (на подставке
+// телефон часто лежит вверх ногами). Разрешения на это не нужно —
+// screenOrientation не опасное разрешение.
 //
 // Атрибут не просто добавляем, а правим: у человека может стоять уже выпущенная
 // версия, и обновление обязано снять замок, а не остаться с ним.
@@ -195,7 +199,7 @@ for (const h of HARDEN) {
 // PWA не затрагивается: сайт остаётся прежним, в браузере поворот и без того
 // свободный. Меняется только собранный Android-проект, которого в репозитории нет
 // (его создаёт `npx cap add android` прямо на сборке).
-const WANT_ORIENTATION = 'fullSensor';
+const WANT_ORIENTATION = REQ.orientations.want;
 
 function setActivityOrientation(text, value) {
   const tag = (text.match(/<activity\b[^>]*>/g) || [])
@@ -274,13 +278,17 @@ if (fs.existsSync(CAPCFG_BUILT)) {
   console.log('собранного capacitor.config.json пока нет — это до синхронизации, проверю его в сборке');
 }
 
-// Проверяем, что получилось именно то, что нужно.
+// Проверяем, что получилось именно то, что нужно. Здесь — быстрая проверка на
+// своих же правках; полный разбор атрибутов (а не поиск подстроки) и проверка
+// значков приложения — в scripts/check-android.js, её запускает сборка после
+// `cap sync`.
 const check = fs.readFileSync(GRADLE, 'utf8');
 const manOut = fs.readFileSync(MANIFEST, 'utf8');
-const manOk = manOut.includes('SCHEDULE_EXACT_ALARM')
-           && /android:allowBackup\s*=\s*"false"/.test(manOut)
-           && /android:usesCleartextTraffic\s*=\s*"false"/.test(manOut)
-           && !/android:screenOrientation\s*=\s*"(portrait|landscape|reversePortrait|reverseLandscape|sensorPortrait|sensorLandscape|locked)"/.test(manOut)
+const LOCKED = new RegExp('android:screenOrientation\\s*=\\s*"(' +
+  REQ.orientations.locked.join('|') + ')"');
+const manOk = manOut.includes(REQ.requiredPermission)
+           && REQ.applicationAttrs.every(r => new RegExp('android:' + r.attr + '\\s*=\\s*"' + r.value + '"').test(manOut))
+           && !LOCKED.test(manOut)
            && new RegExp('android:screenOrientation\\s*=\\s*"' + WANT_ORIENTATION + '"').test(manOut);
 const iconOk = fs.existsSync(ICON_DST) && fs.statSync(ICON_DST).size > 0;
 const gradleOk = check.includes('signingConfig signingConfigs.release')
@@ -290,8 +298,9 @@ const gradleOk = check.includes('signingConfig signingConfigs.release')
               && !/debuggable\s+true/.test(check)
               && (!code || check.includes('versionCode ' + code));
 if (!gradleOk) console.error('ОШИБКА: build.gradle не получил подпись, номер версии или debuggable false');
-if (!manOk) console.error('ОШИБКА: в манифесте нет SCHEDULE_EXACT_ALARM, allowBackup=false, ' +
-  'usesCleartextTraffic=false или поворот снова заперт (нужен screenOrientation="' + WANT_ORIENTATION + '")');
+if (!manOk) console.error('ОШИБКА: в манифесте нет ' + REQ.requiredPermission + ', ' +
+  REQ.applicationAttrs.map(r => r.attr + '=' + r.value).join(', ') +
+  ' или поворот снова заперт (нужен screenOrientation="' + WANT_ORIENTATION + '")');
 if (!iconOk) console.error('ОШИБКА: значок уведомления не на месте');
 const ok = gradleOk && manOk && iconOk;
 console.log(ok ? 'проект готов к сборке: подпись, версия, разрешения, значок, запреты и свободный поворот на месте'

@@ -1,0 +1,334 @@
+# Тестовая сборка приложения: по кнопке, без выпуска и без правки версии.
+#
+# Зачем отдельный файл. Выпуск (build-apk.yml) запускается по тегу, требует
+# секретов подписи, создаёт релиз и обязательно тянет за собой новую версию в
+# fitness-app/sw.js. Для «посмотреть правку на телефоне» это слишком много:
+# владельцу нужна сборка, которую можно поставить рядом с боевой и не бояться за
+# свои данные.
+#
+# Чем тестовая сборка отличается от боевой:
+#   * ставится ОТДЕЛЬНЫМ приложением: имя пакета ru.primefit.app.test, надпись
+#     «PrimeFit тест» (иначе телефон считает её той же программой и обновляет ею
+#     боевую);
+#   * версия внутри приложения — v1.26.0-test, чтобы их нельзя было перепутать;
+#   * облако другое: в собираемой копии страницы боевой документ
+#     pf-918749c2241cc97a34817a0c заменяется на тестовый, а документ аккаунта —
+#     на u-test-<uid>. Делается только в копии (apk/www внутри сборки),
+#     fitness-app/index.html не трогается никогда;
+#   * подпись отладочная (assembleDebug): боевой ключ сюда не выдаётся вообще, и
+#     секреты подписи этой работе не нужны;
+#   * выпуск не создаётся и сайт не выкладывается: результат — только артефакт
+#     запуска со sha256 рядом.
+#
+# Запуск: вкладка Actions → «APK-тест» → Run workflow. Ждать примерно как обычную
+# сборку: холодная сборка Gradle — это несколько минут.
+
+name: APK-тест
+
+on:
+  workflow_dispatch:
+
+# Ничего публиковать не нужно: только прочитать код. Блок перечислен целиком,
+# чтобы у работы не было прав сверх этого.
+permissions:
+  contents: read
+
+concurrency:
+  group: apk-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Тестовая сборка приложения
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Код
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+
+      - name: Java 21
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Android SDK
+        run: |
+          # Android SDK уже установлен на образе сборщика; досоздаём только то,
+          # чего может не хватать, и печатаем, что получилось.
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "SDK: $SDK"
+          if [ ! -d "$SDK" ]; then
+            echo "::error title=Нет Android SDK::На образе сборщика нет папки $SDK"
+            ls -la /usr/local/lib/android 2>/dev/null || true
+            exit 1
+          fi
+          CMDLINE=$(find "$SDK/cmdline-tools" -maxdepth 3 -name sdkmanager -type f 2>/dev/null | head -1)
+          echo "sdkmanager: $CMDLINE"
+          if [ -n "$CMDLINE" ]; then
+            yes | "$CMDLINE" --licenses > /dev/null 2>&1 || true
+            "$CMDLINE" "platform-tools" "platforms;android-35" "platforms;android-34" \
+              "build-tools;35.0.0" "build-tools;34.0.0" || true
+          fi
+          if ! ls "$SDK/platforms" 2>/dev/null | grep -qE 'android-3[45]'; then
+            echo "::error title=Нет платформы Android::нужна платформа android-34 или android-35, а в SDK их нет. Что стоит: $(ls "$SDK/platforms" 2>/dev/null | tr '\n' ' ')"
+            exit 1
+          fi
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+
+      - name: Собрать веб-часть
+        working-directory: apk
+        run: node scripts/sync-www.js
+
+      - name: Узнать версию страницы
+        working-directory: apk
+        run: |
+          # Версию не поднимаем и sw.js не правим: тестовая сборка идёт на той же
+          # версии, что лежит в репозитории, а отличие помечено суффиксом -test.
+          set -e
+          V=$(node -e "console.log(JSON.parse(require('fs').readFileSync('www/version.json','utf8')).version)")
+          if [ -z "$V" ]; then
+            echo "::error title=Нет версии в сборке::в www/version.json пусто — копия страницы собрана неправильно"
+            exit 1
+          fi
+          # Суффикс берём из scripts/make-test-build.js: там же записаны остальные
+          # отличия тестовой сборки, второго списка быть не должно.
+          SUFFIX=$(node -e "process.stdout.write(require('./scripts/make-test-build.js').versionSuffix)")
+          echo "PF_VERSION=$V" >> "$GITHUB_ENV"
+          echo "PF_VERSION_NAME=$V$SUFFIX" >> "$GITHUB_ENV"
+          echo "PF_VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
+          echo "PF_SHORT_SHA=$(echo "${GITHUB_SHA}" | cut -c1-7)" >> "$GITHUB_ENV"
+          echo "версия страницы: $V, тестовая: $V$SUFFIX"
+
+      - name: Отделить тестовую сборку от боевой
+        working-directory: apk
+        run: |
+          # Имя пакета, надпись на экране и облачный документ меняются здесь — в
+          # рабочей копии на машине сборки. Если хоть одна замена не найдётся,
+          # скрипт падает: молча пропущенная замена означала бы, что тестовая
+          # сборка трогает боевые данные, а выглядит тестовой.
+          node scripts/make-test-build.js
+
+      - name: Зависимости Capacitor
+        working-directory: apk
+        run: npm ci --no-audit --no-fund
+
+      - name: Создать проект Android
+        working-directory: apk
+        run: npx cap add android
+
+      - name: Иконки и заставка
+        id: icons
+        working-directory: apk
+        run: npx @capacitor/assets generate --android
+        continue-on-error: true
+
+      - name: Значки приложения на месте
+        working-directory: apk
+        run: |
+          # Для тестовой сборки чужой значок не беда: приложение всё равно
+          # отличимо по надписи и имени пакета. Но провал должен быть ВИДЕН, а не
+          # проглочен: иначе непонятно, почему у тестовой сборки значок Capacitor.
+          set -e
+          ICONS='${{ steps.icons.outcome }}'
+          RES=android/app/src/main/res
+          if [ "$ICONS" != "success" ]; then
+            echo "::warning title=Значки не собрались::шаг «Иконки и заставка» завершился как '$ICONS' — у тестовой сборки останется значок из шаблона Capacitor. На работу приложения это не влияет."
+          fi
+          COUNT=$(ls $RES/mipmap-*/ic_launcher.png 2>/dev/null | wc -l)
+          if [ "$COUNT" -eq 0 ]; then
+            echo "::error title=Нет значка приложения::в $RES нет ни одного mipmap-*/ic_launcher.png — приложение поставится без значка"
+            ls $RES 2>/dev/null || true
+            exit 1
+          fi
+          echo "значков приложения: $COUNT размеров"
+
+      - name: Прописать правки Android
+        working-directory: apk
+        run: |
+          # Тот же патч, что и в выпуске: замок поворота, запрет резервного
+          # копирования, разрешение на точные будильники, значок уведомления.
+          # Разница только в ключе подписи: он здесь не нужен, сборка отладочная,
+          # и секретов этой работе не выдают. PF_VERSION_NAME и PF_VERSION_CODE
+          # пришли из шага «Узнать версию страницы».
+          node scripts/patch-android.js
+
+      - name: Синхронизировать веб-часть с проектом
+        working-directory: apk
+        run: npx cap sync android
+
+      - name: Проверить правки Android
+        working-directory: apk
+        run: node scripts/check-android.js
+
+      - name: Собрать тестовый APK
+        working-directory: apk/android
+        run: |
+          # assembleDebug: подпись отладочная, боевой ключ тут не используется.
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Переложить готовый файл
+        working-directory: apk
+        run: |
+          # Файл называем по версии и отпечатку коммита: по имени видно, из чего
+          # он собран, даже если таких файлов на руках несколько.
+          set -e
+          SRC=android/app/build/outputs/apk/debug
+          if [ ! -d "$SRC" ]; then
+            echo "::error title=Нет папки сборки::Gradle не оставил $SRC — файл не собрался"
+            exit 1
+          fi
+          FILES=("$SRC"/*.apk)
+          if [ ! -f "${FILES[0]}" ]; then
+            echo "::error title=Нет файла сборки::в $SRC нет ни одного .apk"
+            ls -la "$SRC" || true
+            exit 1
+          fi
+          NAME="PrimeFit-test-${PF_VERSION}-${PF_SHORT_SHA}.apk"
+          mkdir -p out
+          rm -f out/*.apk out/SHA256SUMS-test.txt
+          cp "${FILES[0]}" "out/$NAME"
+          echo "PF_APK=$PWD/out/$NAME" >> "$GITHUB_ENV"
+          echo "PF_APK_NAME=$NAME" >> "$GITHUB_ENV"
+          ls -lh out
+
+      - name: Проверить подпись готового файла
+        working-directory: apk
+        run: |
+          # Подпись обязательно отладочная: если сюда случайно попадут боевые
+          # секреты и файл окажется подписан боевым ключом, это надо поймать
+          # здесь, а не на телефоне владельца.
+          set -e
+          APK="${PF_APK:-}"
+          if [ -z "$APK" ] || [ ! -f "$APK" ]; then
+            echo "::error title=Нет файла для проверки::PF_APK='$APK' — проверять подпись не у чего"
+            exit 1
+          fi
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          APKSIGNER=$(find "$SDK/build-tools" -maxdepth 2 -name apksigner -type f 2>/dev/null | sort -V | tail -1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error title=Нет apksigner::в $SDK/build-tools не нашёлся apksigner"
+            exit 1
+          fi
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          DN=$("$APKSIGNER" verify --print-certs "$APK" | sed -n 's/^Signer #1 certificate DN: *//p' | head -1)
+          echo "сертификат: $DN"
+          case "$DN" in
+            *"Android Debug"*) echo "подпись отладочная, как и задумано" ;;
+            *)
+              echo "::error title=Подпись не отладочная::файл подписан сертификатом «$DN». У тестовой сборки не должно быть боевого ключа"
+              exit 1
+              ;;
+          esac
+
+      - name: Проверить манифест внутри готового файла
+        run: |
+          # Разбирается именно артефакт: в нём манифест скомпилированный, строки в
+          # UTF-16, а ориентация — число. Ожидаем имя пакета тестовой сборки: так
+          # подтверждается, что она действительно отдельное приложение.
+          set -e
+          APK="${PF_APK:-}"
+          if [ -z "$APK" ] || [ ! -f "$APK" ]; then
+            echo "::error title=Нет файла для проверки::PF_APK='$APK' — разбирать манифест не в чем"
+            exit 1
+          fi
+          # Имя пакета и суффикс версии читаем из scripts/make-test-build.js —
+          # из того же файла, который их и применял.
+          APPID=$(node -e "process.stdout.write(require('./apk/scripts/make-test-build.js').appId)")
+          SUFFIX=$(node -e "process.stdout.write(require('./apk/scripts/make-test-build.js').versionSuffix)")
+          python3 dev/check_apk_manifest.py "$APK" --package "$APPID" --version-suffix "$SUFFIX"
+
+      - name: Проверить, что боевого облака в тестовой сборке нет
+        working-directory: apk
+        run: |
+          # Самая важная проверка изоляции: внутри готового файла не должно
+          # остаться боевого документа. Страница лежит в assets/public/index.html.
+          set -e
+          APK="${PF_APK:-}"
+          IDS=$(node -e "const t=require('./scripts/make-test-build.js'); console.log([t.productionDocId, t.docId, t.accountExpr, t.accountExprTest].join('\n'))")
+          PROD_DOC=$(echo "$IDS" | sed -n 1p)
+          TEST_DOC=$(echo "$IDS" | sed -n 2p)
+          PROD_ACCOUNT=$(echo "$IDS" | sed -n 3p)
+          TEST_ACCOUNT=$(echo "$IDS" | sed -n 4p)
+          unzip -p "$APK" assets/public/index.html > /tmp/test-index.html
+          if [ ! -s /tmp/test-index.html ]; then
+            echo "::error title=Внутри файла нет страницы::в $APK не нашлась assets/public/index.html — проверять изоляцию нечем"
+            exit 1
+          fi
+          if grep -qF -- "$PROD_DOC" /tmp/test-index.html; then
+            echo "::error title=В тестовой сборке боевой документ::внутри страницы остался $PROD_DOC — такая сборка писала бы в боевые данные"
+            exit 1
+          fi
+          if ! grep -qF -- "$TEST_DOC" /tmp/test-index.html; then
+            echo "::error title=В тестовой сборке нет тестового документа::не нашёлся $TEST_DOC — облако настроено не так, как ожидалось"
+            exit 1
+          fi
+          if grep -qF -- "$PROD_ACCOUNT" /tmp/test-index.html; then
+            echo "::error title=Документ аккаунта не отделён::в странице осталось $PROD_ACCOUNT — вход в тот же аккаунт писал бы в боевой документ"
+            exit 1
+          fi
+          if ! grep -qF -- "$TEST_ACCOUNT" /tmp/test-index.html; then
+            echo "::error title=Документ аккаунта не отделён::не нашлось $TEST_ACCOUNT"
+            exit 1
+          fi
+          rm -f /tmp/test-index.html
+          echo "проверено: боевого документа и боевого документа аккаунта внутри нет"
+
+      - name: Посчитать контрольную сумму
+        working-directory: apk
+        run: |
+          # Сумма печатается рядом с файлом и попадает в итог запуска: по ней
+          # видно, что скачанный файл — тот же самый.
+          set -e
+          APK="${PF_APK:-}"
+          if [ -z "$APK" ] || [ ! -f "$APK" ]; then
+            echo "::error title=Нет файла для суммы::PF_APK='$APK' — считать сумму не по чему"
+            exit 1
+          fi
+          SHA=$(sha256sum "$APK" | awk '{print $1}')
+          printf '%s  %s\n' "$SHA" "$(basename "$APK")" > out/SHA256SUMS-test.txt
+          echo "PF_SHA256=$SHA" >> "$GITHUB_ENV"
+          cat out/SHA256SUMS-test.txt
+
+      - name: Итог запуска
+        run: |
+          # Что делать дальше — прямо на странице запуска, а не в переписке.
+          set -e
+          APPID=$(node -e "process.stdout.write(require('./apk/scripts/make-test-build.js').appId)")
+          APPNAME=$(node -e "process.stdout.write(require('./apk/scripts/make-test-build.js').appName)")
+          PRODID=$(node -e "process.stdout.write(require('./apk/scripts/make-test-build.js').productionAppId)")
+          {
+            echo "## Тестовая сборка готова"
+            echo ""
+            echo "- файл: \`${PF_APK_NAME}\`"
+            echo "- версия: \`${PF_VERSION_NAME}\` (боевая — \`${PF_VERSION}\`)"
+            echo "- имя пакета: \`${APPID}\` (боевое — \`${PRODID}\`)"
+            echo "- надпись на экране: «${APPNAME}»"
+            echo "- sha256: \`${PF_SHA256}\`"
+            echo ""
+            echo "Скачать: внизу этой страницы, раздел **Artifacts**, файл \`${PF_APK_NAME}\`."
+            echo "Артефакт хранится 30 дней и встаёт обновлением поверх такой же тестовой сборки."
+            echo ""
+            echo "Отличия от боевой: другое имя пакета (ставится рядом с боевой, не заменяет её),"
+            echo "надпись «${APPNAME}», версия с суффиксом, подпись отладочная, облачный документ"
+            echo "тестовый. Выпуск и сайт не затрагиваются."
+            echo ""
+            echo "Сверить на Windows: \`certutil -hashfile ${PF_APK_NAME} SHA256\` — сумма должна совпасть."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "итог записан на страницу запуска"
+
+      - name: Выложить артефакт
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: PrimeFit-test-${{ env.PF_VERSION }}-${{ env.PF_SHORT_SHA }}
+          path: |
+            apk/out/*.apk
+            apk/out/SHA256SUMS-test.txt
+          if-no-files-found: error
+          retention-days: 30

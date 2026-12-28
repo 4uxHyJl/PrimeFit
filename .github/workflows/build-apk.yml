@@ -72,6 +72,32 @@ jobs:
       - name: Код
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
+      - name: Сверить тег с версией страницы
+        run: |
+          # Имя файла, имя версии и ссылка на выпуск берутся из VERSION в
+          # fitness-app/sw.js. Тег выпуска обязан совпадать с ней посимвольно.
+          # Иначе тег v1.27.0 при версии v1.26.0 даёт выпуск v1.27.0 с файлом
+          # PrimeFit-v1.26.0.apk: ссылка внутри приложения ведёт в никуда (404), а
+          # у всех, кто уже поставил приложение, навсегда остаётся баннер
+          # обновления. Проверяем это самым первым шагом — до установки Node,
+          # Java и Android SDK: пусть падает за секунды, а не через пять минут.
+          set -e
+          VER=$(sed -n "s/.*VERSION[[:space:]]*=[[:space:]]*'\([^']*\)'.*/\1/p" fitness-app/sw.js | head -1)
+          if [ -z "$VER" ]; then
+            echo "::error title=Не нашлась версия::в fitness-app/sw.js нет строки вида VERSION = 'v1.2.3' — не понять, что собираем"
+            exit 1
+          fi
+          echo "версия страницы: $VER"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            if [ "${GITHUB_REF_NAME}" != "$VER" ]; then
+              echo "::error title=Тег не совпадает с версией::тег $GITHUB_REF_NAME, а в fitness-app/sw.js версия $VER. Имя файла, имя версии и ссылка на выпуск собираются из версии страницы, поэтому такой выпуск разошёлся бы сам с собой. Поставь тег $VER или подними VERSION в sw.js."
+              exit 1
+            fi
+            echo "тег $GITHUB_REF_NAME совпадает с версией страницы"
+          else
+            echo "запуск не по тегу (${GITHUB_REF_TYPE}: ${GITHUB_REF_NAME}) — сверять тег не с чем"
+          fi
+
       - name: Node
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -127,22 +153,75 @@ jobs:
       - name: Узнать версию страницы
         working-directory: apk
         run: |
+          # Версия берётся из www/version.json — его положил sync-www.js из VERSION
+          # в sw.js. Здесь же второй раз сверяем её с тегом: имя файла и ссылка на
+          # выпуск делаются именно из этого значения, и расхождение с тегом нельзя
+          # пропустить (первая сверка смотрит на сам sw.js).
+          set -e
           V=$(node -e "console.log(JSON.parse(require('fs').readFileSync('www/version.json','utf8')).version)")
+          if [ -z "$V" ]; then
+            echo "::error title=Нет версии в сборке::в www/version.json пусто — копия страницы собрана неправильно"
+            exit 1
+          fi
+          SW=$(sed -n "s/.*VERSION[[:space:]]*=[[:space:]]*'\([^']*\)'.*/\1/p" ../fitness-app/sw.js | head -1)
+          if [ "$V" != "$SW" ]; then
+            echo "::error title=Версия сборки разошлась с сайтом::в www/version.json $V, а в fitness-app/sw.js $SW — файл назывался бы не так, как версия внутри приложения"
+            exit 1
+          fi
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "$V" ]; then
+            echo "::error title=Тег не совпадает с версией::тег $GITHUB_REF_NAME, а в сборку пошла версия $V — файл выпуска получил бы чужое имя"
+            exit 1
+          fi
           echo "PF_VERSION=$V" >> "$GITHUB_ENV"
           echo "версия страницы: $V"
 
       - name: Зависимости Capacitor
         working-directory: apk
-        run: npm install --no-audit --no-fund
+        run: |
+          # npm ci ставит ровно то, что записано в package-lock.json, и падает,
+          # если он разошёлся с package.json. Версии в package.json закреплены
+          # точно, без ^: иначе каждый запуск собирался бы на новых версиях
+          # Capacitor, и причина поломки искалась бы в нашем коде, а не в чужой
+          # библиотеке, приехавшей вчера.
+          npm ci --no-audit --no-fund
 
       - name: Создать проект Android
         working-directory: apk
         run: npx cap add android
 
       - name: Иконки и заставка
+        id: icons
         working-directory: apk
         run: npx @capacitor/assets generate --android
         continue-on-error: true
+
+      - name: Значки приложения на месте
+        working-directory: apk
+        run: |
+          # Сборка значков идёт с continue-on-error: если она падает, работа идёт
+          # дальше — и приложение уезжает с чужим (шаблонным) значком Capacitor.
+          # Раньше это проходило молча, потому что результат шага никто не смотрел.
+          # Здесь исход шага проверяется отдельно и провал виден.
+          set -e
+          ICONS='${{ steps.icons.outcome }}'
+          if [ "$ICONS" != "success" ]; then
+            echo "::error title=Значки не собрались::шаг «Иконки и заставка» завершился как '$ICONS'. У приложения останется значок из шаблона Capacitor вместо своего (apk/assets/icon.png)."
+            exit 1
+          fi
+          RES=android/app/src/main/res
+          COUNT=$(ls $RES/mipmap-*/ic_launcher.png 2>/dev/null | wc -l)
+          if [ "$COUNT" -eq 0 ]; then
+            echo "::error title=Нет значка приложения::в $RES нет ни одного mipmap-*/ic_launcher.png — значок собирать нечем"
+            ls $RES 2>/dev/null || true
+            exit 1
+          fi
+          EMPTY=$(find $RES -name 'ic_launcher*.png' -size 0 2>/dev/null | wc -l)
+          if [ "$EMPTY" -ne 0 ]; then
+            echo "::error title=Пустой значок приложения::нашлись значки нулевого размера — приложение поставится без значка"
+            find $RES -name 'ic_launcher*.png' -size 0
+            exit 1
+          fi
+          echo "значков приложения: $COUNT размеров"
 
       - name: Ключ подписи из секретов
         working-directory: apk
@@ -189,70 +268,21 @@ jobs:
 
       - name: Проверить правки Android
         working-directory: apk
+        env:
+          # Оба значения нужны проверке, чтобы сверить versionCode и versionName
+          # в build.gradle с тем, что уйдёт в файл, а не «пропустить и промолчать».
+          PF_VERSION_CODE: ${{ github.run_number }}
         run: |
           # Патч идёт ДО синхронизации, а она теоретически может перезаписать
-          # файлы проекта. Проверяем результат после неё: иначе разрешение и
-          # значок потеряются молча, и напоминания приедут неточными, а вместо
-          # значка система покажет серую заглушку.
-          set -e
-          MANIFEST=android/app/src/main/AndroidManifest.xml
-          GRADLE=android/app/build.gradle
-          ICON=android/app/src/main/res/drawable/ic_stat_icon.png
-          CAPCFG=android/app/src/main/assets/capacitor.config.json
-          if ! grep -q SCHEDULE_EXACT_ALARM "$MANIFEST"; then
-            echo "::error title=Пропало разрешение::в манифесте нет SCHEDULE_EXACT_ALARM — патч не пережил синхронизацию проекта"
-            exit 1
-          fi
-          if [ ! -s "$ICON" ]; then
-            echo "::error title=Пропал значок уведомления::нет android/app/src/main/res/drawable/ic_stat_icon.png — его кладёт node scripts/patch-android.js"
-            exit 1
-          fi
-          # Резервное копирование данных приложения должно быть запрещено. Иначе
-          # система вправе выгрузить дневник в своё хранилище и восстановить его
-          # на другом устройстве — этого мы не обещали человеку.
-          if ! grep -q 'android:allowBackup="false"' "$MANIFEST"; then
-            echo "::error title=Разрешено резервное копирование::в манифесте нет android:allowBackup=\"false\" — правку снесло синхронизацией проекта"
-            exit 1
-          fi
-          # Поворот экрана должен остаться свободным. Шаблон Capacitor приходит с
-          # android:screenOrientation="portrait": с ним приложение в горизонтали
-          # остаётся вертикальным и на боку выглядит обрезанным. Патч ставит
-          # fullSensor, а синхронизация проекта теоретически может вернуть замок.
-          if ! grep -q 'android:screenOrientation="fullSensor"' "$MANIFEST"; then
-            echo "::error title=Поворот заперт::в манифесте нет android:screenOrientation=\"fullSensor\" — экран не развернётся вслед за телефоном"
-            exit 1
-          fi
-          if grep -qE 'android:screenOrientation="(portrait|landscape|reversePortrait|reverseLandscape|locked|sensorPortrait|sensorLandscape|nosensor|behind|user)"' "$MANIFEST"; then
-            echo "::error title=Поворот заперт::в манифесте осталось жёсткое android:screenOrientation"
-            exit 1
-          fi
-          # Сборка должна быть выпускной, а не отладочной: у отладочной
-          # открыт отладчик, и её нельзя выкладывать людям.
-          if grep -qE 'debuggable[[:space:]]+true' "$GRADLE"; then
-            echo "::error title=Отладочная сборка::в android/app/build.gradle стоит debuggable true"
-            exit 1
-          fi
-          if ! grep -qE 'debuggable[[:space:]]+false' "$GRADLE"; then
-            echo "::error title=Отладочная сборка::в android/app/build.gradle нет debuggable false"
-            exit 1
-          fi
-          # Отладку WebView приложение читает из собранного capacitor.config.json.
-          # Формат записи у разных версий Capacitor свой, поэтому ищем оба
-          # варианта и останавливаемся только на опасном значении: true.
-          if [ -f "$CAPCFG" ]; then
-            if grep -qE '"webContentsDebuggingEnabled"[[:space:]]*:[[:space:]]*true' "$CAPCFG"; then
-              echo "::error title=Отладка WebView включена::в собранном capacitor.config.json стоит webContentsDebuggingEnabled: true"
-              exit 1
-            fi
-            if grep -qE '"webContentsDebuggingEnabled"[[:space:]]*:[[:space:]]*false' "$CAPCFG"; then
-              echo "отладка WebView в сборке выключена"
-            else
-              echo "::warning title=Флаг отладки WebView не найден::в собранном capacitor.config.json нет ключа webContentsDebuggingEnabled — похоже, Capacitor перестал его писать, проверь вручную"
-            fi
-          else
-            echo "::warning title=Нет собранного capacitor.config.json::ожидался $CAPCFG — проверить настройки приложения вручную"
-          fi
-          echo "разрешения и значок на месте: ic_stat_icon.png $(wc -c < "$ICON") байт"
+          # файлы проекта. Проверяем результат после неё.
+          #
+          # Сама проверка живёт в scripts/check-android.js и разбирает атрибуты
+          # элементов манифеста, а не ищет подстроки по файлу: подстрока может
+          # оказаться в комментарии или в чужом атрибуте и дать ложное «всё
+          # хорошо». Список «запертых» ориентаций она берёт из
+          # scripts/android-requirements.json — из того же файла, что и патч,
+          # поэтому разойтись с ним больше не может.
+          node scripts/check-android.js
 
       - name: Собрать APK
         working-directory: apk/android
@@ -281,11 +311,33 @@ jobs:
       - name: Переложить готовый файл
         working-directory: apk
         run: |
-          mkdir -p out
+          # Имя файла берётся из версии страницы, а не из того, что нашлось в
+          # папке: дальше по шагам проверяется и выкладывается ровно он.
+          # `ls out/*.apk | head -1` в пустой папке даёт пустую строку, а при
+          # нескольких файлах — случайный файл, и «проверка» смотрела бы не на
+          # тот файл, что уезжает людям.
+          set -e
           SRC=android/app/build/outputs/apk/release
-          ls -l "$SRC"
-          APK=$(ls "$SRC"/*.apk | head -1)
-          cp "$APK" "out/PrimeFit-${PF_VERSION}.apk"
+          ls -l "$SRC" || true
+          if [ ! -d "$SRC" ]; then
+            echo "::error title=Нет папки сборки::Gradle не оставил $SRC — файл не собрался"
+            exit 1
+          fi
+          FILES=("$SRC"/*.apk)
+          if [ ! -f "${FILES[0]}" ]; then
+            echo "::error title=Нет файла сборки::в $SRC нет ни одного .apk"
+            ls -la "$SRC" || true
+            exit 1
+          fi
+          if [ "${#FILES[@]}" -ne 1 ]; then
+            echo "::warning title=Файлов сборки несколько::в $SRC нашлось ${#FILES[@]}: ${FILES[*]} — берём ${FILES[0]}"
+          fi
+          mkdir -p out
+          # Чистим прошлое: файл этой сборки должен быть единственным в out/.
+          rm -f out/*.apk out/SHA256SUMS.txt
+          cp "${FILES[0]}" "out/PrimeFit-${PF_VERSION}.apk"
+          echo "PF_APK=$PWD/out/PrimeFit-${PF_VERSION}.apk" >> "$GITHUB_ENV"
+          echo "файл сборки: $PWD/out/PrimeFit-${PF_VERSION}.apk"
           ls -lh out
 
       - name: Проверить подпись готового файла
@@ -297,7 +349,12 @@ jobs:
           # именно нашим ключом. Заодно это доказывает, что сборка выпускная:
           # отладочный ключ Android имеет другой отпечаток.
           set -e
-          APK=$(ls out/*.apk | head -1)
+          APK="${PF_APK:-}"
+          if [ -z "$APK" ] || [ ! -f "$APK" ]; then
+            echo "::error title=Нет файла для проверки::PF_APK='$APK' — файла сборки нет, проверять подпись не у чего"
+            exit 1
+          fi
+          echo "проверяем: $APK"
           SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           APKSIGNER=$(find "$SDK/build-tools" -maxdepth 2 -name apksigner -type f 2>/dev/null | sort -V | tail -1)
           if [ -z "$APKSIGNER" ]; then
@@ -319,6 +376,23 @@ jobs:
           fi
           echo "подпись на месте и сделана нашим ключом"
 
+      - name: Проверить манифест внутри готового файла
+        run: |
+          # До этого шага проверялся только исходный манифест проекта. В готовом
+          # APK лежит скомпилированный: строки в нём записаны в UTF-16, а
+          # ориентация — числом-перечислением, поэтому поиск по слову «fullSensor»
+          # не находит там ничего. Из-за этого сам файл, который уезжает людям,
+          # не проверялся вовсе — а он и есть то, что ставится на телефон.
+          # Разбираем именно артефакт: scripts/check_android.js проверяет исходники,
+          # и слепая зона была ровно здесь.
+          set -e
+          APK="${PF_APK:-}"
+          if [ -z "$APK" ] || [ ! -f "$APK" ]; then
+            echo "::error title=Нет файла для проверки::PF_APK='$APK' — разбирать манифест не в чем"
+            exit 1
+          fi
+          python3 dev/check_apk_manifest.py "$APK"
+
       - name: Посчитать контрольную сумму
         working-directory: apk
         run: |
@@ -326,7 +400,11 @@ jobs:
           # что мы собрали, и по дороге его не подменили. Печатаем её в описание
           # релиза и кладём отдельным файлом рядом с APK.
           set -e
-          APK=$(ls out/*.apk | head -1)
+          APK="${PF_APK:-}"
+          if [ -z "$APK" ] || [ ! -f "$APK" ]; then
+            echo "::error title=Нет файла для суммы::PF_APK='$APK' — считать сумму не по чему"
+            exit 1
+          fi
           SHA=$(sha256sum "$APK" | awk '{print $1}')
           printf '%s  %s\n' "$SHA" "$(basename "$APK")" > out/SHA256SUMS.txt
           echo "PF_SHA256=$SHA" >> "$GITHUB_ENV"
@@ -336,16 +414,27 @@ jobs:
         run: |
           # Файл нужен и артефакту, и релизу. Если его нет — говорим прямо, иначе
           # релиз создастся пустым и будет непонятно, куда делся APK.
+          # Смотрим именно на тот файл, который проверили подписью и манифестом,
+          # а не на «любой .apk в папке»: чужой файл рядом прошёл бы за наш.
+          set -e
           ls -lh apk/out/ || true
-          if ! ls apk/out/*.apk > /dev/null 2>&1; then
-            echo "::error title=APK не найден::в apk/out нет ни одного .apk — сборка не оставила файла"
+          APK="${PF_APK:-}"
+          if [ -z "$APK" ] || [ ! -f "$APK" ]; then
+            echo "::error title=APK не найден::ожидался файл по пути '$APK' — сборка не оставила его"
             exit 1
           fi
-          if ! ls apk/out/SHA256SUMS.txt > /dev/null 2>&1; then
+          case "$(basename "$APK")" in
+            "PrimeFit-${PF_VERSION}.apk") ;;
+            *)
+              echo "::error title=Чужое имя файла::ожидался PrimeFit-${PF_VERSION}.apk, а нашли $(basename "$APK") — файл выпуска назван не по версии"
+              exit 1
+              ;;
+          esac
+          if [ ! -s apk/out/SHA256SUMS.txt ]; then
             echo "::error title=Нет контрольной суммы::в apk/out нет SHA256SUMS.txt"
             exit 1
           fi
-          echo "к выкладке: $(ls -1 apk/out/*.apk)"
+          echo "к выкладке: $APK ($(wc -c < "$APK") байт)"
 
       - name: Собрать описание выпуска
         working-directory: apk
@@ -383,8 +472,32 @@ jobs:
           # окружения. Здесь убеждаемся, что они не попали туда, что уходит
           # наружу: в описание релиза (его видит каждый) и в сам файл сборки.
           # Ни при каком исходе значения на экран не выводятся.
+          #
+          # Важно: если файл не читается, «совпадений не найдено» ничего не
+          # значит — поиск шёл бы по пустоте. Поэтому нечитаемый файл считается
+          # провалом проверки, а не успехом.
           set +e
-          APK=$(ls out/*.apk | head -1)
+          APK="${PF_APK:-}"
+          if [ -z "$APK" ] || [ ! -f "$APK" ]; then
+            echo "::error title=Нечего проверять на утечку::PF_APK='$APK' — файла сборки нет"
+            exit 1
+          fi
+          if ! unzip -t "$APK" > /tmp/unzip-test.log 2>&1; then
+            echo "::error title=Файл сборки не читается::unzip не смог разобрать $APK — искать утечку внутри него нечем, проверка не выполнена"
+            tail -5 /tmp/unzip-test.log
+            exit 1
+          fi
+          if ! unzip -p "$APK" > /tmp/apk-flat.bin 2>/tmp/unzip-p.log; then
+            echo "::error title=Файл сборки не распаковывается::unzip -p не отдал содержимое $APK — искать утечку нечем"
+            tail -5 /tmp/unzip-p.log
+            exit 1
+          fi
+          if ! unzip -l "$APK" > /tmp/apk-list.txt 2>/tmp/unzip-l.log; then
+            echo "::error title=Список файлов сборки не читается::unzip -l не отдал список $APK"
+            tail -5 /tmp/unzip-l.log
+            exit 1
+          fi
+          echo "внутри файла сборки распаковано $(wc -c < /tmp/apk-flat.bin) байт"
           LEAK=0
           for v in "$PF_STORE_PASSWORD" "$PF_KEY_PASSWORD"; do
             [ -z "$v" ] && continue
@@ -392,17 +505,18 @@ jobs:
               echo "::error title=Утечка секрета::пароль подписи найден в файлах, которые уходят наружу"
               LEAK=1
             fi
-            if unzip -p "$APK" 2>/dev/null | grep -a -qF -- "$v"; then
+            if grep -a -qF -- "$v" /tmp/apk-flat.bin; then
               echo "::error title=Утечка секрета::пароль подписи найден внутри APK"
               LEAK=1
             fi
           done
           # Сам файл ключа в сборку попадать не должен ни под каким именем.
-          if unzip -l "$APK" 2>/dev/null | grep -qiE 'keystore|\.p12|\.jks|\.pem'; then
+          if grep -qiE 'keystore|\.p12|\.jks|\.pem' /tmp/apk-list.txt; then
             echo "::error title=Утечка ключа::внутри APK есть файл, похожий на ключ подписи"
-            unzip -l "$APK" | grep -iE 'keystore|\.p12|\.jks|\.pem' || true
+            grep -iE 'keystore|\.p12|\.jks|\.pem' /tmp/apk-list.txt || true
             LEAK=1
           fi
+          rm -f /tmp/apk-flat.bin /tmp/apk-list.txt
           if [ $LEAK -eq 0 ]; then
             echo "секретов ни в описании, ни в файле сборки нет"
           fi

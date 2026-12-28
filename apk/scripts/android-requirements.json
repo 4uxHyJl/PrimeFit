@@ -1,0 +1,41 @@
+{
+  "_комментарий": [
+    "Единственный источник правды о том, каким обязан быть собранный проект Android.",
+    "Читают двое: scripts/patch-android.js (вносит правки) и scripts/check-android.js",
+    "(проверяет их после `cap sync`). Раньше список ориентаций был записан в обоих",
+    "местах по-разному — здесь он один, и разойтись больше не может."
+  ],
+  "orientations": {
+    "want": "fullSensor",
+    "why": "экран разворачивается за телефоном, горизонталь разрешена",
+    "locked": [
+      "portrait",
+      "landscape",
+      "reversePortrait",
+      "reverseLandscape",
+      "sensorPortrait",
+      "sensorLandscape",
+      "user",
+      "userPortrait",
+      "userLandscape",
+      "behind",
+      "nosensor",
+      "locked"
+    ]
+  },
+  "applicationAttrs": [
+    {
+      "attr": "allowBackup",
+      "value": "false",
+      "why": "иначе система унесёт дневник в своё хранилище и восстановит его на другом устройстве"
+    },
+    {
+      "attr": "usesCleartextTraffic",
+      "value": "false",
+      "why": "страница и синхронизация идут по https, открытый http не нужен"
+    }
+  ],
+  "requiredPermission": "android.permission.SCHEDULE_EXACT_ALARM",
+  "notificationIcon": "ic_stat_icon",
+  "launcherIcon": "ic_launcher"
+}

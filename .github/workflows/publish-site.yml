@@ -47,15 +47,18 @@ jobs:
     # После сборки приложения выкладываем только если она закончилась успешно.
     if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     steps:
+      # Отпечатки те же, что и в сборке APK: метку владелец чужого действия может
+      # переставить когда угодно, а отпечаток — нет. Обе версии работают на
+      # Node.js 24 (действия на Node.js 20 GitHub объявил устаревшими).
       - name: Код
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0 (проверено 2026-12-29)
         with:
           # После сборки берём ровно тот коммит, который собрался. В остальных
           # случаях — ветку или тег, по которому пришёл запуск.
           ref: ${{ github.event.workflow_run.head_sha || github.ref }}
 
       - name: Node
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0 (проверено 2026-12-29)
         with:
           node-version: '22'
 

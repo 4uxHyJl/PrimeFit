@@ -192,7 +192,8 @@ def version_from_sw():
 
 def main():
     ap = argparse.ArgumentParser(description='Проверить манифест внутри готового APK')
-    ap.add_argument('apk', help='путь к файлу сборки (.apk)')
+    ap.add_argument('apk', nargs='?', default=None,
+                    help='путь к файлу сборки (.apk); без него берётся свежая локальная сборка текущей версии')
     ap.add_argument('--package', default='ru.primefit.app',
                     help='ожидаемое имя пакета (по умолчанию ru.primefit.app)')
     ap.add_argument('--version', default=None,
@@ -200,6 +201,23 @@ def main():
     ap.add_argument('--version-suffix', default='',
                     help='что сборка дописывает к версии, например -test')
     args = ap.parse_args()
+
+    # Без аргумента ищем свежую локальную сборку текущей версии. Её нет — это
+    # обычный случай: APK собирается в конвейере, и локально проверять нечего.
+    # Раньше скрипт в такой ситуации падал с ошибкой argparse и красил общий
+    # прогон, хотя виновата была не сборка, а отсутствие аргумента. Строгость
+    # при явно переданном файле остаётся прежней.
+    if not args.apk:
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        want = (args.version or version_from_sw() or '').replace('v', '')
+        out = os.path.join(root, 'apk', 'out')
+        cand = [os.path.join(out, n) for n in (os.listdir(out) if os.path.isdir(out) else [])
+                if n.endswith('.apk') and want and want in n]
+        if not cand:
+            print('локальной сборки версии %s нет — APK собирается в конвейере, проверять нечего'
+                  % (want or '?'))
+            return 0
+        args.apk = max(cand, key=os.path.getmtime)
 
     print('=== манифест внутри %s ===' % args.apk)
     if not os.path.isfile(args.apk):

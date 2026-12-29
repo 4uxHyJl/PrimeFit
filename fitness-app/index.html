@@ -8,7 +8,14 @@
 <meta name="theme-color" content="#090b0f">
 <script>/* Тема ставится до первой отрисовки: иначе светлая успела бы мигнуть тёмной. */
 try{var _t=(JSON.parse(localStorage.getItem('primefit_data')||'{}')||{}).theme;
-if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e){}</script>
+if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e){}
+/* Замок решается здесь же и по той же причине: экран с кодом обязан накрыть дневник
+   в первом кадре. Если показать его позже, записи успевают мелькнуть под ним.
+   Отметку ставит только годная запись замка: у записи без соли или хеша проверять
+   нечего, и закрывать ею приложение значило бы запереть человека без пути внутрь. */
+try{var _lk=JSON.parse(localStorage.getItem('primefit_lock')||'{}')||{};
+if(_lk.on===true&&typeof _lk.salt==='string'&&_lk.salt&&typeof _lk.hash==='string'&&_lk.hash)
+document.documentElement.dataset.lock='1';}catch(e){}</script>
 <meta name="description" content="Личный трекер веса, питания и тренировок.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -912,6 +919,47 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
   .tr-days select{width:66px;padding:7px 8px;flex:none}
   .tr-week{font-size:12px;color:var(--text2)}
   .tr-week b{color:var(--accent)}
+  /* Кнопка таймера и строка «что на сторону» стоят в одну строку, но переносятся:
+     на 346 px они вдвоём в строку не влезают, и без переноса вылезли бы за край. */
+  .tr-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .tr-tools>.btn{min-height:40px}
+  .pc-sum{font-size:11.5px;color:var(--text2);font-variant-numeric:tabular-nums;line-height:1.4;
+    flex:1 1 150px;min-width:0}
+  .pc-sum.ok{color:var(--green)}
+  .pc-sum.warn{color:var(--yellow)}
+  /* Калькулятор блинов. Ширину задаёт контейнер, а не содержимое: длинная строка
+     набора переносится, а не растягивает карточку и страницу. */
+  .plate-calc{padding:13px 15px}
+  .plate-calc>summary{cursor:pointer;font-size:13.5px;font-weight:650;list-style:none}
+  .plate-calc>summary::-webkit-details-marker{display:none}
+  .plate-calc>summary::before{content:'▸ ';color:var(--text3)}
+  .plate-calc[open]>summary::before{content:'▾ '}
+  .pc-body{display:flex;flex-direction:column;gap:10px;margin-top:11px}
+  .pc-row{display:flex;gap:10px;flex-wrap:wrap}
+  .pc-fld{flex:1 1 110px;min-width:0;font-size:11.5px;color:var(--text2);display:flex;
+    flex-direction:column;gap:4px}
+  .pc-fld-wide{flex:1 1 100%}
+  .pc-fld .set-in{width:100%;min-width:0}
+  .pc-btns{display:flex;gap:8px;flex-wrap:wrap}
+  .pc-btns>.btn{min-height:36px}
+  .pc-result{border-top:1px solid var(--border-light);padding-top:10px;display:flex;
+    flex-direction:column;gap:7px}
+  .pc-sides{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11.5px;color:var(--text2)}
+  .pc-side{background:var(--surface2);border:1px solid var(--border-light);border-radius:var(--radius-sm);
+    padding:5px 9px;line-height:1.35}
+  .pc-side b{color:var(--text);font-variant-numeric:tabular-nums}
+  .pc-chip{display:inline-block;background:var(--accent-bg);color:var(--accent);
+    border:1px solid var(--border-light);border-radius:var(--radius-sm);padding:4px 8px;
+    font-weight:650;font-variant-numeric:tabular-nums}
+  .pc-total{font-size:12.5px;line-height:1.55;color:var(--text2)}
+  .pc-total.ok{color:var(--green)}
+  .pc-total.warn{color:var(--yellow)}
+  .pc-total.bad{color:var(--red)}
+  .pc-total b{color:var(--text)}
+  /* Подпись про сигнал в фоне: в окошке таймера она должна быть читаемой, но не
+     спорить с крупным отсчётом. */
+  .timer-hint{margin-top:12px;font-size:11px;color:var(--text3);line-height:1.5;max-width:250px}
+  .timer-card .btn:disabled{opacity:.45;cursor:default}
   .ex-load{margin-top:8px;display:flex;flex-direction:column;gap:3px;font-size:12px;
     color:var(--text2);line-height:1.5}
   .ex-load b{color:var(--text);font-variant-numeric:tabular-nums}
@@ -1957,10 +2005,123 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
       -webkit-mask:radial-gradient(circle,transparent 40px,#000 41px);
       mask:radial-gradient(circle,transparent 40px,#000 41px)}
   }
+
+  /* ---------- Итоги недели ---------- */
+  /* Плитки — та же сетка, что у мини-показателей выше: карточка читается их
+     продолжением, а не ещё одним разделом. Колонки переносятся сами, поэтому на
+     узком экране ни одна плитка не обрезается и не вылезает по ширине. */
+  .week-card{margin-bottom:20px}
+  .week-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .week-head .card-label{margin-bottom:8px}
+  .week-range{font-size:11.5px;color:var(--text3);font-variant-numeric:tabular-nums}
+  .week-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+  .week-tile{background:var(--surface2);border:1px solid var(--border-light);border-radius:var(--radius-sm);
+    padding:11px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+  .week-tile-k{font-size:11px;color:var(--text3);font-weight:600}
+  .week-tile-v{font-size:18px;line-height:1.15;letter-spacing:-.4px;color:var(--text);
+    font-variant-numeric:tabular-nums}
+  .week-tile-v small{font-size:11px;color:var(--text3);font-weight:500;letter-spacing:0}
+  .week-tile-n{font-size:10.5px;color:var(--text3);line-height:1.35}
+  /* Цвет здесь — только «в сторону цели» и «не в сторону цели». Ничего не осуждаем:
+     ноль и прочерк остаются нейтральными. */
+  .week-tile.good .week-tile-v{color:var(--green)}
+  .week-tile.bad .week-tile-v{color:var(--red)}
+  .week-note{margin:12px 0 0;font-size:12px;color:var(--text2);line-height:1.6}
+  .week-note b{color:var(--text);font-weight:650}
+  /* Чего не хватило для счёта: списком и словами. Прочерк без объяснения человек
+     читает как поломку приложения, поэтому причина стоит рядом с цифрой. */
+  .week-missing{margin:10px 0 0;padding-left:17px;font-size:12px;color:var(--text2);line-height:1.6}
+  .week-missing li{margin-bottom:3px}
+  /* Плато: единственное место, где приложение предлагает пересмотреть план. Полоса
+     жёлтая, а не красная — это приглашение посмотреть, а не ошибка и не приговор. */
+  .week-plateau{margin-top:13px;border:1px solid var(--border);border-left:3px solid var(--yellow);
+    border-radius:var(--radius-sm);background:var(--surface2);padding:13px 15px}
+  .week-plateau-h{display:block;font-size:13.5px;font-weight:650;color:var(--text);margin-bottom:6px}
+  .week-plateau p{margin:0 0 8px;font-size:12.5px;color:var(--text2);line-height:1.6}
+  .week-plateau ol{margin:0;padding-left:18px;font-size:12.5px;color:var(--text2);line-height:1.6}
+  .week-plateau li{margin-bottom:5px}
+  .week-plateau li b{color:var(--text);font-weight:650}
+  .week-plateau .week-plateau-note{margin:8px 0 0;font-size:11.5px;color:var(--text3)}
+
+  /* ---------- Замок: экран кода ---------- */
+  /* Экран кода — такое же окно поверх страницы, как настройки, но выше всех
+     остальных: пока он виден, ни подсказка тура (9000), ни всплывающие полоски не
+     должны оказаться поверх него. Виден он не по классу, а по отметке на <html>:
+     отметку ставит скрипт в <head> ещё до первой отрисовки, поэтому под замком
+     ничего не мелькает. Без скрипта разметка остаётся спрятанной — приложение
+     открыто, как и раньше. */
+  .lock-screen{display:none;position:fixed;inset:0;z-index:9600;background:var(--bg);
+    align-items:center;justify-content:center;overflow-y:auto;overscroll-behavior:contain;
+    padding:calc(14px + var(--sat)) calc(14px + var(--sar)) calc(14px + var(--sab)) calc(14px + var(--sal))}
+  html[data-lock="1"] .lock-screen{display:flex}
+  .lock-card{width:100%;max-width:330px;margin:auto;background:var(--surface);border:1px solid var(--border);
+    border-radius:var(--radius-lg);padding:20px 18px 16px;box-shadow:var(--shadow-lg);text-align:center}
+  .lock-mark{font-size:26px;line-height:1;margin-bottom:8px}
+  .lock-title{margin:0 0 6px;font-size:16.5px;font-weight:650}
+  .lock-sub{margin:0 0 14px;font-size:12px;color:var(--text2);line-height:1.5}
+  .lock-dots{display:flex;justify-content:center;gap:10px;margin-bottom:12px;min-height:12px}
+  .lock-dot{width:12px;height:12px;border-radius:50%;background:var(--track);
+    box-shadow:inset 0 0 0 1px var(--border-hover)}
+  .lock-dot.on{background:var(--accent);box-shadow:none}
+  /* Две строки под точки зарезервированы всегда: иначе появление «неверный код»
+     сдвигало бы клавиши вниз, и палец попадал бы по соседней цифре. */
+  .lock-msg{margin:0 0 12px;min-height:34px;font-size:12px;color:var(--text3);line-height:1.45}
+  .lock-msg.err{color:var(--red)}
+  .lock-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .lock-key{height:46px;border:1px solid var(--border);border-radius:var(--radius-sm);
+    background:var(--surface2);color:var(--text);font-family:var(--font);font-size:19px;font-weight:600;
+    cursor:pointer;transition:.16s;display:flex;align-items:center;justify-content:center}
+  .lock-key:hover{border-color:var(--border-hover);background:var(--surface3)}
+  .lock-key:active{transform:scale(.97)}
+  .lock-key.blank{visibility:hidden}
+  .lock-foot{margin-top:12px;display:flex;flex-direction:column;align-items:center;gap:6px}
+  .lock-link{border:none;background:none;color:var(--text2);font-family:var(--font);font-size:12.5px;
+    cursor:pointer;text-decoration:underline;padding:6px}
+  .lock-link:hover{color:var(--accent)}
+  /* У кнопки и у строки кнопок свой display, и он перебивает правило браузера для
+     атрибута hidden: без этой строки «скрытая» кнопка отпечатка осталась бы на виду. */
+  .lock-screen [hidden],#set-lock [hidden]{display:none!important}
+  /* Окна самого замка — «вернуть доступ» и «новый код» — открываются прямо с экрана
+     входа, то есть из-под слоя 9600. Обычное окно приложения лежит на 300 и оказалось
+     бы под замком: человек не увидел бы ни полей, ни кнопок. Поэтому у окон замка
+     свой, более высокий слой. */
+  #lock-modal{z-index:9700}
+  /* Замок обязан влезать целиком даже на телефоне в горизонтали: в нём нет
+     содержимого для прокрутки, и «пролистать» до клавиш — не то, чего человек ждёт
+     от экрана входа. Поэтому на низком экране убираем украшение и поджимаем клавиши. */
+  @media (max-height:480px){
+    .lock-card{max-width:300px;padding:12px 14px 10px}
+    .lock-mark,.lock-sub{display:none}
+    .lock-key{height:36px;font-size:17px}
+    .lock-dots{margin-bottom:8px}
+    .lock-msg{margin-bottom:8px;min-height:17px}
+    .lock-foot{margin-top:8px}
+  }
 </style>
 
 </head>
 <body>
+
+<!-- ==================== ЗАМОК: ЭКРАН КОДА ====================
+     Разметка стоит первой в теле и не собирается скриптом нарочно: замок обязан
+     появиться в первом же кадре, ещё до того, как выполнится основной скрипт, иначе
+     дневник успевает мелькнуть. Видна она только по отметке data-lock на <html>,
+     которую ставит скрипт в <head>. Клавиатура и точки для цифр строятся скриптом
+     (см. «ЗАМОК: КОД И ОТПЕЧАТОК»): их вид зависит от того, сколько цифр в коде. -->
+<div class="lock-screen" id="lock-screen" role="dialog" aria-modal="true" aria-labelledby="lock-title">
+  <div class="lock-card">
+    <div class="lock-mark" aria-hidden="true">🔒</div>
+    <h2 class="lock-title" id="lock-title">Дневник закрыт</h2>
+    <p class="lock-sub" id="lock-sub">Введи код, чтобы открыть записи.</p>
+    <div class="lock-dots" id="lock-dots" aria-hidden="true"></div>
+    <p class="lock-msg" id="lock-msg" aria-live="polite"></p>
+    <div class="lock-keys" id="lock-keys"></div>
+    <div class="lock-foot">
+      <button class="btn btn-outline btn-sm" type="button" id="lock-fp" onclick="lockFpUnlock()" hidden>Открыть отпечатком</button>
+      <button class="lock-link" type="button" id="lock-forgot" onclick="lockRecover('set')">Забыл код</button>
+    </div>
+  </div>
+</div>
 
 <div class="offline-badge" id="offline-badge">📴 Офлайн — данные сохраняются на устройстве</div>
 
@@ -2071,6 +2232,12 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
         <div class="mini-stat"><span class="mini-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.4"/></svg></span><span class="mini-label">До цели</span><strong id="dash-remain">16.0 <small>кг</small></strong><span class="mini-note" id="dash-eta">~6–8 месяцев</span></div>
       </div>
     </div>
+    <!-- «Итоги недели»: подробная версия недельного счётчика и мини-показателей выше.
+         Стоит на Главной, а не за пунктом меню, ради подсказки о плато: она бесполезна
+         там, куда не заходят, а на первом экране попадается на глаза сама. Всё внутри
+         собирает renderWeekSummary() — пустых «нулей» и заглушек в разметке нет. -->
+    <div class="card week-card" id="week-summary"></div>
+
     <div class="dashboard-lower">
       <article class="workout-feature">
         <div class="feature-copy"><span class="feature-eyebrow">ПЛАН НА СЕГОДНЯ</span><h2 id="dash-workout-title">Тренировка</h2><p id="dash-workout-copy">Твой следующий шаг к цели — здесь.</p><button class="btn btn-feature" onclick="goToPage('training')">Открыть тренировку <span>→</span></button></div>
@@ -2094,7 +2261,14 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     <p class="subtitle" id="training-sub">План собирается по цели, активности и снарядам | Подходов: <span id="total-sets-today">—</span></p>
     <div id="training-head"></div>
     <div class="tabs" id="week-tabs"></div>
-    <div style="margin-bottom:16px"><button class="btn btn-outline btn-sm" id="timer-btn" onclick="openTimer()">⏱ <span id="timer-btn-label">Таймер отдыха</span></button></div>
+    <div class="tr-tools">
+      <button class="btn btn-outline btn-sm" id="timer-btn" onclick="openTimer()">⏱ <span id="timer-btn-label">Таймер отдыха</span></button>
+      <span class="pc-sum" id="pc-sum" hidden></span>
+    </div>
+    <!-- Калькулятор блинов: вес из упражнения подставляется кнопкой, набор блинов и
+         вес грифа — свои поля, потому что в разных залах они разные. Стоит над
+         планом дня: к нему обращаются как раз перед подходом. -->
+    <div id="plate-calc-box"></div>
     <div id="training-content"></div>
   </div>
 
@@ -2437,15 +2611,97 @@ if(_t==='light'||_t==='gta6')document.documentElement.dataset.theme=_t;}catch(e)
     <div class="label" id="timer-label">Отдых</div>
     <div class="time" id="timer-display">1:00</div>
     <div class="timer-presets">
-      <button class="btn btn-outline btn-xs" onclick="startTimer(60)">60″</button>
-      <button class="btn btn-outline btn-xs" onclick="startTimer(90)">90″</button>
-      <button class="btn btn-outline btn-xs" onclick="startTimer(120)">120″</button>
-      <button class="btn btn-xs btn-primary" id="timer-start-btn" onclick="toggleTimer()">▶</button>
+      <button class="btn btn-outline btn-xs" onclick="openTimer(60)">60″</button>
+      <button class="btn btn-outline btn-xs" onclick="openTimer(90)">90″</button>
+      <button class="btn btn-outline btn-xs" onclick="openTimer(120)">120″</button>
+      <button class="btn btn-outline btn-xs" onclick="openTimer(180)">180″</button>
     </div>
+    <div class="timer-presets">
+      <button class="btn btn-xs btn-primary" id="timer-start-btn" onclick="toggleTimer()">▶</button>
+      <button class="btn btn-outline btn-xs" id="timer-reset-btn" onclick="startTimer(timerResetSeconds())">Сбросить</button>
+    </div>
+    <!-- Про фон говорим прямо: в браузере уведомления поставить заранее нельзя, и
+         обещать сигнал в свёрнутом приложении было бы обманом. -->
+    <p class="timer-hint" id="timer-hint"></p>
   </div>
 </div>
 
 <script>
+// ==================== КАЛЬКУЛЯТОР БЛИНОВ: ПРАВИЛА И НАБОР ====================
+// В зале человеку нужно одно: что надеть на гриф, чтобы получить нужный вес.
+// Считаем по набору блинов, который реально лежит в зале, а не по «идеальной»
+// арифметике: набор и вес грифа настраиваются, потому что в разных залах они разные.
+//
+// Эти несколько правил стоят в самом начале скрипта не для красоты: ими пользуется
+// normalizeData, а её зовёт loadData на этапе запуска — то есть ДО того, как
+// выполнение дойдёт до остального кода. Объявление ниже по файлу попало бы в этот
+// момент в «мёртвую зону» (const ещё не выполнен), и запуск падал бы целиком.
+//
+// Разметка и расчёт живут ниже, в разделе «КАЛЬКУЛЯТОР БЛИНОВ».
+
+// Сколько всего блинов может быть на одной стороне. Это предохранитель: человек
+// мог вписать в набор что угодно, а расчёт не должен уходить в бесконечный цикл.
+const PF_PLATES_MAX = 20;
+// Шаг счёта и предел веса снаряда: дальше в зале ничего не бывает, а расчёт с
+// большим потолком раздувает таблицу сумм на слабом телефоне.
+const PF_SIDE_STEP = 0.05;
+const PF_MAX_SIDE = 100;      // больше 100 кг на одну сторону не набирают
+const PF_BAR_MIN = 2.5, PF_BAR_MAX = 50;
+const PF_PLATE_MAX = 50;      // блина тяжелее 50 кг не существует
+
+// Вес грифа: ноль и мусор — это «не знаю», а не «гриф без веса».
+function pfBarKg(v){
+  const n = Number(v);
+  if(!(n > 0)) return 0;
+  return Math.min(PF_BAR_MAX, Math.max(PF_BAR_MIN, Math.round(n * 100) / 100));
+}
+function pfNum(v){                        // «1,25» из набора — та же 1.25
+  const n = Number(String(v == null ? '' : v).replace(',', '.'));
+  return isFinite(n) ? n : 0;
+}
+// Приводим набор к паре чисел: что человек ввёл, то и считаем. Ноль, минус и
+// нечисло выкидываются, а не превращаются в «блин нулевого веса».
+function pfPlatesNormalize(src){
+  const out = { pairs: [], unit: 'pair' };
+  const raw = src && typeof src === 'object' && !Array.isArray(src) ? src : {};
+  const list = Array.isArray(raw.pairs) ? raw.pairs
+    : (Array.isArray(src) ? src : []);
+  const seen = {};
+  list.forEach(v => {
+    const n = pfNum(v);
+    if(!(n > 0)) return;
+    const r = Math.round(Math.min(PF_PLATE_MAX, n) * 100) / 100;
+    const k = r.toFixed(2);
+    if(seen[k]) return;
+    seen[k] = 1;
+    out.pairs.push(r);
+  });
+  out.pairs.sort((a, b) => b - a);
+  return out;
+}
+function pfPlatesText(list){
+  return (list || []).map(v => String(v).replace('.', ',')).join('/');
+}
+function pfPlatesDefaultText(){
+  return pfPlatesText(pfPlatesNormalize({ pairs: defaultData.plates.pairs }).pairs);
+}
+// Разбор набора из поля ввода: разделители — что угодно, лишь бы числа читались.
+// Пустая строка — это «набор пуст», и это честнее подстановки умолчания: иначе
+// человек стёр бы поле, а расчёт молча считал бы по старому набору.
+function pfPlatesParse(str){
+  const s = String(str == null ? '' : str);
+  const parts = s.split(/[^0-9.,]+/).filter(x => /[0-9]/.test(x));
+  return pfPlatesNormalize({ pairs: parts.map(pfNum) });
+}
+
+// Разрешение системы на уведомления. Объявлено здесь, а не рядом с остальным кодом
+// уведомлений, по той же причине, что и правила блинов: таймер отдыха спрашивает
+// это состояние уже на запуске приложения, а объявление ниже по файлу в этот момент
+// ещё не выполнено — обращение к нему роняло бы запуск целиком.
+//   unknown — ещё не спрашивали; prompt — можно спросить; granted/denied — ответ системы;
+//   unsupported — уведомлений в этом окружении нет вовсе.
+let notifyPerm = 'unknown';
+
 // ==================== DATA ====================
 function showToast(msg,type=''){
   const t=document.createElement('div');t.className='toast';
@@ -2566,7 +2822,17 @@ const defaultData = {
   trainingLog: {}, calorieLog: {}, weekStart: getMonday(new Date()),
   photos: {}, photoDates: {},
   notes: { items: [], removed: {} },
-  notifyEnabled: false
+  notifyEnabled: false,
+  // Удобства для зала. keepAwake — «не гасить экран во время тренировки»: желание
+  // человека, а не состояние механизма; сама блокировка снимается системой при
+  // уходе в фон, и её перезапрашивают заново (см. РАЗДЕЛ «УДЕРЖАНИЕ ЭКРАНА»).
+  // barKg — вес грифа: у разных штанг он свой (женский 15, EZ 10). По умолчанию
+  // олимпийский 20 — самый частый в зале.
+  keepAwake: false,
+  barKg: 20,
+  // Набор блинов пары: то, что реально лежит в зале. Ноль и мусор из набора
+  // выкидываются при расчёте, поэтому порченые данные не ломают калькулятор.
+  plates: { pairs: [25, 20, 15, 10, 5, 2.5, 1.25], unit: 'pair' }
 };
 
 // Тема — это набор переменных в стилях, поэтому переключение не трогает разметку.
@@ -3194,6 +3460,11 @@ function normalizeData(d){
   // План тренировок недели: параметры сборки, дни, правки человека, перенесённые из
   // прежней версии дни и рабочий вес по упражнениям. Кривой день из чужой копии
   // выбрасываем — план пересоберётся, а не уронит отрисовку.
+  // Заодно чиним зальные удобства: набор блинов и вес грифа могли приехать из облака
+  // испорченными, а считать по мусору нельзя — калькулятор показывал бы выдуманный вес.
+  out.keepAwake = !!out.keepAwake;
+  out.barKg = pfBarKg(out.barKg);
+  out.plates = pfPlatesNormalize(out.plates);
   if(!out.training || typeof out.training !== 'object' || Array.isArray(out.training)) out.training = {};
   const trn = out.training;
   trn.week = typeof trn.week === 'string' ? trn.week : '';
@@ -4574,6 +4845,11 @@ function goToPage(page){
   if(page==='progress')renderProgress();
   if(page==='photos')renderPhotos();
   if(page==='notes')renderNotes();
+  // Зальные удобства живут только на экране тренировки: ушли с него — снимаем
+  // удержание экрана и будильник «отдых закончился». Иначе экран горел бы на
+  // Главной, а системное уведомление звонило бы посреди другого дела.
+  if(page!=='training' && typeof timerStop === 'function') timerStop();
+  if(typeof pfWakeSync === 'function') pfWakeSync();
 }
 document.querySelectorAll('.nav-item').forEach(item=>item.addEventListener('click',()=>goToPage(item.dataset.page)));
 const navSearch=document.getElementById('nav-search');
@@ -5905,9 +6181,11 @@ function showSettings(firstRun){
       '<span class="set-hint" id="set-theme-hint">'+THEMES[currentTheme()].hint+'</span>'+
       '<div id="set-theme-dev">'+themeDevPanel()+'</div>'+
       bgBox()+'</div>'+
+    wakeBox()+
     notifyBox()+
     updateBox()+
     (firstRun ? '' : accountBlock())+
+    (firstRun ? '' : lockBox())+
     (firstRun ? '' : '<div class="set-group" style="margin-top:18px"><span class="set-lbl">Знакомство</span>'+
       '<div class="set-btns" style="margin-top:0"><button class="btn btn-outline" type="button" '+
         'onclick="restartOnboardingAsk()">Показать обучение заново</button></div>'+
@@ -5936,6 +6214,14 @@ function showSettings(firstRun){
       notifySetEnabled(nbtn.dataset.v === 'on');
       return;
     }
+    // Удержание экрана: включается сразу, потому что зависит только от системы
+    // телефона, а не от разрешений приложения.
+    const wbtn = e.target.closest('#set-wake button');
+    if(wbtn){
+      wbtn.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('active', b === wbtn));
+      pfWakeToggle(wbtn.dataset.v === 'on');
+      return;
+    }
     // Живой фон: применяется сразу, кнопку «Сохранить» ждать не надо.
     const bgbtn = e.target.closest('#set-bg button');
     if(bgbtn){
@@ -5950,9 +6236,11 @@ function showSettings(firstRun){
   document.body.appendChild(modal);
   renderGoalPickers();
   initNotifyBox();
+  initWakeBox();
   renderUpdateBox();
   renderThemePicker();
   renderBgBox();
+  renderLockBox();
   if(firstRun){ const n = document.getElementById('set-name'); if(n && !n.value) n.focus(); }
 }
 function saveSettings(){
@@ -6400,6 +6688,277 @@ function macroBarSet(name, fact, norm, fullColor){
     :((norm && num !== null && num>=norm*0.7)?'var(--yellow)':'var(--bar-idle)');
 }
 
+// ==================== ИТОГИ НЕДЕЛИ И ПОДСКАЗКА О ПЛАТО ====================
+// Окно в семь дней считаем от сегодняшнего дня, а не от понедельника: вопрос «как
+// прошла неделя» человек задаёт в любой день, а в понедельник от понедельничного
+// окна не осталось бы ни одной записи.
+//
+// Ключ даты сдвигаем через календарные поля, а не вычитанием суток в миллисекундах:
+// в день перевода часов такие сутки короче 24 часов, и ключ уезжал бы на день назад.
+function shiftDayKey(key, delta){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key || ''));
+  if(!m) return '';
+  const dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  dt.setDate(dt.getDate() + (Number(delta) || 0));
+  return localDateKey(dt);
+}
+function dayWindowKeys(days, endKey){
+  const end = /^\d{4}-\d{2}-\d{2}$/.test(String(endKey || '')) ? String(endKey) : localDateKey();
+  const n = Math.max(1, Math.round(Number(days) || 7));
+  const out = [];
+  for(let i = n - 1; i >= 0; i--) out.push(shiftDayKey(end, -i));
+  return out;
+}
+// «23–29 декабря» — по ключам окна, а не по сегодняшней дате: подпись обязана
+// совпадать с тем, что посчитано, даже если окно когда-нибудь станет другим.
+function weekRangeText(keys){
+  const list = keys || [];
+  if(!list.length) return '';
+  const a = list[0], b = list[list.length - 1];
+  if(String(a).slice(0, 7) === String(b).slice(0, 7)) return Number(String(a).slice(8, 10)) + '–' + ruDayMonth(b);
+  return ruDayMonth(a) + ' – ' + ruDayMonth(b);
+}
+// Замеры внутри окна — по одному на дату: два взвешивания в один день (утро и вечер)
+// иначе весили бы вдвое больше остальных дней и перекашивали среднее. Побеждает
+// последний за дату — как и везде, где приложение берёт «свежий» замер.
+function windowMeasurements(src, keys){
+  const byDate = {};
+  (((src || {}).measurements) || []).forEach(m => {
+    const date = String((m || {}).date || '');
+    if(keys.indexOf(date) < 0) return;
+    const w = Number((m || {}).weight) || 0;
+    if(!(w > 0)) return;                 // замер без веса замером веса не считается
+    byDate[date] = w;
+  });
+  return keys.filter(k => byDate[k] !== undefined).map(k => ({date:k, weight:byDate[k]}));
+}
+// Килограммы и проценты — через запятую, как во всём интерфейсе, и всегда с тем же
+// числом знаков после запятой: «0» вместо «0,0» читается как другая цифра, а не как
+// тот же ноль. Отдельной функцией — знак числа и запятая нужны в трёх местах.
+function weekNum(v, digits){
+  return (Number(v) || 0).toFixed(Number(digits) || 0).replace('.', ',');
+}
+function weekDayWord(n){ return trainPlural(n, ['день','дня','дней']); }
+
+// Итоги за последние 7 дней. Каждое число считается только по тем дням и записям, где
+// оно действительно есть: пустой день — это «не записано», а не «съедено ноль».
+// Поэтому всё, что посчитать нельзя, здесь остаётся null, а слова-объяснение собирает
+// renderWeekSummary. Ноль в этих полях появляется только тогда, когда он подтверждён
+// данными: два замера с одинаковым весом дают настоящее «0,0», и это не прочерк.
+function weekSummary(src){
+  const d = src || data;
+  const keys = dayWindowKeys(7, localDateKey());
+  const log = (d && d.calorieLog) || {};
+  const prof = profileOf(d);
+  const mn = macroNorms(prof, d);
+  // Личная норма — та, что посчитана от роста, возраста и веса. Общая норма не его,
+  // и «уложился» по ней говорило бы про чужую цифру.
+  const personal = normIsPersonal(prof, d);
+  const kcalNorm = personal ? (Number(mn.kcal) || 0) : 0;
+
+  // Дни с записями о еде. Пустой список приёмов — день без записей, даже если объект
+  // дня в дневнике уже создан (так бывает после удаления последней записи).
+  const logDays = keys.filter(k => {
+    const day = log[k];
+    return !!(day && Array.isArray(day.meals) && day.meals.length);
+  });
+
+  // Калории: среднее по дням, где есть итог. Делить на семь нельзя — тогда «средние»
+  // падали бы тем сильнее, чем реже человек записывает, и цифра врала бы вниз.
+  const kcalDays = [];
+  let inNorm = 0, overNorm = 0;
+  logDays.forEach(k => {
+    const total = Number((log[k] || {}).total) || 0;
+    if(!(total > 0)) return;             // записи есть, а итог нулевой — в среднее не берём
+    kcalDays.push(total);
+    if(kcalNorm){ if(total > kcalNorm) overNorm++; else inNorm++; }
+  });
+  const kcalAvg = kcalDays.length ? Math.round(kcalDays.reduce((s,v) => s + v, 0) / kcalDays.length) : null;
+
+  // БЖУ: среднее по дням, где макрос известен. Белок есть у каждой записи, а жиры и
+  // углеводы — не у каждой: macroRollup сам отличает настоящий ноль от «не знаю»,
+  // поэтому день без жиров в среднее не попадёт, а день с честным нулём попадёт.
+  const macro = {};
+  ['protein','fat','carb'].forEach(field => {
+    const dbKey = field === 'protein' ? null : (field === 'fat' ? 'f' : 'c');
+    const sums = [];
+    logDays.forEach(k => {
+      const r = macroRollup(((log[k] || {}).meals) || [], field, dbKey);
+      if(r.known) sums.push(r.sum);
+    });
+    macro[field] = sums.length ? Math.round(sums.reduce((s,v) => s + v, 0) / sums.length) : null;
+  });
+  // Записи, где жиры и углеводы не указаны: без этой оговорки среднее выглядело бы
+  // полным, хотя посчитано не по всем приёмам.
+  const entries = [];
+  logDays.forEach(k => { entries.push.apply(entries, ((log[k] || {}).meals) || []); });
+  const fatRoll = macroRollup(entries, 'fat', 'f');
+  const carbRoll = macroRollup(entries, 'carb', 'c');
+  const cover = !!((fatRoll.total && fatRoll.known < fatRoll.total) || (carbRoll.total && carbRoll.known < carbRoll.total));
+
+  // Вес: первый и последний замер недели. Один замер — это точка, а не изменение,
+  // поэтому разница остаётся null, а не превращается в ноль.
+  const meas = windowMeasurements(d, keys);
+  const firstM = meas.length ? meas[0] : null;
+  const lastM = meas.length ? meas[meas.length - 1] : null;
+  const weightDelta = (firstM && lastM && firstM.date !== lastM.date)
+    ? Math.round((lastM.weight - firstM.weight) * 10) / 10 : null;
+
+  // Тренировки: сколько отмечено и сколько их было по плану в эти же дни. Ключ отметки
+  // собираем от даты, а не от текущего понедельника: окно из семи дней всегда задевает
+  // две недели, и вторая половина иначе считалась бы по чужому ключу.
+  const tlog = (d && d.trainingLog) || {};
+  const plan = (trainingPlan && typeof trainingPlan === 'object') ? trainingPlan : {};
+  let planned = 0, trained = 0;
+  keys.forEach(k => {
+    const dt = new Date(String(k) + 'T00:00:00');
+    if(isNaN(dt.getTime())) return;
+    const dow = getDayId(dt);
+    const day = plan[dow];
+    if(day && day.type !== 'rest') planned++;
+    const hit = tlog[getWeekId(dt) + '-' + dow];
+    if(hit && (hit.done === true || (Array.isArray(hit) && hit.length))) trained++;
+  });
+
+  return {keys:keys, logDays:logDays, kcalAvg:kcalAvg, kcalNorm:kcalNorm, personal:personal,
+          inNorm:inNorm, overNorm:overNorm, kcalDays:kcalDays.length,
+          macro:macro, mn:mn, cover:cover, meas:meas, first:firstM, last:lastM,
+          weightDelta:weightDelta, planned:planned, trained:trained, prof:prof};
+}
+
+// «Вес встал» — про средние двух недель, а не про две крайние точки: одиночный замер
+// гуляет от воды и соли на килограмм, и по нему плато находилось бы почти всегда.
+// Сравниваем среднее первой семидневки со средним второй: 0,3 кг за две недели —
+// меньше, чем обычное похудение даёт за одну, поэтому под порог попадает только
+// настоящее стояние. Замер нужен в каждой половине: если человек взвесился один раз
+// или перестал взвешиваться, сравнивать нечего, и приложение об этом молчит, а не
+// объявляет плато по одной цифре.
+const PLATEAU_KG = 0.3;
+function plateauState(src){
+  const d = src || data;
+  const prof = profileOf(d);
+  const keys = dayWindowKeys(14, localDateKey());
+  const meas = windowMeasurements(d, keys);
+  const out = {meas:meas, avgOld:null, avgNew:null, diff:null, shown:false, lose:!isGain(prof)};
+  if(meas.length < 2) return out;
+  const older = meas.filter(m => keys.indexOf(m.date) < 7);
+  const newer = meas.filter(m => keys.indexOf(m.date) >= 7);
+  if(!older.length || !newer.length) return out;
+  const avg = list => list.reduce((s,m) => s + m.weight, 0) / list.length;
+  out.avgOld = Math.round(avg(older) * 10) / 10;
+  out.avgNew = Math.round(avg(newer) * 10) / 10;
+  out.diff = Math.round((out.avgNew - out.avgOld) * 10) / 10;
+  // Плато — это только про цель «снижение». На наборе веса ровная цифра означает
+  // другое, и совет «проверь порции» там был бы прямо вреден.
+  out.shown = out.lose && Math.abs(out.diff) < PLATEAU_KG;
+  return out;
+}
+// Подсказка о плато: простыми словами, без обещаний и без медицины. Приложение
+// показывает только то, что видно по его же записям, и предлагает три вещи, с которых
+// принято начинать проверку. Дальше человек решает сам — давить здесь неуместно.
+function weekPlateauHTML(pl){
+  const move = pl.diff === 0 ? 'без изменений'
+    : (pl.diff < 0 ? '−' + weekNum(Math.abs(pl.diff), 1) + ' кг' : '+' + weekNum(pl.diff, 1) + ' кг');
+  return '<div class="week-plateau" id="week-plateau">'+
+    '<b class="week-plateau-h">Вес две недели стоит на месте</b>'+
+    '<p>Средний вес: '+weekNum(pl.avgOld, 1)+' кг на прошлой неделе и '+weekNum(pl.avgNew, 1)+
+      ' кг на этой — '+move+' за две недели. Это не обязательно ошибка, но если цель — снижение, '+
+      'проверку обычно начинают с трёх вещей.</p>'+
+    '<ol>'+
+      '<li><b>Порции.</b> Первую неделю взвешивай еду, а не оценивай на глаз: на глаз порция чаще выходит больше записанной.</li>'+
+      '<li><b>Норма калорий.</b> Она считается от веса и активности — посмотри в настройках, что там стоит текущий вес.</li>'+
+      '<li><b>Активность.</b> Прогулка или ещё один день кардио в неделю — то, что видно по отметкам тренировок.</li>'+
+    '</ol>'+
+    '<p class="week-plateau-note">Считается только по твоим замерам: чем чаще встаёшь на весы, тем заметнее движение.</p>'+
+  '</div>';
+}
+// Сборка карточки. Всё, чего в данных нет, показывается прочерком и объясняется
+// словами ниже: прочерк без причины человек читает как поломку приложения.
+function renderWeekSummary(){
+  const box = document.getElementById('week-summary');
+  if(!box) return;
+  let html = '';
+  try {
+    const s = weekSummary(data);
+    const pl = plateauState(data);
+    const mn = s.mn;
+    const tile = (label, value, note, cls) => '<div class="week-tile'+(cls ? ' ' + cls : '')+'">'+
+      '<span class="week-tile-k">'+label+'</span>'+
+      '<span class="week-tile-v">'+value+'</span>'+
+      '<span class="week-tile-n">'+note+'</span></div>';
+    // Норма бывает личной и общей. Общую не прячем: приложение и в меню, и в настройках
+    // показывает её число, но подписывает «общая» — молча подставить чужую цифру под
+    // словом «твоя норма» значит соврать, а прочерк на месте существующего числа читается
+    // как поломка. Поэтому: личная — «норма», общая — «норма общая», и только настоящий
+    // ноль (нет ни веса, ни роста, ни возраста) — «норма не задана».
+    const kcalNote = s.personal ? ('норма ' + s.kcalNorm + ' ккал')
+      : (Number(mn.kcal) > 0 ? ('норма общая ' + Math.round(Number(mn.kcal)) + ' ккал') : 'норма не задана');
+    const goalNote = (norm, unit) => {
+      const n = Math.round(Number(norm) || 0);
+      if(!(n > 0)) return 'норма не задана';
+      return (s.personal ? 'цель ' : 'общая цель ') + n + ' ' + unit;
+    };
+
+    // Вес: цвет — по движению к цели, а не по знаку. На наборе веса рост веса и есть
+    // то, чего человек хотел; красная цифра читалась бы там как ошибка.
+    let weightValue = '—', weightNote = '', weightClass = '';
+    if(s.weightDelta === null){
+      weightNote = s.meas.length ? 'замер один — нужен второй' : 'замеров за неделю нет';
+    } else {
+      const gain = isGain(s.prof), up = s.weightDelta > 0;
+      weightValue = (up ? '+' : (s.weightDelta < 0 ? '−' : '')) + weekNum(Math.abs(s.weightDelta), 1) + ' <small>кг</small>';
+      // Движение к цели — когда рост веса совпал с целью «набрать» или снижение с целью
+      // «похудеть». Ноль не красим: он не движение ни в какую сторону.
+      weightClass = s.weightDelta === 0 ? '' : ((up === gain) ? 'good' : 'bad');
+      weightNote = 'замеры ' + ruDayMonth(s.first.date) + ' и ' + ruDayMonth(s.last.date);
+    }
+
+    const tiles =
+      tile('Калории в день', s.kcalAvg === null ? '—' : (s.kcalAvg + ' <small>ккал</small>'), kcalNote)+
+      tile('Белок в день', s.macro.protein === null ? '—' : (s.macro.protein + ' <small>г</small>'), goalNote(mn.protein, 'г'))+
+      tile('Жиры в день', s.macro.fat === null ? '—' : (s.macro.fat + ' <small>г</small>'), goalNote(mn.fat, 'г'))+
+      tile('Углеводы в день', s.macro.carb === null ? '—' : (s.macro.carb + ' <small>г</small>'), goalNote(mn.carb, 'г'))+
+      tile('Записи о еде', s.logDays.length + ' из 7', 'дней с записями')+
+      tile('Вес за неделю', weightValue, weightNote, weightClass)+
+      tile('Тренировки', s.planned ? (s.trained + ' из ' + s.planned) : '—',
+           s.planned ? 'по плану за 7 дней' : 'план тренировок не собран');
+
+    // Строка словами: «записей: 5 из 7 дней» и разбор дней по норме. Дни без записей
+    // в счёт не берём и не называем их «нулём калорий».
+    const note = ['Записей: <b>' + s.logDays.length + ' из 7 дней</b>'];
+    if(s.kcalNorm && s.kcalDays){
+      note.push('уложился в норму: <b>' + s.inNorm + ' ' + weekDayWord(s.inNorm) + '</b>');
+      note.push('выше нормы: <b>' + s.overNorm + ' ' + weekDayWord(s.overNorm) + '</b>');
+    }
+    if(s.cover) note.push('часть записей без жиров и углеводов — их среднее посчитано не по всем приёмам');
+
+    // Чего именно не хватает. Проект считает ноль честным только там, где он
+    // подтверждён, поэтому каждая пустая цифра называет свою причину.
+    const miss = [];
+    if(!s.logDays.length) miss.push('за 7 дней нет ни одной записи о еде — средние калории и БЖУ считать не из чего');
+    else if(s.logDays.length < 3) miss.push('записи о еде есть только за ' + s.logDays.length + ' ' + weekDayWord(s.logDays.length) + ' из 7 — для средних нужно минимум три дня');
+    if(!s.kcalNorm) miss.push('нет личной нормы калорий (' + normMissingText(s.prof, data) + ') — дни по норме не считаю, норма пока общая');
+    if(s.meas.length < 2) miss.push(s.meas.length ? 'замер за неделю один — для изменения веса нужны два' : 'замеров за неделю нет — изменение веса считать не из чего');
+    if(!s.planned) miss.push('план тренировок не собран — сравнивать отметки не с чем');
+
+    // Заголовку дан id: на него, а не на всю карточку, указывает шаг тура. Карточка
+    // высотой в экран — окошку тура некуда встать рядом с ней, и подсветка всего блока
+    // наезжала бы на текст. Заголовок же узкий и стоит на месте при любых данных.
+    html = '<div class="week-head" id="week-head"><div class="card-label">📅 Итоги недели</div>'+
+      '<span class="week-range">'+weekRangeText(s.keys)+'</span></div>'+
+      '<div class="week-tiles">'+tiles+'</div>'+
+      '<p class="week-note">'+note.join(' · ')+'</p>'+
+      (miss.length ? '<ul class="week-missing">'+miss.map(x => '<li>'+x+'</li>').join('')+'</ul>' : '')+
+      (pl.shown ? weekPlateauHTML(pl) : '');
+  } catch(e){
+    // Кривые данные из чужой копии не должны ронять Главную: без карточки она
+    // остаётся рабочей, а причина видна в консоли.
+    console.warn('[итоги недели] карточка не собрана:', e && e.message);
+    html = '';
+  }
+  box.innerHTML = html;
+}
+
 function renderDashboard() {
   data = loadData();
   renderProfileLabels();
@@ -6479,6 +7038,10 @@ function renderDashboard() {
   document.getElementById('dashboard-date').textContent=new Intl.DateTimeFormat('ru-RU',{weekday:'short',day:'numeric',month:'long'}).format(new Date(viewDay()+'T12:00:00'));
   renderDashMeals(todayCal);
   syncDayNav();
+  // Итоги недели и подсказка о плато считаются по тем же данным, что и всё выше, и
+  // пересобираются на каждой отрисовке Главной: после новой записи или замера цифры
+  // обязаны совпасть с соседними блоками, а не отстать на один шаг.
+  renderWeekSummary();
   
   const weekId = getWeekId(new Date());
   const daysCompleted = Object.keys(data.trainingLog).filter(k=>k.startsWith(weekId)).filter(k=>data.trainingLog[k].done).length;
@@ -6580,6 +7143,10 @@ function renderTraining() {
   if(!trainingDay || !trainIsDayKey(trainingDay)) trainingDay = todayDow();
   const head = document.getElementById('training-head');
   if(head) head.innerHTML = trainHeadHTML();
+  // Калькулятор блинов пересобирается вместе с экраном: его поля показывают набор и
+  // гриф из настроек, а «взять из упражнения» — вес из плана на выбранный день.
+  const pcBox = document.getElementById('plate-calc-box');
+  if(pcBox) pcBox.innerHTML = plateCalcHTML();
   const weekId = getWeekId(new Date());
   let tabs = '';
   TRAIN_DAYS.forEach(day => {
@@ -6637,10 +7204,16 @@ function trainExHTML(day, j, ex, plan, t, wk, log){
   h += '<div class="ex-detail">'+(ex.target ? '🎯 '+pfEsc(ex.target)+' | ' : '')+pfEsc(ex.detail||'')+'</div>';
   h += trainLoadHTML(ex, t, wk);
   if(strength || cardio){
+    const rest = trainRest(ex, wk);
     h += '<div class="ex-edit">';
     if(strength) h += '<label>Рабочий вес, кг<input class="set-in" id="pf-kg-'+day+'-'+j+'" type="number" inputmode="decimal" min="0" step="0.5" value="'+(kg>0?pfEsc(trainKgText(kg)):'')+'"></label>';
     h += '<label>'+(cardio?'Сделано, мин':'Сделано повторов')+'<input class="set-in" id="pf-rp-'+day+'-'+j+'" type="number" inputmode="numeric" min="0" value="'+trainRepNum(ex, t, wk)+'"></label>';
     h += '</div>';
+    // Отдых — самое частое действие после подхода, поэтому кнопка стоит здесь же,
+    // рядом с оценкой нагрузки, и запускает таймер с отдыхом именно этого
+    // упражнения: искать его в окне таймера и вспоминать цифру не нужно.
+    if(rest > 0)
+      h += '<div class="ex-tools"><button class="btn btn-outline btn-xs" type="button" onclick="openTimer('+rest+')">⏱ Отдых '+rest+' с</button></div>';
     h += '<div class="feel-row">'+['easy','ok','hard'].map(f =>
       '<button class="btn btn-outline btn-xs feel-btn'+(feel===f?' on-'+f:'')+'" type="button" onclick="trainFeel(\''+day+'\','+j+',\''+f+'\')">'+TRAIN_FEEL_LABEL[f]+'</button>').join('')+'</div>';
     h += '<p class="ex-note">Это подсказка по нагрузке, а не медицинская рекомендация. Вес и повторения подбираются по самочувствию.</p>';
@@ -6677,10 +7250,19 @@ function renderTrainingDay(day) {
   if(sub) sub.innerHTML = trainSubHTML(day);
   const setsEl = document.getElementById('total-sets-today');
   if(setsEl) setsEl.textContent = totalSets ? '~' + totalSets : '—';
+  // Экран тренировки открыт — держим экран, если человек этого хотел и день ещё не
+  // отмечен выполненным. Проверка идёт здесь, а не только при переходе между
+  // разделами: отметку можно поставить в этом же экране.
+  if(typeof pfWakeSync === 'function') pfWakeSync();
+  if(typeof plateCalcSync === 'function') plateCalcSync();
 }
 function toggleTraining(key,done) {
   if(!data.trainingLog[key]) data.trainingLog[key]={}; data.trainingLog[key].done=done; saveData(data);
   renderTraining(); renderDashboard();
+  // Отметку можно поставить, глядя на тот же экран: удержание экрана и подпись в
+  // настройках меняются вместе с ней.
+  if(typeof pfWakeSync === 'function') pfWakeSync();
+  if(typeof renderWakeBox === 'function') renderWakeBox();
   // Отметку сняли или поставили — расписание напоминаний меняется: выполненная
   // тренировка не должна напоминать о себе, а снятая — снова должна.
   if(typeof notifyPlanTraining === 'function') notifyPlanTraining();
@@ -6774,45 +7356,619 @@ function trainSetDays(v){
   showToast(n + ' ' + trainPlural(n, ['тренировка','тренировки','тренировок']) + ' в неделю — план собран заново');
 }
 
+// ==================== КАЛЬКУЛЯТОР БЛИНОВ ====================
+// Правила, чтение набора и вес грифа — выше, рядом с данными (там же их использует
+// normalizeData). Здесь только сам расчёт и экран.
+//
+// Главное правило — честность. Точный вес набирается не всегда (нужно 102,5, а есть
+// только 20-ки и 15-ки), и подставлять ближайшее число молча нельзя: человек повесит
+// его и будет думать, что поднял запланированное. Поэтому считаем НАСТОЯЩИЙ вес на
+// грифе, показываем, на сколько он отличается от желаемого, и говорим прямо, если
+// разницу перекрыть нечем.
+//
+// Считаем динамикой по сумме на одной стороне, а не жадным набором «от тяжёлого к
+// лёгкому»: жадность промахивается мимо точного веса (набор 20/15/10 на 25 кг она
+// набирает как 20 вместо 15+10). Шаг — 50 граммов: все блины и гриф кратны ему, а
+// таблица на такую сетку помещается в память целиком.
+
+// Суммы, которые можно собрать ОДНОЙ стороной. Возвращает разрешённые суммы не
+// больше sideKg, посчитанные честно: каждый вид блина берётся не больше одного раза
+// (набор задан парами, значит на сторону идёт по одному блину каждого вида).
+//
+// Разрешать блину «повторяться» нельзя, и это не придирка: на наборе 20/15/10 вес
+// 22,5 одной стороны выглядит достижимым (10 + 2,5 + 10), повторив десятку, — а
+// второй десятки на стороне нет. Такой ответ отправил бы человека искать несуществующий
+// блин.
+function pfSideSums(list, sideKg){
+  const units = (list || [])
+    .map(v => Math.round(pfNum(v) / PF_SIDE_STEP))
+    .filter(u => u > 0 && u <= Math.round(PF_MAX_SIDE / PF_SIDE_STEP))
+    .slice(0, PF_PLATES_MAX);
+  const want = Math.min(Math.round(PF_MAX_SIDE / PF_SIDE_STEP),
+    Math.max(0, Math.round(pfNum(sideKg) / PF_SIDE_STEP)));
+  // Обычный перебор подмножеств: идём по суммам с конца и добавляем блин только к тем
+  // суммам, которые собирались без него. Обратный порядок и есть запрет на повтор:
+  // за один проход каждый блин тратится не больше одного раза.
+  const reach = new Uint8Array(want + 1);
+  reach[0] = 1;
+  units.forEach(u => {
+    for(let s = want; s >= u; s--){ if(!reach[s] && reach[s - u]) reach[s] = 1; }
+  });
+  return { reach: reach, units: units, want: want };
+}
+
+// Какие блины повесить на одну сторону, чтобы получить ровно sideKg. Берём самую
+// тяжёлую достижимую сумму не больше цели, а состав собираем, ещё раз перебирая
+// оставшиеся блины: блин идёт в раскладку только тогда, когда остаток собирается
+// из того, что осталось. Так ни один вид не попадёт на сторону дважды.
+function pfPickSide(sums, sideKg){
+  const want = Math.min(sums.want, Math.max(0, Math.round(pfNum(sideKg) / PF_SIDE_STEP)));
+  let best = 0;
+  for(let s = want; s >= 0; s--){ if(sums.reach[s]){ best = s; break; } }
+  const weights = sums.units.map(u => Math.round(u * PF_SIDE_STEP * 100) / 100);
+  const left = sums.units.slice();
+  const canMake = (s) => {
+    const r = new Uint8Array(s + 1); r[0] = 1;
+    left.forEach(u => { for(let t = s; t >= u; t--){ if(!r[t] && r[t - u]) r[t] = 1; } });
+    return !!r[s];
+  };
+  const out = [];
+  let rest = best;
+  for(let i = 0; i < sums.units.length && rest > 0; i++){
+    const u = sums.units[i];
+    if(u > rest) continue;
+    const at = left.indexOf(u);
+    if(at < 0) continue;                    // такой блин уже потрачен
+    left.splice(at, 1);
+    if(canMake(rest - u)){ out.push(weights[i]); rest -= u; }
+    else left.splice(at, 0, u);             // остаток им не собрать — возвращаем на место
+  }
+  return { weights: out, sum: Math.round((best - rest) * PF_SIDE_STEP * 100) / 100 };
+}
+
+// Главный расчёт: что вешать по сторонам и что получится на самом деле.
+// sides — стороны, которые надо нагрузить (у грифа их две). Набор задан парами,
+// то есть на каждой стороне по одному блину каждого вида, поэтому раскладка для
+// одной стороны годится и для второй: сверить надо только вес.
+function pfPlatePlan(targetKg, barKg, list, sides){
+  const nSides = Math.max(1, Math.round(pfNum(sides) || 2));
+  const bar = pfBarKg(barKg);
+  const target = Math.max(0, Math.round(pfNum(targetKg) * 100) / 100);
+  // Грифа нет — считать не от чего. Считать его нулевым нельзя: тогда «на грифе
+  // получится ровно 100 кг» окажется выдумкой, по которой человек и повесит блины.
+  // Поэтому нули и пустая раскладка, а строка с итогом на экране в этом случае
+  // прячется, а не показывает ноль.
+  if(!(bar > 0)) return {
+    target: target, bar: 0, sides: nSides, perSide: 0, perSideWanted: 0, plate: [],
+    achieved: 0, diff: Math.round(-target * 100) / 100, exact: false, capped: false
+  };
+  const sidesTotal = Math.max(0, Math.round((target - bar) * 100) / 100);
+  const perSide = Math.round(sidesTotal / nSides * 100) / 100;
+  const sums = pfSideSums(list, perSide);
+  const one = pfPickSide(sums, perSide);
+  const per = one.sum;
+  const achieved = Math.round((bar + per * nSides) * 100) / 100;
+  const diff = Math.round((achieved - target) * 100) / 100;
+  // «Не повесить» — это когда упёрлись не в набор, а в место на грифе: даже самый
+  // лёгкий блин из набора уже перевесит. Тогда разницу нельзя списать на блины,
+  // и говорить надо иначе, чем «добери мелочью».
+  const lightest = sums.units.length
+    ? Math.min.apply(null, sums.units.map(u => u * PF_SIDE_STEP)) * nSides : 0;
+  return {
+    target: target, bar: bar, sides: nSides, perSide: per,
+    perSideWanted: perSide, plate: one.weights, achieved: achieved,
+    diff: diff, exact: diff === 0,
+    capped: diff < 0 && lightest > 0 && achieved + lightest > target
+  };
+}
+// Точный вес недостижим — так и говорим, и называем разницу. Никаких «примерно
+// столько же» и выдуманных чисел: только то, что действительно поместится на гриф.
+function pfPlateText(plan){
+  if(!(plan.bar > 0)) return 'Сначала укажи вес грифа — без него вес снаряда не посчитать.';
+  if(plan.target <= 0) return 'Введи желаемый вес — покажу, что вешать на каждую сторону.';
+  if(plan.exact) return String(plan.target).replace('.', ',') + ' кг получится ровно.';
+  const fact = String(plan.achieved).replace('.', ',') + ' кг';
+  const want = String(plan.target).replace('.', ',') + ' кг';
+  const gap = String(Math.abs(plan.diff)).replace('.', ',') + ' кг';
+  if(plan.capped)
+    return 'Ровно ' + want + ' не набрать: получится ' + fact + '. Ближайший шаг набора уже перевесит — '
+      + 'разница ' + gap + ', и меньше в этом зале не сделать.';
+  // Знак обязателен: «минус 2,5» и «плюс 2,5» — разные решения в зале.
+  const d = plan.diff > 0 ? '+' : '−';
+  return 'Ровно ' + want + ' не набрать: получится ' + fact + ' (' + d + gap +
+    ' к желаемому). На сторонах одинаково — подставь снизу или сверху по мелочи.';
+}
+// Запасной расчёт «от тяжёлого к лёгкому». Он ничего не решает, но нужен как
+// проверка: если динамика и жадный набор расходятся в пользу жадного, значит в
+// таблице сумм что-то не так, и тест об этом скажет.
+function pfGreedyWeight(targetKg, barKg, list, sides){
+  const nSides = Math.max(1, Math.round(pfNum(sides) || 2));
+  const bar = pfBarKg(barKg);
+  const perSide = Math.max(0, (Math.max(0, pfNum(targetKg)) - bar) / nSides);
+  const sorted = (list || []).map(pfNum).filter(v => v > 0).sort((a, b) => b - a).slice(0, PF_PLATES_MAX);
+  let left = perSide, used = 0;
+  sorted.forEach(w => { if(w <= left + 1e-9){ left -= w; used += 1; } });
+  return Math.round((bar + (perSide - left) * nSides) * 100) / 100;
+}
+
+// ---- Экран калькулятора ----
+// Помощник стоит рядом с планом дня: вес из упражнения подставляет одна кнопка,
+// а сам расчёт остаётся обычным полем — в зале человек может захотеть любой вес.
+//
+// Введённый вес помним отдельно от разметки: экран перерисовывается на каждую
+// оценку подхода и на отметку дня, и без этого память о вводе терялась бы вместе
+// с разметкой — поле возвращалось бы к весу из упражнения, пока человек его правит.
+let plateCalcValue = null;
+function plateCalcWantedKg(){
+  const el = document.getElementById('pc-want');
+  if(el && String(el.value).trim() !== '') return Math.max(0, Math.round(pfNum(el.value) * 100) / 100);
+  if(plateCalcValue !== null) return plateCalcValue;
+  return 0;
+}
+function plateCalcPlanNow(){
+  return pfPlatePlan(plateCalcWantedKg(), data.barKg, data.plates.pairs, 2);
+}
+function plateCalcSidesHTML(plan){
+  if(!(plan.bar > 0))
+    return '<span class="pc-side">Гриф: <b>не указан</b> — поставь вес в настройках, иначе считать не от чего.</span>';
+  const bar = String(plan.bar).replace('.', ',');
+  const per = String(plan.perSide).replace('.', ',');
+  const each = (plan.plate || []).length
+    ? (plan.plate || []).map(w =>
+        '<span class="pc-chip">' + String(w).replace('.', ',') + '</span>').join('')
+    : '<span class="pc-side">блинов нет</span>';
+  return '<span class="pc-side">Гриф ' + bar + ' кг</span>' +
+    '<span class="pc-side">каждая сторона: ' + each + ' <b>' + per + ' кг</b></span>' +
+    '<span class="pc-side">на грифе <b>' + String(plan.achieved).replace('.', ',') + ' кг</b></span>';
+}
+function plateCalcHTML(){
+  const t = trainEnsure();
+  const wk = t.week || menuWeekKey();
+  const day = (trainingDay && trainIsDayKey(trainingDay)) ? trainingDay : todayDow();
+  const plan = (trainingPlan && trainingPlan[day]) || {};
+  const ex = ((plan.exercises) || []).find(e => trainTodayKg(t, e, wk) > 0);
+  const kg = ex ? trainTodayKg(t, ex, wk) : 0;
+  // Своё значение человека важнее подсказки из плана: он мог ввести 102,5, пока
+  // упражнение предлагает 100. Пока он ничего не вводил, показываем вес упражнения.
+  const shown = plateCalcValue !== null ? plateCalcValue : kg;
+  const bar = String(data.barKg).replace('.', ',');
+  const pairs = data.plates.pairs;
+  return '<details class="card plate-calc" id="plate-calc">'+
+    '<summary>🧮 Калькулятор блинов — что вешать на сторону</summary>'+
+    '<div class="pc-body">'+
+      '<div class="pc-row">'+
+        '<label class="pc-fld">Желаемый вес, кг'+
+          '<input class="set-in" id="pc-want" type="text" inputmode="decimal" autocomplete="off" placeholder="например, 100"'+
+            (shown > 0 ? ' value="' + pfEsc(trainKgText(shown)) + '"' : '') + '></label>'+
+        '<label class="pc-fld">Гриф, кг'+
+          '<input class="set-in" id="pc-bar" type="text" inputmode="decimal" autocomplete="off" value="' + pfEsc(bar) + '"></label>'+
+        '<label class="pc-fld pc-fld-wide">Набор блинов, кг (пары)'+
+          '<input class="set-in" id="pc-plates" type="text" inputmode="decimal" autocomplete="off" value="' + pfEsc(pfPlatesText(pairs)) + '"></label>'+
+      '</div>'+
+      '<div class="pc-btns">'+
+        (ex ? '<button class="btn btn-outline btn-xs" type="button" onclick="plateCalcFromToday()">Взять из упражнения: '+
+          pfEsc(trainKgText(kg)) + ' кг</button>' : '')+
+        '<button class="btn btn-outline btn-xs" type="button" onclick="plateCalcResetDefaults()">Вернуть набор по умолчанию</button>'+
+      '</div>'+
+      '<div class="pc-result">'+
+        '<div class="pc-sides" id="pc-sides-hint"></div>'+
+        '<div class="pc-total" id="pc-total"></div>'+
+      '</div>'+
+    '</div></details>';
+}
+function plateCalcFromToday(){
+  const t = trainEnsure();
+  const wk = t.week || menuWeekKey();
+  const day = (trainingDay && trainIsDayKey(trainingDay)) ? trainingDay : todayDow();
+  const plan = (trainingPlan && trainingPlan[day]) || {};
+  const ex = ((plan.exercises) || []).find(e => trainTodayKg(t, e, wk) > 0);
+  if(!ex) return;
+  const el = document.getElementById('pc-want');
+  plateCalcValue = trainTodayKg(t, ex, wk);
+  if(el) el.value = trainKgText(plateCalcValue);
+  plateCalcSync();
+}
+function plateCalcResetDefaults(){
+  const pairs = pfPlatesNormalize({ pairs: defaultData.plates.pairs }).pairs;
+  const pl = document.getElementById('pc-plates');
+  const bo = document.getElementById('pc-bar');
+  if(pl) pl.value = pfPlatesText(pairs);
+  if(bo) bo.value = '20';
+  plateCalcSave();
+  plateCalcSync();
+  showToast('Набор и гриф вернулись к обычным');
+}
+// Настройки набора живут в данных человека, а не в памяти экрана: второй заход
+// в зал должен начинаться с того же набора, а не с умолчания.
+function plateCalcSave(){
+  const pl = document.getElementById('pc-plates');
+  const bo = document.getElementById('pc-bar');
+  if(pl) data.plates = pfPlatesParse(pl.value);
+  if(bo) data.barKg = pfBarKg(pfNum(bo.value));
+  saveData(data);
+}
+// Ввод в полях перерисовывает только таблицу под ними: перерисовка всей вкладки
+// сбросила бы курсор из поля, и набор пришлось бы вводить заново.
+function plateCalcInput(){
+  const pl = document.getElementById('pc-plates');
+  const bo = document.getElementById('pc-bar');
+  const pairs = pl ? pfPlatesParse(pl.value) : data.plates;
+  const bar = bo ? pfBarKg(pfNum(bo.value)) : data.barKg;
+  const want = plateCalcWantedKg();
+  plateCalcValue = want;
+  const plan = pfPlatePlan(want, bar, pairs.pairs, 2);
+  const total = document.getElementById('pc-total');
+  const hint = document.getElementById('pc-sides-hint');
+  const sum = document.getElementById('pc-sum');
+  if(total){
+    total.className = 'pc-total' + (plan.exact ? ' ok' : (plan.capped ? ' bad' : ' warn'));
+    total.textContent = pfPlateText(plan);
+  }
+  if(hint) hint.innerHTML = plateCalcSidesHTML(plan);
+  if(sum){
+    // Итог показываем, только когда он посчитан: без веса грифа «всего 0 кг» — это
+    // выдумка на пустом месте, и правило «нет данных — слова, а не ноль» относится к
+    // этой строке так же, как ко всем остальным.
+    if(plan.target <= 0 || !(plan.bar > 0)){
+      sum.hidden = true; sum.textContent = ''; sum.className = 'pc-sum';
+    }
+    else {
+      sum.hidden = false;
+      sum.className = 'pc-sum' + (plan.exact ? ' ok' : ' warn');
+      sum.textContent = (plan.exact ? '✓ ' : '≠ ') + pfPlatesText(plan.plate) +
+        ' на сторону · всего ' + String(plan.achieved).replace('.', ',') + ' кг';
+    }
+  }
+  plateCalcSave();
+}
+// Живой ввод: пока открыт калькулятор, его поля пересчитывают таблицу сами.
+// Слушаем только свой блок, чтобы не трогать поля упражнений.
+function plateCalcWire(){
+  const box = document.getElementById('plate-calc');
+  if(!box || box.dataset.wired) return;
+  box.dataset.wired = '1';
+  box.addEventListener('input', e => { if(e.target && /^pc-/.test(e.target.id)) plateCalcInput(); });
+  box.addEventListener('change', e => { if(e.target && /^pc-/.test(e.target.id)) plateCalcInput(); });
+}
+function plateCalcSync(){
+  plateCalcWire();
+  const sum = document.getElementById('plate-calc');
+  if(!sum) return;
+  plateCalcInput();
+}
+
+// ==================== УДЕРЖАНИЕ ЭКРАНА ====================
+// В зале руки заняты, и телефон в кармане гаснет как раз между подходами: чтобы
+// посмотреть план, приходится будить экран заново. Держим экран штатной блокировкой
+// браузера, без сторонних библиотек.
+//
+// Два свойства системы, которые нельзя не учитывать:
+//   1) блокировка снимается сама, когда страница уходит в фон или вкладка теряет
+//      видимость — возвращаться надо с новым запросом, старой блокировки уже нет;
+//   2) блокировка живёт, только пока страница на переднем плане: удержать погасший
+//      экран она не может, и обещать «экран не погаснет» в свёрнутом приложении нельзя.
+//
+// Держим экран только на открытом экране тренировки и только пока она не отмечена
+// выполненной: иначе приложение жгло бы батарею на Главной.
+let pfWakeLock = null;          // сама блокировка
+let pfWakeWanted = false;       // человек включил переключатель
+let pfWakeFailed = '';          // почему не вышло — показываем причину, а не «включено»
+
+// Механизм либо есть в этом окружении, либо нет. В оболочке Android WebView
+// Screen Wake Lock есть начиная с Android 14, на сайте — в Chrome и Safari, а в
+// старом WebView его нет вовсе. Гадать нельзя: смотрим на сам объект.
+function pfWakeSupported(){
+  try { return !!(navigator.wakeLock && typeof navigator.wakeLock.request === 'function'); }
+  catch(e){ return false; }
+}
+// Условие удержания: открыт экран тренировки, тренировка сегодня не отмечена
+// выполненной, механизм есть и переключатель включён.
+function pfTrainDayUnfinished(){
+  const day = todayDow();
+  const plan = (trainingPlan && trainingPlan[day]) || null;
+  if(!plan || plan.type === 'rest') return false;
+  const key = getWeekId(new Date()) + '-' + day;
+  const log = (data.trainingLog || {})[key];
+  return !(log && log.done);
+}
+function pfTrainScreenOpen(){
+  const sec = document.getElementById('page-training');
+  return !!(sec && sec.classList.contains('active'));
+}
+function pfWakeShouldHold(){
+  return pfWakeWanted && pfWakeSupported() && !document.hidden &&
+    pfTrainScreenOpen() && pfTrainDayUnfinished();
+}
+async function pfWakeAcquire(){
+  if(pfWakeLock || !pfWakeShouldHold()) return !!pfWakeLock;
+  try{
+    const sentinel = await navigator.wakeLock.request('screen');
+    // Пока запрос шёл, человек мог уйти с экрана: тогда блокировку надо снять сразу,
+    // иначе она молча останется висеть.
+    if(!pfWakeShouldHold()){ try{ await sentinel.release(); }catch(e){} return false; }
+    pfWakeLock = sentinel;
+    pfWakeFailed = '';
+    sentinel.addEventListener('release', () => { if(pfWakeLock === sentinel) pfWakeLock = null; });
+    return true;
+  }catch(e){
+    // Отказ системы — не повод врать «включено»: запоминаем причину и показываем её.
+    pfWakeFailed = String((e && e.message) || e || '');
+    pfWakeLock = null;
+    return false;
+  }
+}
+async function pfWakeRelease(){
+  const lock = pfWakeLock;
+  pfWakeLock = null;
+  if(!lock) return;
+  try { await lock.release(); } catch(e){}
+}
+// Единственная точка входа: её зовут при навигации, при отметке тренировки, при
+// переключении настройки, при возврате в приложение и при уходе в фон.
+async function pfWakeSync(){
+  if(pfWakeShouldHold()) await pfWakeAcquire();
+  else await pfWakeRelease();
+}
+function pfWakeToggle(on){
+  pfWakeWanted = !!on;
+  data.keepAwake = pfWakeWanted;
+  saveData(data);
+  pfWakeSync();
+  renderWakeBox();
+  if(pfWakeWanted && !pfWakeSupported())
+    showToast('Здесь удержание экрана недоступно', 'warn');
+  else if(pfWakeWanted && !pfTrainDayUnfinished())
+    showToast('Экран не гаснет, пока открыта незавершённая тренировка');
+  else if(pfWakeWanted)
+    showToast('Экран не погаснет во время тренировки');
+  else
+    showToast('Экран снова гаснет как обычно');
+}
+
+// Разметка переключателя. Если механизма в этом окружении нет — не показываем
+// бесполезную кнопку, а честно пишем, что не поддерживается: выключенный тумблер
+// выглядел бы как «можно включить».
+function wakeBox(){
+  const sup = pfWakeSupported();
+  if(!sup)
+    return '<div class="set-group" style="margin-top:18px" id="set-wake-box">'+
+      '<span class="set-lbl">Экран во время тренировки</span>'+
+      '<span class="set-hint">Это окружение не поддерживает удержание экрана: приложение не может помешать '
+        + 'телефону погаснуть. Экран гаснет по обычным настройкам телефона.</span></div>';
+  return '<div class="set-group" style="margin-top:18px" id="set-wake-box">'+
+    '<span class="set-lbl">Не гасить экран во время тренировки</span>'+
+    '<div class="set-seg" id="set-wake">'+
+      '<button type="button" data-v="off" class="'+(data.keepAwake ? '' : 'active')+'">Выключено</button>'+
+      '<button type="button" data-v="on" class="'+(data.keepAwake ? 'active' : '')+'">Включено</button>'+
+    '</div>'+
+    '<span class="set-hint" id="set-wake-hint"></span></div>';
+}
+function wakeHintText(){
+  if(!pfWakeSupported())
+    return 'Удержание экрана здесь недоступно.';
+  if(!data.keepAwake)
+    return 'Пока выключено: экран гаснет по обычным настройкам телефона. Включи, если между подходами смотришь план.';
+  if(!pfTrainDayUnfinished())
+    return 'Включено. Экран не погаснет, когда открыта тренировка и она ещё не отмечена выполненной.';
+  if(pfWakeLock)
+    return 'Экран держится прямо сейчас — пока тренировка открыта.';
+  if(pfWakeFailed)
+    return 'Включено, но система отказала: ' + pfWakeFailed + '. Приложение пробует снова при возврате на экран тренировки.';
+  return 'Включено. Блокировка включится, как только откроешь тренировку.';
+}
+function renderWakeBox(){
+  const hint = document.getElementById('set-wake-hint');
+  if(hint) hint.textContent = wakeHintText();
+  const seg = document.getElementById('set-wake');
+  if(seg) seg.querySelectorAll('button').forEach(b =>
+    b.classList.toggle('active', (b.dataset.v === 'on') === !!data.keepAwake));
+}
+function initWakeBox(){ renderWakeBox(); }
+
+function pfGymStartup(){
+  pfWakeWanted = !!data.keepAwake;
+  // Возврат в приложение: экран был в фоне — блокировка снята системой, и её надо
+  // перезапросить. Ждать этого события больше неоткуда: другого сигнала о возврате
+  // у страницы нет.
+  document.addEventListener('visibilitychange', () => { pfWakeOnVisibility(); });
+  window.addEventListener('focus', () => { pfWakeSync(); });
+  window.addEventListener('pagehide', () => { pfWakeRelease(); });
+  notifyCancelAt();          // чужой будильник с прошлого запуска
+  plateCalcSync();
+}
+function pfWakeOnVisibility(){
+  if(document.hidden){
+    // Система снимает блокировку сама при уходе в фон; здесь только забываем
+    // ссылку, чтобы не считать снятую блокировку живой.
+    pfWakeRelease();
+    const hint = document.getElementById('set-wake-hint');
+    if(hint) hint.textContent = wakeHintText();
+    return;
+  }
+  pfWakeSync();
+  const hint = document.getElementById('set-wake-hint');
+  if(hint) hint.textContent = wakeHintText();
+}
+
 // ==================== ТАЙМЕР ОТДЫХА ====================
 // Открывается кнопкой, а не висит поверх страницы всё время.
+//
+// Отсчёт считаем по часам, а не вычитанием секунд из числа: браузер усыпляет
+// таймеры в фоне и режет их частоту на слабом телефоне, поэтому «60 минус один в
+// секунду» за пять минут отдыха легко отстаёт на полминуты. Оставшееся время —
+// всегда endAt минус текущий момент, и после возврата в приложение счёт верный.
+//
+// Второе: пока приложение свёрнуто, страничный таймер молчит, и узнать об
+// окончании отдыха можно только системным уведомлением. Его ставит оболочка
+// Android на момент endAt; если человек поставил паузу, сбросил или ушёл с
+// экрана — будильник снимается. В браузере такого механизма нет, и приложение
+// говорит об этом прямо, вместо обещания сигнала в фоне.
 let timerInterval=null, timerSeconds=0, timerRunning=false;
+let timerEndAt=0;          // когда закончится отдых (момент времени, а не остаток)
+let timerPausedLeft=0;     // остаток на паузе: часы стоят, а время отдыха — нет
+let timerNotified=false;   // сигнал на этот отсчёт уже поставлен
+let timerFocusBound=false;
+// Сколько секунд человек выбрал последним. Сброс возвращает именно их: «сбросить»
+// в зале значит «начать этот отдых заново», а не «выключить таймер».
+let timerLastStart=0;
+function timerResetSeconds(){
+  const s = timerRunning ? Math.max(0, Math.round(timerRemainMs()/1000)) : 0;
+  return timerLastStart || s || 0;
+}
 function openTimer(sec) {
   const box=document.getElementById('timer-box'); if(!box) return;
   box.hidden=false;
-  if(sec){ startTimer(sec); toggleTimer(); }   // «Отдых 60″» сразу запускает отсчёт
+  bindTimerFocus();
+  // «Отдых 60″» сразу запускает отсчёт: в зале лишнее нажатие — это потерянный отдых.
+  if(sec){ startTimer(sec); toggleTimer(); }
+  timerHintRefresh();
+  timerUpdateResetBtn();
 }
 function closeTimer() { const box=document.getElementById('timer-box'); if(box) box.hidden=true; }
+// Обнуление и пауза. Пока идёт отсчёт, endAt пересчитывается из остатка: человек,
+// вернувшийся к таймеру, ждёт ровно то, что видел на экране.
+function timerSetSeconds(sec){
+  const s=Math.max(0, Math.round(pfNum(sec)));
+  timerPausedLeft=s; timerEndAt=0;
+}
 function startTimer(sec) {
-  clearInterval(timerInterval); timerRunning=false;
-  timerSeconds=sec; updateTimerDisplay();
-  document.getElementById('timer-start-btn').textContent='▶';
-  document.getElementById('timer-label').textContent='Отдых';
-  document.getElementById('timer-box').classList.remove('running');
-  document.getElementById('timer-box').classList.add('resting');
+  clearInterval(timerInterval);
+  timerRunning=false; timerNotified=false;
+  const s=Math.max(0, Math.round(pfNum(sec)));
+  if(s>0) timerLastStart=s;          // запоминаем выбранный отдых — его вернёт сброс
+  timerSetSeconds(s);
+  const box=document.getElementById('timer-box');
+  const btn=document.getElementById('timer-start-btn');
+  if(btn) btn.textContent='▶';
+  const label=document.getElementById('timer-label');
+  if(label) label.textContent='Отдых';
+  if(box){ box.classList.remove('running'); box.classList.add('resting'); }
+  timerSyncButton();
+  timerHintRefresh();
+  timerUpdateResetBtn();
 }
-function toggleTimer() {
-  if(timerRunning){ clearInterval(timerInterval); timerRunning=false;
-    document.getElementById('timer-start-btn').textContent='▶'; updateTimerDisplay(); return; }
-  if(timerSeconds<=0) timerSeconds=60;
-  timerRunning=true; document.getElementById('timer-start-btn').textContent='⏸';
-  document.getElementById('timer-box').classList.add('running');
-  updateTimerDisplay();
-  timerInterval=setInterval(()=>{
-    timerSeconds--; updateTimerDisplay();
-    if(timerSeconds<=0){ clearInterval(timerInterval); timerRunning=false; document.getElementById('timer-start-btn').textContent='▶';
-      document.getElementById('timer-box').classList.remove('running','resting'); beep(); updateTimerDisplay();
-      // В оболочке веб-уведомлений нет: уведомление покажет система.
-      notifyInstant('PrimeFit','Отдых окончен! Следующий подход.');
-    }
-  },1000);
+function timerStop(){
+  clearInterval(timerInterval); timerInterval=null;
+  timerRunning=false; timerNotified=false;
+  timerEndAt=0;
+  const btn=document.getElementById('timer-start-btn');
+  if(btn) btn.textContent='▶';
+  notifyCancelAt();
+  timerHintRefresh();
 }
-function updateTimerDisplay() {
-  const m=Math.floor(timerSeconds/60), s=timerSeconds%60, txt=m+':'+(s<10?'0':'')+s;
+function timerRemainMs(){
+  if(timerRunning) return Math.max(0, timerEndAt - Date.now());
+  return Math.max(0, timerPausedLeft) * 1000;
+}
+function timerShow(txt){
   const d=document.getElementById('timer-display'); if(d) d.textContent=txt;
+  const l=document.getElementById('timer-label');
+  if(l && timerRunning) l.textContent='Отдых идёт';
   // Пока окно закрыто, отсчёт видно на самой кнопке.
   const b=document.getElementById('timer-btn-label');
   if(b) b.textContent = (timerRunning && timerSeconds>0) ? txt : 'Таймер отдыха';
+}
+function toggleTimer() {
+  if(timerRunning){                     // пауза: часы встают, будильник в системе снимается
+    timerPausedLeft=Math.max(0, Math.ceil(timerRemainMs()/1000));
+    timerRunning=false; timerSeconds=timerPausedLeft; timerEndAt=0;
+    clearInterval(timerInterval); timerInterval=null;
+    notifyCancelAt();
+    const btn=document.getElementById('timer-start-btn');
+    if(btn) btn.textContent='▶';
+    updateTimerDisplay();
+    timerHintRefresh();
+    return;
+  }
+  const left=Math.max(0, timerRemainMs());
+  if(left<=0){ timerPausedLeft=0; updateTimerDisplay(); return; }   // с нуля отдых не начинается
+  if(!timerLastStart) timerLastStart=Math.max(1, Math.round(left/1000));
+  timerRunning=true; timerNotified=false;
+  timerEndAt=Date.now()+left;
+  const btn=document.getElementById('timer-start-btn');
+  if(btn) btn.textContent='⏸';
+  const box=document.getElementById('timer-box');
+  if(box) box.classList.add('running');
+  updateTimerDisplay();
+  timerUpdateResetBtn();
+  // Будильник ставим сразу на конец отдыха, а не ждём последней секунды: приложение
+  // может уйти в фон в любой момент, и тогда планировать будет уже некому.
+  notifyScheduleAt(new Date(timerEndAt), 'Отдых закончился', 'Следующий подход').then(ok => {
+    timerNotified=!!ok;
+    timerHintRefresh();
+  }).catch(()=>{});
+  clearInterval(timerInterval);
+  timerInterval=setInterval(timerTick, 500);
+}
+function timerTick(){
+  const left=timerRemainMs();
+  timerSeconds=Math.ceil(left/1000);
+  updateTimerDisplay();
+  if(left<=0) timerFinish();
+}
+// Отдых кончился. Снимаем будильник: уведомление уже не нужно, а если приложение
+// всё это время было свёрнуто — система показала его сама.
+function timerFinish(){
+  clearInterval(timerInterval); timerInterval=null;
+  timerRunning=false; timerNotified=false; timerPausedLeft=0; timerEndAt=0;
+  timerSeconds=0;
+  const btn=document.getElementById('timer-start-btn');
+  if(btn) btn.textContent='▶';
+  const box=document.getElementById('timer-box');
+  if(box) box.classList.remove('running','resting');
+  const label=document.getElementById('timer-label');
+  if(label) label.textContent='Отдых окончен';
+  notifyCancelAt();
+  beep();
+  updateTimerDisplay();
+  timerHintRefresh();
+  // Уведомление ставили на будущее; при открытом приложении его надо показать
+  // сразу, иначе человек ничего не услышит, кроме короткого писка.
+  if(document.hidden) notifyInstant('Отдых закончился','Следующий подход');
+}
+// Кнопка «Пуск» ничего не обещает, когда отсчёт стоит на нуле, а сброс возвращает
+// исходные секунды: сброшенный таймер — это «отдых ещё не начат», а не «ноль».
+function timerSyncButton(){
+  const btn=document.getElementById('timer-start-btn');
+  if(btn) btn.textContent=timerRunning?'⏸':'▶';
+}
+function updateTimerDisplay() {
+  if(timerRunning) timerSeconds=Math.ceil(timerRemainMs()/1000);
+  const m=Math.floor(timerSeconds/60), s=timerSeconds%60, txt=m+':'+(s<10?'0':'')+s;
+  timerShow(txt);
+}
+// Сброс ведёт себя по-разному до и после старта. Пока отсчёт идёт (или стоит на
+// паузе), он возвращает выбранный отдых к началу. Пока отдых ещё не начат, сброса
+// нет: обнулять нечего, и неактивная кнопка честнее кнопки, которая «сбрасывает»
+// в никуда.
+function timerUpdateResetBtn(){
+  const btn=document.getElementById('timer-reset-btn');
+  if(!btn) return;
+  const armed = timerRunning || timerPausedLeft>0 || timerLastStart>0;
+  btn.textContent = timerRunning ? 'С начала' : 'Сбросить';
+  btn.disabled = !armed;
+}
+// Ставится ли сигнал в фоне — это разные вещи в браузере и в оболочке, поэтому
+// подпись в окошке таймера говорит как есть, а не «уведомление включено».
+function timerHintRefresh(){
+  const el=document.getElementById('timer-hint');
+  if(el) el.textContent=notifyRestHintText();
+  const label=document.getElementById('timer-label');
+  if(label && timerRunning) label.textContent='Отдых идёт';
+  timerUpdateResetBtn();
+}
+// Возврат в приложение: часы страницы простояли в фоне, но endAt всё это время шёл,
+// поэтому сразу пересчитываем остаток — и, если отдых уже кончился, показываем это.
+function timerOnVisible(){
+  if(document.hidden) return;
+  if(timerRunning) timerTick(); else updateTimerDisplay();
+  timerHintRefresh();
+}
+function bindTimerFocus(){
+  if(timerFocusBound) return;
+  timerFocusBound=true;
+  document.addEventListener('visibilitychange', timerOnVisible);
+  window.addEventListener('focus', timerOnVisible);
 }
 document.addEventListener('keydown', e => { if(e.key==='Escape') closeTimer(); });
 function beep(){try{const ctx=new(window.AudioContext||window.webkitAudioContext)();const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=800;o.type='square';g.gain.value=0.1;o.start();o.stop(ctx.currentTime+0.15);}catch(e){}}
@@ -6932,7 +8088,7 @@ async function openVideo(videoFile){
   document.getElementById('video-modal').style.display='flex';
   // Общее правило для всех окон: страница под видео стоит на месте.
   pfScrollLockSync();
-  if(timerRunning){clearInterval(timerInterval);timerRunning=false;document.getElementById('timer-start-btn').textContent='▶';}
+  if(timerRunning){timerStop();}
   videoRetryShow(false);
   // Тот же ролик уже открыт и играет из памяти телефона (нажали «Повторить» на
   // сохранённом ролике) — второй раз читать и создавать ссылку незачем.
@@ -10864,7 +12020,7 @@ const NOTIFY_CHANNEL = 'reminders';
 const NOTIFY_HOUR = 18;          // во сколько напоминаем о тренировке
 const NOTIFY_DAYS = 14;          // на сколько дней вперёд ставим будильники
 const NOTIFY_FIRST_ID = 100000;  // свой диапазон id, чтобы не тронуть чужие
-let notifyPerm = 'unknown';      // unknown | granted | denied | prompt | unsupported
+// notifyPerm объявлен в начале скрипта: его спрашивает таймер отдыха ещё на запуске.
 let notifyExact = 'unknown';     // granted | denied | unknown
 let notifySeq = 0;               // нумерация мгновенных уведомлений
 let notifyLastRefresh = 0;       // когда в последний раз пересобирали расписание
@@ -10927,6 +12083,22 @@ async function notifyEnsureChannel(){
   try{
     await p.createChannel({ id: NOTIFY_CHANNEL, name: 'Напоминания',
       description: 'Напоминания о тренировках', importance: 4, visibility: 1, vibration: true });
+  }catch(e){ /* канал уже создан — это не ошибка */ }
+}
+
+// Канал отдыха заводим лениво и один раз за запуск: рядом с «Напоминаниями» он
+// нужен затем, чтобы человек мог выключить подсказки об отдыхе, не теряя
+// напоминания о самих тренировках.
+const NOTIFY_REST_CHANNEL_NAME = 'Отдых между подходами';
+let notifyRestChannelReady = false;
+async function notifyRestEnsureChannel(){
+  const p = notifyPlugin();
+  if(!p || notifyRestChannelReady) return;
+  notifyRestChannelReady = true;
+  if(typeof p.createChannel !== 'function') return;
+  try{
+    await p.createChannel({ id: NOTIFY_REST_CHANNEL, name: NOTIFY_REST_CHANNEL_NAME,
+      description: 'Конец отдыха между подходами', importance: 4, visibility: 1, vibration: true });
   }catch(e){ /* канал уже создан — это не ошибка */ }
 }
 
@@ -11028,6 +12200,71 @@ function notifyInstant(title, body){
     if(navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(show).catch(()=>{});
     else if(Notification.permission === 'granted') new Notification(title, { body: body });
   }catch(e){}
+}
+
+// Свой канал для отдыха: напоминания о тренировке — важное событие дня, а конец
+// отдыха — подсказка. Держать их в одном канале нельзя: выключив в системе
+// «Напоминания», человек разом потерял бы и то, и другое.
+const NOTIFY_REST_CHANNEL = 'rest';
+
+// Отдельный диапазон id под уведомление об отдыхе. Планируя на будущее, нельзя
+// брать мгновенный диапазон notifyInstant: там id выдаются по счётчику, и второе
+// уведомление за запуск затёрло бы первое, не успев показаться.
+const NOTIFY_REST_ID = 970001;
+
+// Уведомление, назначенное на определённый час, умеет только оболочка Android:
+// планирование расписаний в веб-версии недоступно (см. notifyPlanTraining).
+function notifyTimerSupported(){ return !!notifyPlugin(); }
+
+// Планируем сигнал «отдых закончился» на момент окончания. Запускается из
+// обработчика нажатия — значит разрешение можно спросить прямо здесь, ничего
+// системного само приложение не показывает.
+async function notifyScheduleAt(at, title, body){
+  const p = notifyPlugin();
+  if(!p || !(at instanceof Date) || isNaN(at.getTime())) return false;
+  if(at.getTime() <= Date.now()) return false;      // в прошлое планировать нечего
+  if(notifyPerm === 'unknown') await notifyCheckPermission();
+  if(notifyPerm === 'prompt') await notifyRequestPermission();
+  if(notifyPerm !== 'granted') return false;
+  await notifyEnsureChannel();
+  await notifyRestEnsureChannel();
+  try{
+    await p.schedule({ notifications: [{
+      id: NOTIFY_REST_ID, title: title, body: body,
+      channelId: NOTIFY_REST_CHANNEL, smallIcon: 'ic_stat_icon',
+      schedule: { at: at, allowWhileIdle: true }
+    }]});
+    try{ localStorage.setItem('pf_rest_notify', String(at.getTime())); }catch(e){}
+    return true;
+  }catch(e){ return false; }
+}
+
+// Снимаем, пока будильник ещё не сработал: пауза, сброс, конец отдыха и уход с
+// экрана тренировки. Здесь же чистим запись о прошлом запуске — если приложение
+// закрыли во время отдыха, будильник в системе остался, а терять его нельзя не
+// сняв: он прозвонит уже не к месту.
+async function notifyCancelAt(){
+  const p = notifyPlugin();
+  if(!p) return false;
+  let had = false;
+  try{ had = !!localStorage.getItem('pf_rest_notify'); localStorage.removeItem('pf_rest_notify'); }catch(e){}
+  if(typeof p.cancel !== 'function') return had;
+  try{ await p.cancel({ notifications: [{ id: NOTIFY_REST_ID }] }); return had; }
+  catch(e){ return had; }
+}
+
+// Разрешение могли не выдать в момент запуска таймера: тогда говорим честно, что
+// сигнала в фоне не будет, вместо тихого «включено».
+function notifyRestHintText(){
+  if(!notifyTimerSupported())
+    return 'На сайте и в браузере сигнала в фоне нет: уведомление придёт только если приложение открыто.';
+  if(notifyPerm === 'granted')
+    return 'В конце отдыха придёт уведомление — услышишь, даже если свёрнуто приложение.';
+  if(notifyPerm === 'denied')
+    return 'Уведомления запрещены в настройках телефона: в фоне сигнала не будет, отсчёт виден только в открытом приложении.';
+  if(notifyPerm === 'unsupported')
+    return 'Система не поддерживает уведомления: в фоне сигнала не будет, отсчёт виден только в открытом приложении.';
+  return 'Сигнал в фоне станет доступен, когда разрешишь уведомления. Отсчёт работает и без него.';
 }
 
 // Прежняя проверка «ровно в 18:00» опиралась на таймер страницы: в фоне он
@@ -11224,6 +12461,642 @@ async function notifyOnVisible(){
   await notifyRefresh();
 }
 
+// ==================== ЗАМОК: КОД И ОТПЕЧАТОК ====================
+// Зачем. Приложение стоит на телефоне и открывается сразу с дневником: вес, обхваты,
+// фото и всё, что человек ел. Тот, кто взял телефон в руки — посмотреть время,
+// позвонить, показать снимок, — видит это без единого нажатия. Замок закрывает экран
+// кодом.
+//
+// От чего защищает, а от чего нет — прямо, потому что обещать лишнее здесь дороже
+// всего. От чужого взгляда на телефон — да: вместо дневника экран с цифрами, и дальше
+// без кода не пройти. От целенаправленной возни с устройством — нет: записи лежат в
+// localStorage и IndexedDB этого же браузера, и тот, кто умеет открыть отладку или
+// выгрузить данные приложения, прочитает их в обход любой проверки. Замок на дверь —
+// не шифрование дневника; поэтому здесь нигде не написано «данные зашифрованы».
+//
+// Почему код хранится солью и хешем (PBKDF2, Web Crypto), а не открытым текстом: люди
+// повторяют коды, а в этом же хранилище лежит вход в аккаунт (галочка «Запомнить
+// данные» кладёт туда почту и пароль). Открытая запись кода отдала бы его всякому, кто
+// однажды заглянул в localStorage или в чужую резервную копию. Соль своя на устройство:
+// одинаковые коды на разных телефонах дают разные хеши, и общая таблица перебора не
+// работает. Число итераций выбрано так, чтобы проверка на телефоне занимала доли
+// секунды. Честно: от перебора четырёх цифр это не спасение — вариантов всего 10 000,
+// и если хеш уже на руках у постороннего, они перебираются мгновенно.
+const LOCK_KEY = 'primefit_lock';
+const LOCK_ITER = 150000;
+const LOCK_MIN_DIGITS = 4, LOCK_MAX_DIGITS = 8;
+// Порог «приложение побыло в фоне». Две минуты выбраны по поведению, а не по красоте:
+// заглянуть в переписку или подсмотреть рецепт — это десятки секунд, и требовать код
+// после каждого такого взгляда значит приучить человека держать замок выключенным.
+// А две минуты — это уже почти всегда «телефон отложили или отдали из рук».
+const LOCK_HIDDEN_MS = 2 * 60 * 1000;
+// Пять попыток подряд без паузы, дальше пауза: замок не должен позволять перебирать
+// код со скоростью нажатий, но и не должен навсегда запереть дневник из-за чужой
+// шалости с экраном входа. Пауза растёт и упирается в пять минут; лежит она в том же
+// хранилище, поэтому перезапуск приложения её не снимает.
+const LOCK_FREE_TRIES = 5;
+const LOCK_PAUSES = [30000, 60000, 120000, 240000, 300000];
+
+let lockDigits = '';        // набранное сейчас; сам код нигде не хранится
+let lockWrong = false;      // последняя попытка была неверной
+let lockNote = '', lockNoteErr = false;
+let lockBusy = false;       // проверка уже идёт: второе нажатие не считаем за попытку
+let lockHiddenAt = 0;       // когда приложение ушло в фон
+let lockTick = null;        // обратный отсчёт паузы
+let lockFpState = 'unknown';// 'yes' | 'no' | 'unknown' — что ответила система
+let lockBoxNote = '', lockBoxNoteErr = false;
+
+function lockEl(id){ return document.getElementById(id); }
+function lockRec(){
+  try{
+    const r = JSON.parse(localStorage.getItem(LOCK_KEY) || 'null');
+    return (r && typeof r === 'object' && !Array.isArray(r)) ? r : null;
+  }catch(e){ return null; }
+}
+// Замок включён, если запись есть и в ней есть чем проверять код. Запись без соли или
+// хеша кодом не является: проверить по ней нечего, а закрывать ею приложение значило бы
+// запереть человека снаружи без пути внутрь. Такую запись считаем выключенным замком.
+function lockOn(){
+  const r = lockRec();
+  return !!(r && r.on === true && typeof r.salt === 'string' && r.salt
+            && typeof r.hash === 'string' && r.hash);
+}
+function lockSave(patch){
+  const next = {...(lockRec() || {}), ...patch};
+  try{ localStorage.setItem(LOCK_KEY, JSON.stringify(next)); }catch(e){}
+  return next;
+}
+function lockWipe(){ try{ localStorage.removeItem(LOCK_KEY); }catch(e){} }
+function lockSetDigits(){
+  const n = Number((lockRec() || {}).digits);
+  return Math.min(LOCK_MAX_DIGITS, Math.max(LOCK_MIN_DIGITS, n || LOCK_MIN_DIGITS));
+}
+// Web Crypto нет в очень старых оболочках и в небезопасном контексте. Тогда код
+// поставить нельзя вовсе — и об этом надо сказать прямо, а не показывать замок,
+// который ничего не проверяет.
+function lockCryptoOk(){
+  try{
+    return !!(window.crypto && crypto.subtle && typeof crypto.getRandomValues === 'function'
+              && typeof crypto.subtle.importKey === 'function'
+              && typeof crypto.subtle.deriveBits === 'function');
+  }catch(e){ return false; }
+}
+function lockRandom(n){ const a = new Uint8Array(n); crypto.getRandomValues(a); return a; }
+function lockB64(bytes){
+  const b = new Uint8Array(bytes); let s = '';
+  for(let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+  return btoa(s);
+}
+function lockUnb64(text){
+  const bin = atob(String(text || '')); const b = new Uint8Array(bin.length);
+  for(let i = 0; i < bin.length; i++) b[i] = bin.charCodeAt(i);
+  return b;
+}
+async function lockHash(code, saltText, iter){
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(code)),
+    'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits(
+    {name:'PBKDF2', salt:lockUnb64(saltText), iterations:Number(iter) || LOCK_ITER, hash:'SHA-256'},
+    key, 256);
+  return lockB64(bits);
+}
+async function lockVerify(code){
+  if(!lockOn()) return true;
+  if(!lockCryptoOk()) return false;
+  const r = lockRec();
+  try{ return (await lockHash(code, r.salt, r.iter)) === String(r.hash); }
+  catch(e){ return false; }
+}
+function lockPauseLeft(){
+  const r = lockRec(); if(!r) return 0;
+  return Math.max(0, Number(r.until || 0) - Date.now());
+}
+// Сколько попыток осталось до паузы. Число показываем человеку: «осталось попыток: 3»
+// понятнее, чем четыре молчаливых «неверный код» подряд.
+function lockFreeLeft(){
+  const r = lockRec() || {};
+  return LOCK_FREE_TRIES - ((Number(r.fails) || 0) % LOCK_FREE_TRIES);
+}
+function lockRegisterFail(){
+  const r = lockRec() || {};
+  const fails = (Number(r.fails) || 0) + 1;
+  const patch = {fails: fails};
+  // Пауза после каждой пятой неудачи: 30 с, минута, две, четыре, дальше пять минут.
+  if(fails % LOCK_FREE_TRIES === 0){
+    const step = Math.min(LOCK_PAUSES.length, Math.floor(fails / LOCK_FREE_TRIES)) - 1;
+    patch.until = Date.now() + LOCK_PAUSES[Math.max(0, step)];
+  }
+  lockSave(patch);
+  return fails;
+}
+function lockPauseTick(){
+  if(lockTick){ clearInterval(lockTick); lockTick = null; }
+  if(!(lockPauseLeft() > 0)) return;
+  lockTick = setInterval(() => {
+    if(lockPauseLeft() > 0){ lockPaint(); return; }
+    clearInterval(lockTick); lockTick = null; lockPaint();
+  }, 1000);
+}
+
+// ---- Экран кода ----
+function lockActive(){ return document.documentElement.getAttribute('data-lock') === '1'; }
+function lockSay(text, isErr){ lockNote = String(text || ''); lockNoteErr = !!isErr; lockPaint(); }
+function lockKeyHTML(k, label, cls){
+  return '<button class="lock-key'+(cls ? ' ' + cls : '')+'" type="button" data-k="'+k+'" '+
+    'onclick="lockKey(this.dataset.k)">'+(label === undefined ? k : label)+'</button>';
+}
+// Экран целиком собирается из состояния: точки — сколько цифр набрано, клавиши — можно
+// ли сейчас вводить, строка — что сказать человеку. Так на экране не бывает надписи
+// «введи код», когда ввод запрещён паузой.
+function lockPaint(){
+  const dots = lockEl('lock-dots'), keys = lockEl('lock-keys'), msg = lockEl('lock-msg');
+  if(!dots || !keys) return;
+  const pause = lockPauseLeft();
+  const noCrypto = !lockCryptoOk();
+  const total = Math.max(lockSetDigits(), lockDigits.length);
+  let dh = '';
+  for(let i = 0; i < total; i++) dh += '<i class="lock-dot'+(i < lockDigits.length ? ' on' : '')+'"></i>';
+  dots.innerHTML = dh;
+  // Клавиатуры нет там, где ввод бессмысленен: во время паузы и там, где браузер не
+  // даёт Web Crypto — без него код не проверяется ни при каких условиях.
+  if(noCrypto || pause > 0){
+    keys.innerHTML = '<span class="lock-msg" style="grid-column:1/-1;margin:0">Клавиатура отключена</span>';
+  } else {
+    let kh = '';
+    for(let i = 1; i <= 9; i++) kh += lockKeyHTML(String(i));
+    kh += lockKeyHTML('del', '⌫');
+    kh += lockKeyHTML('0');
+    kh += (lockDigits.length >= LOCK_MIN_DIGITS)
+      ? lockKeyHTML('ok', '✓')
+      : '<button class="lock-key blank" type="button" disabled>✓</button>';
+    keys.innerHTML = kh;
+  }
+  if(msg){
+    let text = lockNote, err = lockNoteErr;
+    if(noCrypto){
+      text = 'Здесь код не проверить: браузер не даёт Web Crypto. Войти можно паролем от аккаунта — «Забыл код».';
+      err = true;
+    } else if(pause > 0){
+      text = 'Слишком много попыток подряд. Подожди ' + Math.ceil(pause / 1000) + ' с.';
+      err = true;
+    } else if(lockWrong){
+      text = 'Неверный код. Осталось попыток: ' + lockFreeLeft();
+      err = true;
+    }
+    msg.className = 'lock-msg' + (err ? ' err' : '');
+    msg.textContent = text || '';
+  }
+  lockFpButton();
+}
+function lockKey(k){
+  if(!lockActive() || lockBusy) return;
+  if(lockPauseLeft() > 0 || !lockCryptoOk()) return;
+  if(k === 'del'){ lockDigits = lockDigits.slice(0, -1); lockWrong = false; lockPaint(); return; }
+  if(k === 'ok'){ lockSubmit(); return; }
+  if(!/^[0-9]$/.test(k)) return;
+  if(lockDigits.length >= LOCK_MAX_DIGITS) return;
+  lockDigits += k;
+  lockWrong = false;
+  lockPaint();
+}
+async function lockSubmit(){
+  if(lockBusy) return;
+  const code = lockDigits;
+  if(code.length < LOCK_MIN_DIGITS) return;
+  lockBusy = true;
+  try{
+    if(await lockVerify(code)){
+      lockSave({fails: 0, until: 0});
+      lockUnlock();
+      return;
+    }
+    lockRegisterFail();
+    lockDigits = ''; lockWrong = true; lockNote = ''; lockNoteErr = false;
+    lockPauseTick();
+    lockPaint();
+  } finally { lockBusy = false; }
+}
+// Замок — только экран. Таймер отдыха считается по часам и продолжает идти, будильник
+// окончания отдыха в системе не снимается, удержание экрана живёт своей жизнью
+// (pfWakeSync). Ничего из этого здесь не останавливается нарочно: закрытый дневник —
+// не повод терять отдых между подходами.
+function lockShow(){
+  if(lockActive()) return;
+  lockDigits = ''; lockWrong = false; lockNote = ''; lockNoteErr = false;
+  document.documentElement.setAttribute('data-lock', '1');
+  lockPaint();
+  lockPauseTick();
+  pfScrollLockSync();      // под замком страница стоять не должна
+}
+function lockUnlock(){
+  if(!lockActive()) return;
+  document.documentElement.removeAttribute('data-lock');
+  lockDigits = ''; lockWrong = false; lockNote = ''; lockNoteErr = false;
+  if(lockTick){ clearInterval(lockTick); lockTick = null; }
+  lockPaint();
+  pfScrollLockSync();
+}
+// Возврат из фона: тот же экран, что и при открытии. Считаем по часам, а не по числу
+// пришедших событий: приложение могли усыпить, и кроме одного visibilitychange от него
+// ничего не дождёшься.
+function lockOnVisibility(){
+  if(document.hidden){ lockHiddenAt = Date.now(); return; }
+  if(!lockOn() || lockActive() || !lockHiddenAt) return;
+  if(Date.now() - lockHiddenAt < LOCK_HIDDEN_MS) return;
+  lockShow();
+}
+function lockInit(){
+  const screen = lockEl('lock-screen');
+  if(!screen) return;
+  // Отметка на <html> могла остаться от прошлой сессии: замок сняли в другой вкладке
+  // или запись испортилась. Тогда её надо снять, а не пугать человека зря.
+  if(!lockOn() && lockActive()) document.documentElement.removeAttribute('data-lock');
+  if(lockActive()){ lockPaint(); lockPauseTick(); }
+  document.addEventListener('visibilitychange', lockOnVisibility);
+  window.addEventListener('pagehide', () => { lockHiddenAt = Date.now(); });
+  pfScrollLockSync();
+  lockFpProbe();     // ответ системы приходит не сразу: до него кнопки отпечатка нет
+}
+
+// ---- Отпечаток ----
+// Пробуем штатный механизм браузера: WebAuthn и платформенный аутентификатор
+// (navigator.credentials). Никаких библиотек: в сборке лежит ключ подписи, и каждая
+// чужая строка рядом с ним дороже, чем удобство входа.
+//
+// Три состояния вместо двух: 'unknown' значит, что спросить не удалось — самого
+// механизма нет. Правило проекта «не выдумывать» здесь решает всё: и 'unknown', и
+// прямой отказ считаем отсутствием отпечатка. Поэтому на экране кода не появляется
+// кнопка, которая молча ничего не делает, а в настройках стоит честная строка.
+function lockFpApi(){
+  try{
+    return !!(window.PublicKeyCredential && navigator.credentials
+      && typeof navigator.credentials.create === 'function'
+      && typeof navigator.credentials.get === 'function'
+      && typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function');
+  }catch(e){ return false; }
+}
+function lockFpCredId(){ const r = lockRec(); return (r && typeof r.fp === 'string') ? r.fp : ''; }
+function lockFpProbe(){
+  lockFpState = 'unknown';
+  if(!lockFpApi()){ lockFpState = 'no'; lockFpReady(); return Promise.resolve(lockFpState); }
+  let ask;
+  try{ ask = window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); }
+  catch(e){ lockFpState = 'no'; lockFpReady(); return Promise.resolve(lockFpState); }
+  return Promise.resolve(ask)
+    .then(yes => { lockFpState = (yes === true) ? 'yes' : 'no'; lockFpReady(); return lockFpState; })
+    .catch(() => { lockFpState = 'no'; lockFpReady(); return lockFpState; });
+}
+function lockFpReady(){ lockPaint(); renderLockBox(); }
+function lockFpButton(){
+  const b = lockEl('lock-fp');
+  if(!b) return;
+  // Кнопка появляется только тогда, когда отпечаток и заведён, и подтверждён системой
+  // прямо сейчас. Бесполезная кнопка на экране входа хуже её отсутствия.
+  b.hidden = !(lockOn() && lockFpCredId() && lockFpState === 'yes');
+}
+function lockFpFailText(e){
+  const name = String((e && e.name) || '');
+  if(name === 'NotAllowedError') return 'Отпечаток не подошёл или окно закрыли. Введи код.';
+  if(name === 'SecurityError') return 'Система не разрешила проверку отпечатка на этой странице. Введи код.';
+  if(name === 'NotSupportedError') return 'Устройство не умеет проверять отпечаток. Введи код.';
+  return 'Отпечаток не сработал' + (name ? ' (' + name + ')' : '') + '. Введи код.';
+}
+// Нажатие «Открыть отпечатком». Окно системы показывается прямо из нажатия: подождать
+// перед ним чего-либо нельзя — браузер перестаёт считать нажатие свежим, и вызов
+// отклоняется, хотя человек только что нажал кнопку.
+async function lockFpUnlock(){
+  const id = lockFpCredId();
+  if(!id || lockFpState !== 'yes' || !lockOn()) return;
+  lockNote = ''; lockWrong = false; lockNoteErr = false;
+  try{
+    const assertion = await navigator.credentials.get({publicKey:{
+      challenge: lockRandom(32),
+      allowCredentials: [{type:'public-key', id: lockUnb64(id)}],
+      userVerification: 'required', timeout: 60000
+    }});
+    if(!assertion || !assertion.rawId) throw new Error('пустой ответ');
+    lockSave({fails: 0, until: 0});
+    lockUnlock();
+  }catch(e){
+    lockSay(lockFpFailText(e), true);
+  }
+}
+// Включение отпечатка из настроек. Проверки стоят до вызова create() нарочно: между
+// нажатием и системным окном не должно быть ни одного ожидания.
+async function lockFpEnable(){
+  if(!lockCryptoOk() || !lockOn()){ lockBoxSay('Сначала включи замок и задай код.', true); return; }
+  if(!lockFpApi() || lockFpState !== 'yes'){ lockBoxSay(lockFpHintText(), true); return; }
+  try{
+    const cred = await navigator.credentials.create({publicKey:{
+      challenge: lockRandom(32),
+      rp: {name: 'PrimeFit'},
+      user: {id: lockRandom(16), name: 'primefit', displayName: 'PrimeFit'},
+      pubKeyCredParams: [{type:'public-key', alg:-7}, {type:'public-key', alg:-257}],
+      authenticatorSelection: {authenticatorAttachment:'platform', userVerification:'required', residentKey:'preferred'},
+      attestation: 'none', timeout: 60000
+    }});
+    if(!cred || !cred.rawId) throw new Error('система не выдала ключ');
+    // Храним только опознавательный знак ключа: он не секрет и без отпечатка бесполезен.
+    lockSave({fp: lockB64(cred.rawId)});
+    lockBoxSay('');
+    showToast('Вход по отпечатку включён');
+  }catch(e){
+    lockBoxSay(lockFpFailText(e), true);
+  }
+  renderLockBox();
+}
+// Выключение — это забыть знак ключа. Удалить сам ключ из системы страница не может:
+// для этого нужен сервер, а приложение работает и без сети. Запись в системе остаётся,
+// но приложению она больше не предъявляется.
+function lockFpDisable(){
+  if(lockFpCredId()) lockSave({fp: ''});
+  showToast('Вход по отпечатку выключен');
+  renderLockBox();
+}
+
+// ---- Строки и группа в настройках ----
+function lockHintText(){
+  if(!lockCryptoOk())
+    return 'Здесь код поставить нельзя: браузер не даёт Web Crypto, а хранить код открытым текстом приложение не станет.';
+  if(!lockOn())
+    return 'Пока выключено: приложение открывается сразу с записями, как и раньше. Включи — и код спросят при открытии и после двух минут в фоне.';
+  return 'Включено: код спрашивают при открытии приложения и после двух минут в фоне. Уведомления, таймер отдыха и удержание экрана работают как обычно — замок закрывает экран, а не приложение.';
+}
+function lockFpHintText(){
+  const has = !!lockFpCredId();
+  if(lockFpState === 'yes'){
+    return has
+      ? 'Вход по отпечатку включён: на экране кода есть кнопка. Код остаётся запасным путём — он никуда не девается.'
+      : 'Устройство умеет проверять отпечаток: вход по нему можно включить. Код при этом остаётся запасным путём.';
+  }
+  if(lockFpState === 'unknown') return 'Спрашиваю у устройства, есть ли отпечаток…';
+  if(has) return 'Отпечаток был включён, но сейчас система его не подтверждает: кнопки на экране кода нет, вход по коду работает.';
+  if(inShell())
+    return 'В этой сборке (приложение для Android) вход по отпечатку недоступен: механизм браузера внутри оболочки не отвечает. Остаётся код.';
+  if(location.protocol === 'file:')
+    return 'Страница открыта как файл — вход по отпечатку здесь невозможен. На сайте по https он появится. Остаётся код.';
+  return 'Этот браузер не подтвердил вход по отпечатку, поэтому его здесь нет. Остаётся код.';
+}
+// Группа «Замок» в настройках. Стоит сразу после аккаунта: путь внутрь при забытом
+// коде — пароль от того же аккаунта, и читать это надо подряд, а не через экран.
+function lockBox(){
+  if(!lockCryptoOk())
+    return '<div class="set-group" id="set-lock"><span class="set-lbl">Замок приложения</span>'+
+      '<span class="set-hint">Здесь код поставить нельзя: браузер не даёт Web Crypto, а хранить код открытым текстом приложение не станет. Пока это так, приложение открывается сразу, как и раньше.</span></div>';
+  return '<div class="set-group" id="set-lock">'+
+    '<span class="set-lbl">Замок приложения</span>'+
+    '<div class="set-seg" id="set-lock-seg">'+
+      '<button type="button" data-v="off" onclick="lockDisable()">Выключено</button>'+
+      '<button type="button" data-v="on" onclick="lockEnable()">Включено</button>'+
+    '</div>'+
+    '<span class="set-hint" id="set-lock-hint">'+lockHintText()+'</span>'+
+    '<div class="set-btns" style="margin-top:10px">'+
+      '<button class="btn btn-outline btn-sm" type="button" id="set-lock-change" onclick="lockChange()">Сменить код</button>'+
+    '</div>'+
+    '<div class="set-btns" style="margin-top:8px" id="set-lock-fp-row" hidden>'+
+      '<button class="btn btn-outline btn-sm" type="button" id="set-lock-fpb" onclick="lockFpEnable()" hidden>Включить вход по отпечатку</button>'+
+      '<button class="btn btn-outline btn-sm" type="button" id="set-lock-fpoff" onclick="lockFpDisable()" hidden>Выключить вход по отпечатку</button>'+
+    '</div>'+
+    '<span class="set-hint" id="set-lock-fph">'+lockFpHintText()+'</span>'+
+    '<div class="acc-msg" id="set-lock-msg"></div>'+
+  '</div>';
+}
+function lockBoxSay(text, isErr){ lockBoxNote = String(text || ''); lockBoxNoteErr = !!isErr; renderLockBox(); }
+// Перерисовываем значения, а не разметку: ответ про отпечаток приходит позже, чем
+// открылось окно настроек, и пересборка потеряла бы уже введённое в полях.
+function renderLockBox(){
+  const box = lockEl('set-lock');
+  if(!box) return;
+  const on = lockOn(), has = !!lockFpCredId();
+  const seg = lockEl('set-lock-seg');
+  if(seg) seg.querySelectorAll('button').forEach(b => b.classList.toggle('active', (b.dataset.v === 'on') === on));
+  const hint = lockEl('set-lock-hint'); if(hint) hint.textContent = lockHintText();
+  const chg = lockEl('set-lock-change'); if(chg) chg.disabled = !on;
+  const fph = lockEl('set-lock-fph'); if(fph) fph.textContent = lockFpHintText();
+  const fpb = lockEl('set-lock-fpb'), fpo = lockEl('set-lock-fpoff'), row = lockEl('set-lock-fp-row');
+  const can = (lockFpState === 'yes') && lockCryptoOk();
+  if(fpb) fpb.hidden = !(can && on && !has);
+  if(fpo) fpo.hidden = !(has && on);
+  if(row) row.hidden = !((can && on && !has) || (has && on));
+  const msg = lockEl('set-lock-msg');
+  if(msg){
+    msg.className = 'acc-msg' + (lockBoxNoteErr ? ' err' : '');
+    msg.textContent = lockBoxNote || '';
+  }
+}
+
+// ---- Окна замка ----
+// Одно окно на все случаи: включить, сменить код, выключить, вернуть доступ. Каждый раз
+// оно собирается заново, поэтому в разметке не бывает полей «не этого» состояния —
+// например, поля старого кода, когда кода ещё нет.
+function lockDialogOpen(html){
+  const old = lockEl('lock-modal'); if(old) old.remove();
+  const m = document.createElement('div');
+  m.className = 'modal-overlay'; m.id = 'lock-modal';
+  m.innerHTML = '<div class="modal" style="max-width:430px">'+html+'</div>';
+  document.body.appendChild(m);
+  // Крестик есть, а закрытия по фону нет: сюда приходят ради кода, и случайное нажатие
+  // мимо окна не должно оставлять человека в непонятном состоянии.
+  setTimeout(() => { const f = m.querySelector('input'); if(f) f.focus(); }, 40);
+  return m;
+}
+function lockDialogClose(){ const m = lockEl('lock-modal'); if(m) m.remove(); }
+function lockDialogMsg(text, isErr){
+  const el = lockEl('lock-msg-box');
+  if(!el) return;
+  el.className = 'acc-msg' + (isErr ? ' err' : '');
+  el.textContent = text || '';
+}
+function lockIn(id){ return String((lockEl(id) || {}).value || '').trim(); }
+function lockRaw(id){ return String((lockEl(id) || {}).value || ''); }
+function lockCodeFields(){
+  return '<div class="set-group"><label class="set-lbl" for="lock-new">Новый код</label>'+
+      '<input class="set-in" id="lock-new" type="password" inputmode="numeric" autocomplete="new-password" maxlength="'+LOCK_MAX_DIGITS+'"></div>'+
+    '<div class="set-group"><label class="set-lbl" for="lock-rep">Повтори код</label>'+
+      '<input class="set-in" id="lock-rep" type="password" inputmode="numeric" autocomplete="new-password" maxlength="'+LOCK_MAX_DIGITS+'"></div>';
+}
+function lockNewCodeProblem(a, b){
+  const code = String(a || '');
+  if(!/^[0-9]+$/.test(code)) return 'Код — только цифры.';
+  if(code.length < LOCK_MIN_DIGITS) return 'Код короче ' + LOCK_MIN_DIGITS + ' цифр не годится: такой подберут.';
+  if(code.length > LOCK_MAX_DIGITS) return 'Код длиннее ' + LOCK_MAX_DIGITS + ' цифр — его не запомнить.';
+  if(code !== String(b || '')) return 'Коды не совпали.';
+  return '';
+}
+// Соль своя на каждую установку кода, хеш — от соли и кода. Ни сам код, ни что-либо,
+// из чего его можно собрать, в хранилище не попадает: длина нужна только для числа
+// точек на экране входа.
+async function lockStoreNewCode(code){
+  const salt = lockB64(lockRandom(16));
+  const hash = await lockHash(code, salt, LOCK_ITER);
+  lockSave({on:true, salt:salt, hash:hash, iter:LOCK_ITER, digits:String(code).length, fails:0, until:0});
+}
+async function lockSaveNew(){
+  const a = lockIn('lock-new'), b = lockIn('lock-rep');
+  const bad = lockNewCodeProblem(a, b);
+  if(bad){ lockDialogMsg(bad, true); return; }
+  if(!lockCryptoOk()){ lockDialogMsg('Браузер не даёт Web Crypto — код сохранить нечем.', true); return; }
+  lockDialogMsg('Считаю хеш…');
+  try{ await lockStoreNewCode(a); }
+  catch(e){ lockDialogMsg('Не получилось сохранить код.', true); return; }
+  lockDialogClose();
+  renderLockBox();
+  // Сюда приходят и с экрана кода («Забыл код»): сохранили новый код — значит, внутрь.
+  if(lockActive()){ showToast('Новый код задан'); lockUnlock(); return; }
+  showToast('Замок включён');
+}
+function lockEnable(){
+  if(!lockCryptoOk()){ showToast('Здесь код поставить нельзя: нет Web Crypto', 'warn'); renderLockBox(); return; }
+  if(lockOn()){ renderLockBox(); return; }
+  lockDialogOpen(
+    '<h3>🔒 Включить замок</h3>'+
+    '<p class="set-lead">Код будут спрашивать при открытии приложения и после двух минут в фоне. '+
+      'В хранилище лягут только соль и хеш — самого кода там не будет.</p>'+
+    lockCodeFields()+
+    '<p class="set-hint">Забудешь код — внутрь пустит пароль от аккаунта Firebase. Записи при этом не стираются.</p>'+
+    '<div class="acc-msg" id="lock-msg-box"></div>'+
+    '<div class="set-btns">'+
+      '<button class="btn btn-outline" type="button" onclick="lockDialogClose()">Отмена</button>'+
+      '<button class="btn btn-primary" type="button" onclick="lockSaveNew()">Включить</button>'+
+    '</div>');
+}
+function lockChange(){
+  if(!lockOn()){ renderLockBox(); return; }
+  lockDialogOpen(
+    '<h3>🔒 Сменить код</h3>'+
+    '<p class="set-lead">Сначала текущий код, потом новый. Соль и хеш пересчитаются заново — старый код перестанет подходить.</p>'+
+    '<div class="set-group"><label class="set-lbl" for="lock-old">Текущий код</label>'+
+      '<input class="set-in" id="lock-old" type="password" inputmode="numeric" autocomplete="off" maxlength="'+LOCK_MAX_DIGITS+'"></div>'+
+    lockCodeFields()+
+    '<div class="acc-msg" id="lock-msg-box"></div>'+
+    '<div class="set-btns">'+
+      '<button class="btn btn-outline" type="button" onclick="lockDialogClose()">Отмена</button>'+
+      '<button class="btn btn-primary" type="button" onclick="lockChangeDo()">Сохранить</button>'+
+    '</div>');
+}
+async function lockChangeDo(){
+  const old = lockIn('lock-old');
+  if(!old){ lockDialogMsg('Введи текущий код.', true); return; }
+  const a = lockIn('lock-new'), b = lockIn('lock-rep');
+  const bad = lockNewCodeProblem(a, b);
+  if(bad){ lockDialogMsg(bad, true); return; }
+  lockDialogMsg('Проверяю код…');
+  if(!(await lockVerify(old))){ lockDialogMsg('Текущий код не подошёл.', true); return; }
+  try{ await lockStoreNewCode(a); }
+  catch(e){ lockDialogMsg('Не получилось сохранить код.', true); return; }
+  lockDialogClose();
+  showToast('Код изменён');
+  renderLockBox();
+}
+function lockDisable(){
+  if(!lockOn()){ renderLockBox(); return; }
+  lockDialogOpen(
+    '<h3>🔒 Выключить замок</h3>'+
+    '<p class="set-lead">Введи текущий код. Записи останутся на месте: замок закрывает экран, а не данные.</p>'+
+    '<div class="set-group"><label class="set-lbl" for="lock-old">Текущий код</label>'+
+      '<input class="set-in" id="lock-old" type="password" inputmode="numeric" autocomplete="off" maxlength="'+LOCK_MAX_DIGITS+'"></div>'+
+    '<div class="acc-msg" id="lock-msg-box"></div>'+
+    '<div class="set-btns">'+
+      '<button class="btn btn-outline" type="button" onclick="lockDialogClose()">Отмена</button>'+
+      '<button class="btn btn-primary" type="button" onclick="lockDisableDo()">Выключить</button>'+
+    '</div>'+
+    '<div class="set-btns" style="margin-top:10px">'+
+      '<button class="btn btn-outline btn-sm" type="button" onclick="lockRecover(\'off\')">Код забыт — подтвердить паролем от аккаунта</button>'+
+    '</div>');
+}
+async function lockDisableDo(){
+  const old = lockIn('lock-old');
+  if(!old){ lockDialogMsg('Введи текущий код.', true); return; }
+  lockDialogMsg('Проверяю код…');
+  if(!(await lockVerify(old))){ lockDialogMsg('Код не подошёл.', true); return; }
+  lockWipe();
+  lockDialogClose();
+  showToast('Замок выключен');
+  renderLockBox();
+}
+
+// ---- Возврат доступа ----
+// Единственный путь внутрь без кода — подтвердить личность паролем от аккаунта
+// Firebase: приложение повторно входит тем же адресом (это и есть переавторизация), и
+// только после этого человек задаёт новый код. Ни один шаг здесь не трогает записи:
+// дневник, замеры, план и питание остаются как были.
+//
+// Почему нельзя «просто сбросить замок кнопкой»: тогда замок не защищал бы ни от чего —
+// его снял бы первый, кто взял телефон. Поэтому проверка личности обязательна, а без
+// аккаунта пути внутрь нет вовсе, и приложение говорит об этом прямо, а не стирает
+// записи «чтобы начать заново».
+async function lockReauth(mail, pass){
+  const j = await authRequest(AUTH_URL + 'signInWithPassword?key=' + encodeURIComponent(SYNC_CFG.apiKey),
+    {email: mail, password: pass, returnSecureToken: true});
+  const uid = String(j.localId || '');
+  const mine = String(auth.uid || '');
+  // Аккаунт обязан быть тем же, что владеет записями на устройстве. Без этой сверки
+  // чужой человек завёл бы себе аккаунт в Firebase и снял замок с чужого телефона.
+  const seen = dataOwner(loadData()) || ownerSeen() || lastUidOf();
+  if(mine && uid !== mine)
+    throw new Error('Это пароль от другого аккаунта: записи на устройстве принадлежат не ему.');
+  if(!mine && seen && uid !== seen)
+    throw new Error('Записи на устройстве принадлежат другому аккаунту — замок снимет только он.');
+  if(!mine && !seen)
+    throw new Error('У этих записей нет аккаунта, которому можно предъявить пароль. Вернуть доступ без кода нечем — но и стирать ничего не нужно.');
+  authTakeResult(j, mail);   // обычный вход: токен обновляется, пароль нигде не сохраняется
+  return true;
+}
+function lockRecover(next){
+  const mode = (next === 'off') ? 'off' : 'set';
+  const signed = signedIn();
+  const fields = signed
+    ? '<p class="set-hint" style="margin:0 0 10px">Аккаунт: <b>'+pfEsc(auth.email || '')+'</b></p>'+
+      '<div class="set-group"><label class="set-lbl" for="lock-acc-pass">Пароль от аккаунта</label>'+
+        '<input class="set-in" id="lock-acc-pass" type="password" autocomplete="current-password"></div>'
+    : '<div class="set-group"><label class="set-lbl" for="lock-acc-mail">Почта аккаунта</label>'+
+        '<input class="set-in" id="lock-acc-mail" type="email" inputmode="email" autocomplete="email"></div>'+
+      '<div class="set-group"><label class="set-lbl" for="lock-acc-pass">Пароль</label>'+
+        '<input class="set-in" id="lock-acc-pass" type="password" autocomplete="current-password"></div>';
+  lockDialogOpen(
+    '<h3>🔑 Вернуть доступ</h3>'+
+    '<p class="set-lead">Путь внутрь без кода — пароль от аккаунта, под которым записи уехали в облако. '+
+      'Дневник, замеры, план и питание останутся на месте: замок закрывает экран, а не данные.</p>'+
+    fields+
+    '<div class="acc-msg" id="lock-msg-box"></div>'+
+    '<div class="set-btns">'+
+      '<button class="btn btn-outline" type="button" onclick="lockDialogClose()">Отмена</button>'+
+      '<button class="btn btn-primary" type="button" onclick="lockRecoverDo(\''+mode+'\')">Подтвердить</button>'+
+    '</div>'+
+    '<p class="set-hint">Записи не стираются ни на одном из шагов — ни при неверном пароле, ни при верном.</p>');
+}
+async function lockRecoverDo(next){
+  const mail = signedIn() ? String(auth.email || '') : lockIn('lock-acc-mail');
+  const pass = lockRaw('lock-acc-pass');
+  if(!mail || mail.indexOf('@') < 1){ lockDialogMsg('Введи почту аккаунта.', true); return; }
+  if(!pass){ lockDialogMsg('Введи пароль.', true); return; }
+  if(!lockCryptoOk()){ lockDialogMsg('Браузер не даёт Web Crypto — новый код сохранить нечем.', true); return; }
+  lockDialogMsg('Проверяю пароль…');
+  try{
+    await lockReauth(mail, pass);
+  }catch(e){
+    lockDialogMsg(String((e && e.message) || 'Не получилось проверить пароль.'), true);
+    return;
+  }
+  lockDialogClose();
+  if(next === 'off'){
+    lockWipe();
+    renderLockBox();
+    showToast('Личность подтверждена, замок выключен');
+    if(lockActive()) lockUnlock();
+    return;
+  }
+  showToast('Личность подтверждена — задай новый код');
+  lockDialogOpen(
+    '<h3>🔑 Новый код</h3>'+
+    '<p class="set-lead">Личность подтверждена. Задай новый код — старый больше не подойдёт, записи не тронуты.</p>'+
+    lockCodeFields()+
+    '<div class="acc-msg" id="lock-msg-box"></div>'+
+    '<div class="set-btns"><button class="btn btn-primary" type="button" onclick="lockSaveNew()">Сохранить код</button></div>');
+}
+
+lockInit();
+
 // ==================== INIT ====================
 applyTheme(currentTheme());
 refreshPlans();
@@ -11240,6 +13113,9 @@ initDashMeals();
 // Общее правило окон: следим за разметкой с самого начала, чтобы ни одно окно
 // (знакомство, список покупок, настройки) не отпускало фон без запрета прокрутки.
 pfWatchOverlays();
+// Зальные удобства на старте: снимаем чужой будильник «отдых закончился», если
+// приложение закрыли во время отдыха — в системе он остался бы звонить не к месту.
+pfGymStartup();
 
 // Periodic refresh
 setInterval(()=>{if(document.getElementById('page-dashboard').classList.contains('active'))renderDashboard();},30000);
@@ -13419,7 +15295,8 @@ const TOUR_SERIES = [
     { target:'.dashboard-lower', text:'План на сегодня: тренировка или день отдыха. Отсюда можно сразу открыть тренировку или записать приём пищи.' },
     { target:'.dashboard-metrics', text:'Здесь видно, сколько тренировок уже отмечено на неделе, и что показывают замеры: талия, жировая масса, сколько осталось до цели.' },
     { target:'#quick-weight', text:'Вес и талию можно внести прямо отсюда: заполни поля и нажми «Сохранить». Дальше они показываются в сводке выше — из замеров и живёт вся Главная.' },
-    { target:'#sync-indicator', text:'Круглая кнопка справа — обновление приложения. Когда выйдет новая версия, на ней загорится точка: нажми, чтобы скачать.' }
+    { target:'#sync-indicator', text:'Круглая кнопка справа — обновление приложения. Когда выйдет новая версия, на ней загорится точка: нажми, чтобы скачать.' },
+    { target:'#week-head', text:'«Итоги недели»: средние калории и БЖУ за последние 7 дней, сколько дней были записи о еде, как изменился вес и сколько тренировок отмечено. Если вес две недели стоит на месте, здесь появится подсказка, что проверить.' }
   ]},
   { id:'nutrition', tab:'nutrition', title:'Питание', steps:[
     { target:'#fd-search', text:'Дневник питания начинается с поиска: начни вводить название продукта — калории и белок посчитаются по базе, дальше останется выбрать приём пищи.' },
@@ -13477,6 +15354,7 @@ const TOUR_SERIES = [
     { target:'#set-body', text:'Обхваты нужны для процента жира и ИМТ. Мерить нечего — оставь пустым: будет прочерк, а не выдуманное число.' },
     { target:'#set-activity', text:'Активность влияет на норму. Нормы калорий и белка можно не трогать — посчитаются сами.' },
     { target:'#accountBlock', text:'Аккаунт и синхронизация: войди, чтобы записи пережили смену телефона, — с компьютера будет видно те же данные, а вручную можно отправить их в облако.' },
+    { target:'#set-lock', text:'Замок закрывает дневник кодом: его спросят при открытии приложения и после двух минут в фоне. Хранятся только соль и хеш, а отпечаток работает там, где устройство его даёт. Забудешь код — внутрь пустит пароль от аккаунта, и записи при этом не стираются.' },
     { target:'#set-theme', text:() => 'Темы: здесь их '+(Object.keys(THEMES).length)+'. Ночная, светлая и «Вайс-Сити» открыты сразу, остальные — за достижения, и у закрытой видно условие.' },
     { target:'#set-save', text:'Сохрани изменения — без этого они не применятся. Напоминания о тренировке работают только в приложении для Android и только когда разрешишь уведомления.' }
   ]}

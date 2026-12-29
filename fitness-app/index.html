@@ -2054,6 +2054,13 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
     align-items:center;justify-content:center;overflow-y:auto;overscroll-behavior:contain;
     padding:calc(14px + var(--sat)) calc(14px + var(--sar)) calc(14px + var(--sab)) calc(14px + var(--sal))}
   html[data-lock="1"] .lock-screen{display:flex}
+  /* Под замком на весь узел приложения ставится inert и aria-hidden="true": тогда
+     содержимое дневника не попадает ни в дерево доступности (его не читает TalkBack),
+     ни в обход клавишей Tab, ни под Enter. Атрибуты ставит код замка при показе и
+     снимает при входе — см. «ЗАМОК: ЧТО ВИДИТ ЭКРАННЫЙ ДИКТОР».
+     display:contents — чтобы узел не добавил ни строки, ни прослойки в раскладку:
+     пункты меню, разделы и всплывающие окна лежат в нём как лежали. */
+  #app{display:contents}
   .lock-card{width:100%;max-width:330px;margin:auto;background:var(--surface);border:1px solid var(--border);
     border-radius:var(--radius-lg);padding:20px 18px 16px;box-shadow:var(--shadow-lg);text-align:center}
   .lock-mark{font-size:26px;line-height:1;margin-bottom:8px}
@@ -2109,7 +2116,7 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
      которую ставит скрипт в <head>. Клавиатура и точки для цифр строятся скриптом
      (см. «ЗАМОК: КОД И ОТПЕЧАТОК»): их вид зависит от того, сколько цифр в коде. -->
 <div class="lock-screen" id="lock-screen" role="dialog" aria-modal="true" aria-labelledby="lock-title">
-  <div class="lock-card">
+  <div class="lock-card" id="lock-card" tabindex="-1">
     <div class="lock-mark" aria-hidden="true">🔒</div>
     <h2 class="lock-title" id="lock-title">Дневник закрыт</h2>
     <p class="lock-sub" id="lock-sub">Введи код, чтобы открыть записи.</p>
@@ -2125,6 +2132,9 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
 
 <div class="offline-badge" id="offline-badge">📴 Офлайн — данные сохраняются на устройстве</div>
 
+<!-- Полоски «Установить» и «Вышла новая версия» стоят рядом с узлом приложения, а не
+     внутри него: обе они про оболочку, а не про дневник. Замок закрывает и их — по
+     именам, в lockMaskNodes() (см. «ЗАМОК: ЧТО ВИДИТ ЭКРАННЫЙ ДИКТОР»). -->
 <div class="install-banner" id="install-banner">
   <div class="ib-icon"><img src="icons/icon-192.png" alt="PrimeFit"></div>
   <div class="ib-text"><strong>Установить PrimeFit</strong><span>Иконка на рабочем столе, полный экран и работа без интернета.</span></div>
@@ -2143,9 +2153,17 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
   <button class="btn btn-primary btn-sm" id="update-btn">Скачать</button>
 </div>
 
+<!-- ==================== ПРИЛОЖЕНИЕ ====================
+     Всё, что показывает приложение, лежит в одном узле. Под замком на него ставится
+     inert и aria-hidden="true" (см. «ЗАМОК: ЧТО ВИДИТ ЭКРАННЫЙ ДИКТОР»): тогда
+     содержимое дневника не попадает ни в дерево доступности, ни в обход клавишей Tab.
+     Экран кода и его окна лежат ВНЕ этого узла — нарочно: они обязаны остаться
+     читаемыми и нажимаемыми. -->
+<div id="app">
+
   <!-- id у полоски — для обучающего тура: подсветить её целиком одним прямоугольником
        иначе нельзя, а три прямоугольника вместо одного читались бы как три разных шага. -->
-<nav id="main-nav" aria-label="Основная навигация">
+  <nav id="main-nav" aria-label="Основная навигация">
   <div class="logo"><div class="mark">⚡</div><div class="brand">Prime<span>Fit</span></div></div>
   <label class="search" id="nav-search-wrap" aria-label="Поиск по разделам"><svg class="ic s" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="nav-search" type="search" placeholder="Поиск разделов…" autocomplete="off"><kbd>/</kbd></label>
   <div class="search-empty" id="nav-search-empty">Разделы не найдены</div>
@@ -5934,8 +5952,11 @@ function onbRestoreShow(show){
     if(r) r.focus();
   }
 }
-// Письмо для смены пароля отправляет Firebase: приложению пароль знать не нужно,
-// и оно его нигде не хранит.
+// Письмо для смены пароля отправляет Firebase: сам сброс идёт на его стороне, и этому
+// вызову пароль не нужен. Но «нигде не хранит» было бы неправдой: если человек поставил
+// на экране знакомства галочку «Запомнить данные», почта и пароль лежат в хранилище
+// браузера (primefit_login) открытым текстом. Снять галочку и убрать сохранённое можно
+// и потом — в настройках, рядом с аккаунтом.
 async function onbPasswordReset(){
   const e = onbVal('onb-email-restore') || onbVal('onb-email');
   if(!e){ onbMsg('Введи почту — письмо со ссылкой придёт на неё', true); return; }
@@ -6288,6 +6309,7 @@ function accountBlock(){
         '<button class="btn btn-outline" type="button" onclick="accountSyncNow()">Синхронизировать</button>'+
         '<button class="btn btn-outline" type="button" onclick="accountSignOut()">Выйти</button>'+
       '</div>'+
+      accountSaveRow()+
       '<div class="acc-msg" id="acc-msg"></div></div>';
   }
   return '<div class="acc-box">'+
@@ -6299,7 +6321,88 @@ function accountBlock(){
       '<button class="btn btn-primary" type="button" onclick="accountSignIn()">Войти</button>'+
       '<button class="btn btn-outline" type="button" onclick="accountSignUp()">Создать аккаунт</button>'+
     '</div>'+
+    accountSaveRow()+
     '<div class="acc-msg" id="acc-msg"></div></div>';
+}
+// ---- Пароль на этом устройстве: помнить или нет ----
+// Галочка «Запомнить данные» есть на экране знакомства, но после знакомства снять её
+// было негде — а сохранённый пароль лежит в хранилище браузера открытым текстом, и
+// убрать его человек мог только очисткой данных приложения. Поэтому та же галочка
+// стоит и здесь, рядом с аккаунтом: снял — записи primefit_login нет.
+// Поставить галочку обратно приложение само не может: своего пароля оно не помнит,
+// поэтому спрашивает его и сохраняет только то, что человек ввёл сам.
+function accountSaveHint(){
+  if(savedLogin())
+    return 'Почта и пароль сохранены здесь открытым текстом: кто откроет хранилище браузера или его резервную копию, увидит пароль. Сними галочку — запись уберётся сейчас же.';
+  return 'Сейчас пароль на этом устройстве не сохранён: приложение помнит только сессию. Поставь галочку, если хочешь, чтобы поля входа были заполнены, — пароль придётся ввести.';
+}
+function accountSaveRow(){
+  return '<label class="wiz-check" for="acc-keep" style="margin-top:14px">'+
+    '<input type="checkbox" id="acc-keep"'+(savedLogin()?' checked':'')+' onchange="accountKeepPass(this.checked)">'+
+    '<span><b>Помнить пароль на этом устройстве</b>'+
+    '<span class="wc-sub" id="acc-keep-hint">'+accountSaveHint()+'</span></span></label>';
+}
+// Перерисовываем только галочку и её подпись: пересборка всего окна потеряла бы уже
+// введённое в полях (имя, замеры, нормы).
+function accountSaveRender(){
+  const box = document.getElementById('acc-keep');
+  const hint = document.getElementById('acc-keep-hint');
+  const saved = savedLogin();
+  if(box) box.checked = !!saved;
+  if(hint) hint.textContent = accountSaveHint();
+  return saved;
+}
+function accountKeepPass(on){
+  if(!on){
+    forgetLogin();                 // убрать сохранённое — это и есть «не сохранять»
+    accountSaveRender();
+    showToast('Пароль убран из хранилища');
+    return;
+  }
+  if(savedLogin()){ accountSaveRender(); return; }
+  accountSaveBoxOpen();            // пароля у приложения нет — спросим его у человека
+}
+function accountSaveBoxOpen(){
+  const old = document.getElementById('acc-save-modal'); if(old) old.remove();
+  const m = document.createElement('div');
+  m.className = 'modal-overlay'; m.id = 'acc-save-modal';
+  const mail = String(auth.email || '');
+  m.innerHTML = '<div class="modal" style="max-width:430px">'+
+    '<h3>🔐 Помнить пароль</h3>'+
+    '<p class="set-lead">Пароль ляжет в хранилище этого браузера открытым текстом — как и по галочке на экране '+
+      'знакомства. Удобно: поля входа будут заполнены. Рискованно: кто откроет хранилище или его резервную '+
+      'копию, увидит пароль.</p>'+
+    (mail ? '<p class="set-hint" style="margin:0 0 10px">Аккаунт: <b>'+pfEsc(mail)+'</b></p>' : '')+
+    '<div class="set-group"><label class="set-lbl" for="acc-save-mail">Почта</label>'+
+      '<input class="set-in" id="acc-save-mail" type="email" inputmode="email" autocomplete="email" value="'+pfEsc(mail)+'"></div>'+
+    '<div class="set-group"><label class="set-lbl" for="acc-save-pass">Пароль</label>'+
+      '<input class="set-in" id="acc-save-pass" type="password" autocomplete="current-password"></div>'+
+    '<div class="acc-msg" id="acc-save-msg"></div>'+
+    '<div class="set-btns">'+
+      '<button class="btn btn-outline" type="button" onclick="accountSaveBoxClose()">Отмена</button>'+
+      '<button class="btn btn-primary" type="button" onclick="accountSaveDo()">Сохранить</button>'+
+    '</div></div>';
+  document.body.appendChild(m);
+  setTimeout(() => { const f = document.getElementById('acc-save-pass'); if(f) f.focus(); }, 40);
+}
+function accountSaveBoxClose(){
+  const m = document.getElementById('acc-save-modal'); if(m) m.remove();
+  accountSaveRender();             // галочка возвращается к тому, что есть на самом деле
+}
+function accountSaveMsgs(text, isErr){
+  const el = document.getElementById('acc-save-msg');
+  if(!el) return;
+  el.className = 'acc-msg' + (isErr ? ' err' : '');
+  el.textContent = text || '';
+}
+function accountSaveDo(){
+  const mail = String((document.getElementById('acc-save-mail')||{}).value||'').trim();
+  const pass = String((document.getElementById('acc-save-pass')||{}).value||'');
+  if(!mail || mail.indexOf('@') < 1){ accountSaveMsgs('Введи почту аккаунта.', true); return; }
+  if(!pass){ accountSaveMsgs('Введи пароль.', true); return; }
+  saveLogin(mail, pass);
+  accountSaveBoxClose();
+  showToast('Пароль сохранён на этом устройстве');
 }
 function accountMsg(text, isErr){
   const el = document.getElementById('acc-msg');
@@ -12494,6 +12597,30 @@ const LOCK_HIDDEN_MS = 2 * 60 * 1000;
 // код со скоростью нажатий, но и не должен навсегда запереть дневник из-за чужой
 // шалости с экраном входа. Пауза растёт и упирается в пять минут; лежит она в том же
 // хранилище, поэтому перезапуск приложения её не снимает.
+//
+// Почему одного срока по настенным часам (until = сейчас + пауза) мало. Системное время
+// — не защита, а подсказка: человек с телефоном в руках переводит часы на десять минут
+// вперёд, и записанный срок «наступает» мгновенно, а попытки продолжаются. Поэтому
+// рядом лежат два счёта, к переводу часов невосприимчивых:
+//   • fails — сколько раз подряд ошиблись. Только растёт; обнуляют его лишь верный код
+//     и подтверждение личности паролем от аккаунта;
+//   • pauseMs и served — сколько паузы требуется отсчитать и сколько уже отсчитано
+//     монотонными часами страницы (performance.now идёт от загрузки страницы и
+//     системного времени не спрашивает). Отсчитанное лежит в самой записи замка,
+//     поэтому перезапуск счёт не обнуляет: закрыл приложение посреди паузы — дождись
+//     её остаток на экране кода.
+// Пауза кончается, только когда истекли оба срока: настенный и отсчитанный.
+//
+// Что остаётся невозможным на стороне страницы. «Наибольшее виденное время» здесь не
+// помощник: перевод часов вперёд поднимает и его, поэтому отличить прыжок от честно
+// прошедших десяти минут по настенным часам нельзя в принципе. Независимый счётчик
+// времени ровно один — монотонный, и идёт он, только пока страница жива: про время,
+// когда телефон был выключен, в нём нет ничего. И главное: у кого в руках устройство с
+// отладкой, тот и есть владелец. Он поправит запись замка прямо в хранилище (fails,
+// served, until), подменит функцию в консоли или снимет код — и никакая проверка внутри
+// страницы этого не заметит, потому что сама страница и есть то, что он правит. Замок
+// про чужой взгляд на телефон, а не про защиту от владельца; поэтому дальше и не
+// написано «обойти невозможно».
 const LOCK_FREE_TRIES = 5;
 const LOCK_PAUSES = [30000, 60000, 120000, 240000, 300000];
 
@@ -12503,10 +12630,12 @@ let lockNote = '', lockNoteErr = false;
 let lockBusy = false;       // проверка уже идёт: второе нажатие не считаем за попытку
 let lockHiddenAt = 0;       // когда приложение ушло в фон
 let lockTick = null;        // обратный отсчёт паузы
+let lockMonoAt = null;      // опора монотонного счёта паузы в этой странице
 let lockFpState = 'unknown';// 'yes' | 'no' | 'unknown' — что ответила система
 let lockBoxNote = '', lockBoxNoteErr = false;
 
 function lockEl(id){ return document.getElementById(id); }
+function lockScreenEl(){ return lockEl('lock-screen'); }
 function lockRec(){
   try{
     const r = JSON.parse(localStorage.getItem(LOCK_KEY) || 'null');
@@ -12567,9 +12696,61 @@ async function lockVerify(code){
   try{ return (await lockHash(code, r.salt, r.iter)) === String(r.hash); }
   catch(e){ return false; }
 }
+// Монотонные часы страницы: идут от загрузки, системного времени не спрашивают — то
+// есть перевод часов их не двигает. Единственное, чего в них нет, — времени, когда
+// страница была закрыта; поэтому отсчитанное мы не держим в памяти, а пишем в запись.
+function lockMonoNow(){
+  try{
+    const t = performance.now();
+    return (typeof t === 'number' && isFinite(t) && t >= 0) ? t : 0;
+  }catch(e){ return 0; }
+}
+// Отсчитываем паузу монотонными часами и кладём отсчитанное в запись замка. Опорная
+// точка (lockMonoAt) живёт только в этой странице: после перезагрузки она берётся
+// заново, а накопленное (served) читается из хранилища и не теряется.
+function lockPauseServe(){
+  const r = lockRec(); if(!r) return;
+  const until = Number(r.until) || 0;
+  if(!(until > 0)){ lockMonoAt = null; return; }   // паузы нет — отсчитывать нечего
+  let need = Math.max(0, Number(r.pauseMs) || 0);
+  let done = Math.max(0, Number(r.served) || 0);
+  const patch = {};
+  if(!(need > 0)){
+    // Запись паузы от прежней версии: длины шага в ней нет, есть только срок по
+    // настенным часам. Берём в длину то, что в ней осталось (не больше самого
+    // длинного шага), и тут же перезаписываем запись в новом виде — один раз.
+    need = Math.min(Math.max(0, until - Date.now()), LOCK_PAUSES[LOCK_PAUSES.length - 1]);
+    done = 0;
+    patch.pauseMs = need; patch.served = 0;
+  }
+  const now = lockMonoNow();
+  if(lockMonoAt === null) lockMonoAt = now;        // первая опора в этой странице
+  else {
+    const delta = now - lockMonoAt;
+    lockMonoAt = now;
+    if(delta > 0 && done < need) patch.served = Math.min(need, done + delta);
+  }
+  if(Object.keys(patch).length) lockSave(patch);
+}
+// Верный код и подтверждение личности снимают паузу целиком — и настенный срок, и
+// монотонный счёт. Второе обязательно: без него отсчитанное осталось бы в записи.
+function lockClearFails(){ lockSave({fails: 0, until: 0, pauseMs: 0, served: 0}); lockMonoAt = null; }
+// Остаток паузы — наибольшее из двух: срок по настенным часам (он переживает
+// перезапуск и верен, пока часы честные) и остаток по монотонному счёту (он верен при
+// любых часах, но только внутри живой страницы). Настенный срок ограничен длиной шага:
+// перевод часов назад не должен растягивать паузу на часы.
 function lockPauseLeft(){
   const r = lockRec(); if(!r) return 0;
-  return Math.max(0, Number(r.until || 0) - Date.now());
+  const until = Number(r.until) || 0;
+  if(!(until > 0)) return 0;                       // паузы нет вовсе
+  lockPauseServe();
+  const rec = lockRec() || r;
+  const need = Math.max(0, Number(rec.pauseMs) || 0);
+  const done = Math.max(0, Number(rec.served) || 0);
+  const mono = Math.max(0, need - done);
+  const wallRaw = Math.max(0, until - Date.now());
+  const wall = Math.min(wallRaw, need > 0 ? need : wallRaw);
+  return Math.max(wall, mono);
 }
 // Сколько попыток осталось до паузы. Число показываем человеку: «осталось попыток: 3»
 // понятнее, чем четыре молчаливых «неверный код» подряд.
@@ -12584,7 +12765,13 @@ function lockRegisterFail(){
   // Пауза после каждой пятой неудачи: 30 с, минута, две, четыре, дальше пять минут.
   if(fails % LOCK_FREE_TRIES === 0){
     const step = Math.min(LOCK_PAUSES.length, Math.floor(fails / LOCK_FREE_TRIES)) - 1;
-    patch.until = Date.now() + LOCK_PAUSES[Math.max(0, step)];
+    const stepMs = LOCK_PAUSES[Math.max(0, step)];
+    // Два независимых срока: настенный (until) и монотонный (pauseMs — сколько всего
+    // надо отсчитать). Новый шаг отсчитывается с нуля.
+    patch.pauseMs = stepMs;
+    patch.served = 0;
+    patch.until = Date.now() + stepMs;
+    lockMonoAt = null;
   }
   lockSave(patch);
   return fails;
@@ -12659,6 +12846,135 @@ function lockKey(k){
   lockWrong = false;
   lockPaint();
 }
+// ---- Замок: что видит экранный диктор и что делает клавиатура ----
+// Замок закрывал картинку, но не данные: под ним продолжали отрисовываться разделы, и
+// содержимое дневника (вес, еда, записки) оставалось в дереве доступности — программа
+// чтения с экрана читала его, не зная кода. Клавиатура добиралась до кнопок приложения
+// и нажимала их: Enter под замком открывал другое число и менял состояние.
+//
+// Закрываем это тремя вещами, и только они вместе дают «не читается и не нажимается»:
+//   1. inert и aria-hidden="true" на узлах приложения. inert убирает узел и из дерева
+//      доступности, и из обхода фокусом, и из нажатий — это ровно то, чего не хватало.
+//      aria-hidden оставлен рядом вторым замком: он снимает содержимое с чтения и там,
+//      где inert не сработал бы (старая оболочка).
+//   2. Перехват Tab и быстрых клавиш на входе в документ: обход не должен выводить за
+//      экран кода ни вперёд, ни назад, а «/» (поиск разделов) под замком не нужен.
+//   3. Фокус уводится на карточку замка, а при входе возвращается в приложение.
+// Живое состояние приложения при этом не трогается: ни данных, ни отрисовки — только
+// два атрибута, поэтому после входа всё на месте (см. проверки 5 и 11 набора замка).
+//
+// Что именно закрывается. Не только сам узел приложения (#app), но и полоски
+// «Установить» и «Вышла новая версия»: они лежат рядом с ним в теле страницы. Записи
+// человека в них не показываются, но пока замок на экране, приложение молчит целиком.
+// Живые знаки замка (data-lock-mask на время работы) и опознавательный знак
+// «здесь уже стоял inert/aria-hidden» возвращаются при входе как были: если окно было
+// спрятано от диктора нарочно, оно снова окажется спрятанным.
+function lockMaskNodes(){
+  const out = [];
+  ['app', 'install-banner', 'update-banner'].forEach(id => {
+    const el = lockEl(id);
+    if(el) out.push(el);
+  });
+  if(!out.length) out.push(...[...document.querySelectorAll('body > *')].filter(lockScreenHas));
+  return out;
+}
+function lockMaskApply(){
+  lockMaskNodes().forEach(el => {
+    if(el.dataset.lockMask !== '1'){
+      const had = [];
+      if(el.hasAttribute('inert')) had.push('inert');
+      if(el.hasAttribute('aria-hidden')) had.push('aria-hidden:' + el.getAttribute('aria-hidden'));
+      el.dataset.lockMaskHad = had.join(' ');
+      el.dataset.lockMask = '1';
+    }
+    el.setAttribute('inert', '');
+    el.setAttribute('aria-hidden', 'true');
+  });
+}
+function lockMaskClear(){
+  document.querySelectorAll('[data-lock-mask="1"]').forEach(el => {
+    const had = String(el.dataset.lockMaskHad || '').split(' ').filter(Boolean);
+    el.removeAttribute('inert');
+    el.removeAttribute('aria-hidden');
+    had.forEach(part => {
+      if(part === 'inert') el.setAttribute('inert', '');
+      else if(part.indexOf('aria-hidden:') === 0) el.setAttribute('aria-hidden', part.slice('aria-hidden:'.length));
+    });
+    delete el.dataset.lockMask;
+    delete el.dataset.lockMaskHad;
+  });
+}
+// На какой узел навести фокус при появлении замка: карточка с кодом, а если карточки
+// ещё нет — сам экран. tabindex="-1" на карточке стоит в разметке: без него фокус
+// впервые попадает внутрь только после Tab, а до этого между приложением и замком
+// остаётся щель.
+function lockFocus(){
+  const card = lockEl('lock-card');
+  const screen = lockScreenEl();
+  const target = (card && card.getBoundingClientRect().width > 1) ? card : screen;
+  try{ if(target && typeof target.focus === 'function') target.focus({preventScroll: true}); }catch(e){}
+}
+// Кто из замка: экран кода и его окна. Только им разрешено брать фокус и клавиши, пока
+// замок на экране. Всё остальное в документе — приложение: под замком оно и помечено
+// inert, и клавиш не получает.
+function lockScreenHas(el){
+  const screen = lockScreenEl(), modal = lockEl('lock-modal');
+  return !!el && !!((screen && screen.contains(el)) || (modal && modal.contains(el)));
+}
+// Куда можно навести фокус внутри замка — тем же правилом, что и обход браузера.
+function lockFocusables(){
+  const screen = lockScreenEl();
+  if(!screen) return [];
+  const sel = 'button,[href],input,select,textarea,[tabindex]';
+  try{
+    return [...screen.querySelectorAll(sel)].filter(el => {
+      if(el.hasAttribute('disabled')) return false;
+      if(el.hidden) return false;
+      if(el.closest('[hidden]')) return false;
+      if(el.getAttribute('aria-hidden') === 'true') return false;
+      try{ return getComputedStyle(el).visibility !== 'hidden'; }catch(e){ return true; }
+    });
+  }catch(e){ return []; }
+}
+// Enter, пробел и «/» под замком — не команды приложения. Обход фокуса (Tab и Shift+Tab)
+// не выпускаем за экран кода: если бы он вышел, следующее нажатие попало бы в кнопку
+// приложения. Слушаем на входе в документ (capture): обработчики приложения стоят на
+// самом документе, и на всплытии нашлись бы не раньше их.
+function lockKeyGuard(e){
+  if(!e || !lockActive()) return;
+  if(!lockScreenHas(e.target)){
+    // Клавишу не отдаём приложению. Цель бывает и вне замка, если фокус остался в
+    // приложении с прошлого раза или пришёл от чужого кода.
+    if(e.target && typeof e.target.blur === 'function'){ try{ e.target.blur(); }catch(err){} }
+    lockFocus();
+    if(!e.metaKey && !e.ctrlKey && !e.altKey) e.preventDefault();
+    return;
+  }
+  if((e.key === 'Tab' || e.key === 'F6') && !e.metaKey && !e.ctrlKey && !e.altKey){
+    const list = lockFocusables();
+    if(list.length === 1){
+      // Обходить нечего: держим единственную остановку, но за замок не выпускаем.
+      e.preventDefault();
+      try{ list[0].focus({preventScroll: true}); }catch(err){ list[0].focus(); }
+      return;
+    }
+    if(list.length > 1){
+      const current = document.activeElement;
+      const at = list.indexOf(current);
+      const next = e.shiftKey
+        ? (at <= 0 ? list.length - 1 : at - 1)
+        : (at < 0 || at >= list.length - 1 ? 0 : at + 1);
+      e.preventDefault();
+      try{ list[next].focus({preventScroll: true}); }catch(err){ list[next].focus(); }
+    }
+    return;
+  }
+  if(e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey){
+    e.preventDefault();
+    return;
+  }
+}
+document.addEventListener('keydown', lockKeyGuard, true);
 async function lockSubmit(){
   if(lockBusy) return;
   const code = lockDigits;
@@ -12666,7 +12982,7 @@ async function lockSubmit(){
   lockBusy = true;
   try{
     if(await lockVerify(code)){
-      lockSave({fails: 0, until: 0});
+      lockClearFails();
       lockUnlock();
       return;
     }
@@ -12684,17 +13000,23 @@ function lockShow(){
   if(lockActive()) return;
   lockDigits = ''; lockWrong = false; lockNote = ''; lockNoteErr = false;
   document.documentElement.setAttribute('data-lock', '1');
+  lockMaskApply();         // приложение перестаёт читаться и нажиматься
   lockPaint();
   lockPauseTick();
   pfScrollLockSync();      // под замком страница стоять не должна
+  lockFocus();             // фокус сразу в замке: снаружи не остаётся щели
 }
 function lockUnlock(){
   if(!lockActive()) return;
   document.documentElement.removeAttribute('data-lock');
   lockDigits = ''; lockWrong = false; lockNote = ''; lockNoteErr = false;
   if(lockTick){ clearInterval(lockTick); lockTick = null; }
+  lockMaskClear();         // приложение снова читается и нажимается
   lockPaint();
   pfScrollLockSync();
+  // Быстрый переход по адресу (?action=food) под замком не выполнялся нарочно:
+  // выполняем его теперь, когда замок снят, — иначе ссылка пропала бы молча.
+  if(typeof handleShortcut === 'function'){ try{ handleShortcut(); }catch(e){} }
 }
 // Возврат из фона: тот же экран, что и при открытии. Считаем по часам, а не по числу
 // пришедших событий: приложение могли усыпить, и кроме одного visibilitychange от него
@@ -12711,7 +13033,13 @@ function lockInit(){
   // Отметка на <html> могла остаться от прошлой сессии: замок сняли в другой вкладке
   // или запись испортилась. Тогда её надо снять, а не пугать человека зря.
   if(!lockOn() && lockActive()) document.documentElement.removeAttribute('data-lock');
-  if(lockActive()){ lockPaint(); lockPauseTick(); }
+  if(lockActive()){
+    lockPaint(); lockPauseTick();
+    // Экран кода уже на месте с первого кадра: закрываем приложение и уводим фокус
+    // в замок тем же путём, что и при возврате из фона.
+    lockMaskApply();
+    requestAnimationFrame(() => { if(lockActive()) lockFocus(); });
+  }
   document.addEventListener('visibilitychange', lockOnVisibility);
   window.addEventListener('pagehide', () => { lockHiddenAt = Date.now(); });
   pfScrollLockSync();
@@ -12775,7 +13103,7 @@ async function lockFpUnlock(){
       userVerification: 'required', timeout: 60000
     }});
     if(!assertion || !assertion.rawId) throw new Error('пустой ответ');
-    lockSave({fails: 0, until: 0});
+    lockClearFails();
     lockUnlock();
   }catch(e){
     lockSay(lockFpFailText(e), true);
@@ -12815,9 +13143,23 @@ function lockFpDisable(){
 }
 
 // ---- Строки и группа в настройках ----
+// ---- Включение замка только под аккаунтом ----
+// Почему так. Единственный путь внутрь без кода — подтвердить личность паролем от
+// аккаунта Firebase (см. «Возврат доступа»). Пока аккаунта нет, подтверждать нечем:
+// человек, забывший код, остался бы снаружи своих же записей навсегда, а окно включения
+// обещало бы путь, которого нет. Поэтому замок ставится только под входом, а без входа
+// приложение говорит об этом словами — и себя запереть не даёт.
+function lockEnableAllowed(){ return signedIn(); }
+function lockNoAccountText(){
+  return 'Сначала войди в аккаунт: без него замок ставить нельзя. Забудешь код — внутрь пустит только пароль '+
+         'от аккаунта, а подтверждать личность будет нечем, и записи останутся запертыми. '+
+         'Вход — в группе «Аккаунт и синхронизация», прямо выше.';
+}
 function lockHintText(){
   if(!lockCryptoOk())
     return 'Здесь код поставить нельзя: браузер не даёт Web Crypto, а хранить код открытым текстом приложение не станет.';
+  if(!lockOn() && !lockEnableAllowed())
+    return 'Пока выключено. Включить замок можно только под аккаунтом: если код забудешь, внутрь пустит пароль от аккаунта, а без него подтвердить личность нечем. Войди в аккаунт выше — и возвращайся сюда.';
   if(!lockOn())
     return 'Пока выключено: приложение открывается сразу с записями, как и раньше. Включи — и код спросят при открытии и после двух минут в фоне.';
   return 'Включено: код спрашивают при открытии приложения и после двух минут в фоне. Уведомления, таймер отдыха и удержание экрана работают как обычно — замок закрывает экран, а не приложение.';
@@ -12929,13 +13271,18 @@ function lockNewCodeProblem(a, b){
 async function lockStoreNewCode(code){
   const salt = lockB64(lockRandom(16));
   const hash = await lockHash(code, salt, LOCK_ITER);
-  lockSave({on:true, salt:salt, hash:hash, iter:LOCK_ITER, digits:String(code).length, fails:0, until:0});
+  lockMonoAt = null;
+  lockSave({on:true, salt:salt, hash:hash, iter:LOCK_ITER, digits:String(code).length, fails:0, until:0, pauseMs:0, served:0});
 }
 async function lockSaveNew(){
   const a = lockIn('lock-new'), b = lockIn('lock-rep');
   const bad = lockNewCodeProblem(a, b);
   if(bad){ lockDialogMsg(bad, true); return; }
   if(!lockCryptoOk()){ lockDialogMsg('Браузер не даёт Web Crypto — код сохранить нечем.', true); return; }
+  // То же условие второй раз: окно могло остаться открытым с прошлого раза, а вход —
+  // пропасть (выход в другой вкладке или в соседнем окне). Замок без аккаунта не
+  // заводим ни при каких обстоятельствах.
+  if(!lockOn() && !lockEnableAllowed()){ lockDialogMsg(lockNoAccountText(), true); return; }
   lockDialogMsg('Считаю хеш…');
   try{ await lockStoreNewCode(a); }
   catch(e){ lockDialogMsg('Не получилось сохранить код.', true); return; }
@@ -12948,6 +13295,10 @@ async function lockSaveNew(){
 function lockEnable(){
   if(!lockCryptoOk()){ showToast('Здесь код поставить нельзя: нет Web Crypto', 'warn'); renderLockBox(); return; }
   if(lockOn()){ renderLockBox(); return; }
+  // Без входа замок не ставим: путь внутрь при забытом коде — пароль от аккаунта, и
+  // без аккаунта он не работает. Окно с кодом здесь было бы обещанием, которого
+  // приложение не сдержит, поэтому объясняем словами и не открываем его вовсе.
+  if(!lockEnableAllowed()){ lockBoxSay(lockNoAccountText(), true); return; }
   lockDialogOpen(
     '<h3>🔒 Включить замок</h3>'+
     '<p class="set-lead">Код будут спрашивать при открытии приложения и после двух минут в фоне. '+
@@ -13039,12 +13390,35 @@ async function lockReauth(mail, pass){
     throw new Error('Записи на устройстве принадлежат другому аккаунту — замок снимет только он.');
   if(!mine && !seen)
     throw new Error('У этих записей нет аккаунта, которому можно предъявить пароль. Вернуть доступ без кода нечем — но и стирать ничего не нужно.');
-  authTakeResult(j, mail);   // обычный вход: токен обновляется, пароль нигде не сохраняется
+  // Обычный вход: обновляется токен, свой пароль приложение здесь не запоминает.
+  // Открытым текстом он лежит в хранилище только по галочке «Запомнить данные»: если
+  // она стояла, прежняя запись primefit_login остаётся как была — убрать её можно в
+  // настройках, рядом с аккаунтом.
+  authTakeResult(j, mail);
   return true;
 }
 function lockRecover(next){
   const mode = (next === 'off') ? 'off' : 'set';
   const signed = signedIn();
+  // Есть ли вообще аккаунт, которому можно предъявить пароль. Свой вход — да; «кто
+  // входил на этом устройстве» и владелец записей — тоже да: пароль от того же
+  // аккаунта подойдёт и без живой сессии.
+  const seen = dataOwner(loadData()) || ownerSeen() || lastUidOf();
+  if(!String(auth.uid || '') && !seen){
+    // Замок без аккаунта ставить теперь нельзя (см. lockEnable), но запись могла
+    // остаться от прежней версии, которая это разрешала. Показывать здесь поле для
+    // пароля было бы обманом: подтверждать личность нечем, и любой введённый пароль
+    // всё равно упрётся в отказ. Говорим как есть.
+    lockDialogOpen(
+      '<h3>🔑 Вернуть доступ</h3>'+
+      '<p class="set-lead">Подтвердить личность нечем: к этим записям не привязан ни один аккаунт, '+
+        'а пароль нужен именно от аккаунта.</p>'+
+      '<p class="set-hint">Замок закрывает только экран — дневник, замеры, план и питание остаются на месте. '+
+        'Внутрь можно войти отпечатком, если он был заведён; иначе придётся удалить данные приложения вместе с записями. '+
+        'Чтобы этого не случилось, замок теперь ставится только под аккаунтом.</p>'+
+      '<div class="set-btns"><button class="btn btn-outline" type="button" onclick="lockDialogClose()">Понятно</button></div>');
+    return;
+  }
   const fields = signed
     ? '<p class="set-hint" style="margin:0 0 10px">Аккаунт: <b>'+pfEsc(auth.email || '')+'</b></p>'+
       '<div class="set-group"><label class="set-lbl" for="lock-acc-pass">Пароль от аккаунта</label>'+
@@ -13231,9 +13605,12 @@ async function authSignUp(email, password){
     { email, password, returnSecureToken: true });
   return authTakeResult(j, email);
 }
-// Письмо для смены пароля. Ссылку присылает Firebase, приложению пароль знать
-// незачем — и хранить его оно не будет. Ответ приходит тем же словарём ошибок,
-// поэтому «такого адреса нет» человек видит по-русски, а не кодом EMAIL_NOT_FOUND.
+// Письмо для смены пароля. Ссылку присылает Firebase, и этому вызову пароль не нужен.
+// Отдельно и честно: «совсем не хранить пароль» приложение не обещает — по галочке
+// «Запомнить данные» он лежит в хранилище открытым текстом (primefit_login), и убрать
+// его можно в настройках рядом с аккаунтом (accountKeepPass). Ответ приходит тем же
+// словарём ошибок, поэтому «такого адреса нет» человек видит по-русски, а не кодом
+// EMAIL_NOT_FOUND.
 async function authPasswordReset(email){
   return authRequest(AUTH_URL + 'sendOobCode?key=' + encodeURIComponent(SYNC_CFG.apiKey),
     { requestType:'PASSWORD_RESET', email: email });
@@ -14457,6 +14834,11 @@ function installApp(){
 function handleShortcut(){
   const action = new URLSearchParams(location.search).get('action');
   if (!action) return;
+  // Пока замок на экране, быстрый переход не выполняется: ссылка ?action=food
+  // открывала раздел и окно записи еды поверх закрытого дневника, то есть работала
+  // в обход кода. Адрес не подчищаем — переход выполнится сразу после входа
+  // (lockUnlock зовёт этот же обработчик).
+  if (typeof lockActive === 'function' && lockActive()) return;
   if (action === 'food') { goToPage('nutrition'); setTimeout(() => { if (typeof openFoodEntry === 'function') openFoodEntry(); }, 320); }
   else if (action === 'training') goToPage('training');
   else if (action === 'progress') goToPage('progress');
@@ -15727,5 +16109,6 @@ showSettings = function(){
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tourInit);
 else tourInit();
 </script>
+</div><!-- /#app: конец всего, что закрывает замок -->
 </body>
 </html>

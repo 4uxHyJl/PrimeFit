@@ -57,6 +57,28 @@ const SIGNING = `    signingConfigs {
 
 function fail(msg){ console.error(msg); process.exit(1); }
 
+// Подпись читается Gradle'ом из окружения (см. SIGNING ниже). В выпускной сборке
+// эти переменные выдаются ровно двум шагам: тому, что распаковывает ключ, и тому,
+// что запускает assembleRelease. Если кто-нибудь однажды уберёт их из шага сборки
+// или снова вынесет на всю работу, ошибку надо показать здесь и сейчас: иначе
+// сборка дойдёт до packageRelease и упадёт там невнятным «SigningConfig "release"
+// is missing required property "storePassword"», а это самый конец прогона.
+// Тестовая сборка (assembleDebug) боевого ключа не получает вовсе — для неё
+// проверка не нужна и не делается.
+if (process.env.PF_REQUIRE_SIGNING === '1') {
+  const missing = ['PF_KEYSTORE_PATH', 'PF_STORE_PASSWORD', 'PF_KEY_ALIAS']
+    .filter(n => !String(process.env[n] || '').trim());
+  if (missing.length) {
+    fail('нет переменных подписи: ' + missing.join(', ') +
+         '. Они должны быть в окружении ЭТОГО шага (env у шага, а не у всей работы): ' +
+         'иначе пароли подписи увидели бы npm-зависимости и сторонние действия.');
+  }
+  if (!fs.existsSync(path.join(__dirname, '..', 'android', 'app', String(process.env.PF_KEYSTORE_PATH)))) {
+    fail('нет файла ключа android/app/' + process.env.PF_KEYSTORE_PATH +
+         ' — его распаковывает шаг «Ключ подписи из секретов»');
+  }
+}
+
 if (!fs.existsSync(GRADLE)) {
   fail('нет android/app/build.gradle — сначала `npx cap add android`');
 }

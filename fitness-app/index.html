@@ -1287,6 +1287,12 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
   .set-calc b{color:var(--accent)}
   .set-btns{display:flex;gap:10px;margin-top:20px}
   .set-btns .btn{flex:1;justify-content:center}
+  /* Вкладки настроек и «Сохранить» внизу окна: на вкладке «Приложение» список длинный,
+     а кнопка нужна с любой вкладки, поэтому она приклеена к низу прокручиваемого окна. */
+  .set-tabs{display:flex;width:100%;margin:0 0 16px}
+  .set-tabs .tab{flex:1;text-align:center;padding-left:6px;padding-right:6px}
+  .set-save-row{position:sticky;bottom:-26px;z-index:2;background:var(--surface);
+    margin-bottom:-26px;padding:12px 0 26px;border-top:1px solid var(--border)}
 
   /* ---------- Меню недели и список покупок ---------- */
   .mn-week{margin:0 0 10px;font-size:12.5px;color:var(--text2);line-height:1.6}
@@ -2178,24 +2184,11 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
         <div class="mini-stat"><span class="mini-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.4"/></svg></span><span class="mini-label">До цели</span><strong id="dash-remain">16.0 <small>кг</small></strong><span class="mini-note" id="dash-eta">~6–8 месяцев</span></div>
       </div>
     </div>
-    <!-- «Итоги недели»: подробная версия недельного счётчика и мини-показателей выше.
-         Стоит на Главной, а не за пунктом меню, ради подсказки о плато: она бесполезна
-         там, куда не заходят, а на первом экране попадается на глаза сама. Всё внутри
-         собирает renderWeekSummary() — пустых «нулей» и заглушек в разметке нет. -->
-    <div class="card week-card" id="week-summary"></div>
-
     <div class="dashboard-lower">
       <article class="workout-feature">
         <div class="feature-copy"><span class="feature-eyebrow">ПЛАН НА СЕГОДНЯ</span><h2 id="dash-workout-title">Тренировка</h2><p id="dash-workout-copy">Твой следующий шаг к цели — здесь.</p><button class="btn btn-feature" onclick="goToPage('training')">Открыть тренировку <span>→</span></button></div>
         <div class="feature-art" aria-hidden="true"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-ring">✦</div><div class="art-figure">🏃</div><div class="art-spark spark-one">✳</div><div class="art-spark spark-two">✦</div></div>
       </article>
-    </div>
-    <h2>📝 Быстрый ввод замеров</h2>
-    <div class="card" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
-      <div><label style="font-size:11px;color:var(--text2)">Вес (кг)</label><br><input type="number" id="quick-weight" step="0.1" placeholder="90.0" style="width:90px"></div>
-      <div><label style="font-size:11px;color:var(--text2)">Талия (см)</label><br><input type="number" id="quick-waist" step="0.5" placeholder="90" style="width:90px"></div>
-      <div><label style="font-size:11px;color:var(--text2)">Дата</label><br><input type="date" id="quick-date" style="width:140px"></div>
-      <button class="btn btn-primary" id="meas-save" onclick="addMeasurement()">💾 Сохранить</button>
     </div>
   </div>
 
@@ -2298,6 +2291,21 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
   <div class="section" id="page-progress">
     <h1>📈 Прогресс</h1>
     <p class="subtitle">История измерений и калорий</p>
+    <!-- Замеры и недельные итоги переехали сюда с Главной: это разбор, и смотрят его
+         здесь. Плитка раскрыта сразу — за ней на этот экран и заходят, — а подсказка
+         о плато живёт внутри и попадается на глаза вместе с замерами. -->
+    <details class="pf-tile" id="tile-progress" open>
+      <summary><span class="pf-name">📏 Замеры и итоги недели</span><span class="pf-sum" id="tile-progress-sum"></span></summary>
+      <div class="pf-body">
+        <div class="card week-card" id="week-summary"></div>
+        <div class="card" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+          <div><label style="font-size:11px;color:var(--text2)">Вес (кг)</label><br><input type="number" id="quick-weight" step="0.1" placeholder="90.0" style="width:90px"></div>
+          <div><label style="font-size:11px;color:var(--text2)">Талия (см)</label><br><input type="number" id="quick-waist" step="0.5" placeholder="90" style="width:90px"></div>
+          <div><label style="font-size:11px;color:var(--text2)">Дата</label><br><input type="date" id="quick-date" style="width:140px"></div>
+          <button class="btn btn-primary" id="meas-save" onclick="addMeasurement()">💾 Сохранить</button>
+        </div>
+      </div>
+    </details>
     <div class="chart-container"><canvas id="chart-weight"></canvas></div>
     <div class="chart-container"><canvas id="chart-waist"></canvas></div>
     <div class="chart-container"><canvas id="chart-cal"></canvas></div>
@@ -2953,7 +2961,14 @@ function themeSeenList(){
   const list = data && data.profile && data.profile.themeSeen;
   return Array.isArray(list) ? list.filter(x => typeof x === 'string') : [];
 }
-function themeDevMode(){ return !!(data && data.profile && data.profile.devMode); }
+// Панель разработчика видят только перечисленные здесь аккаунты: раньше её включала
+// галочка в профиле, и её мог поставить любой, кто дошёл до настроек.
+const DEV_EMAILS = ['gosha123434@gmail.com','rioway666@gmail.com'];
+function devEmail(){
+  const p = (data && data.profile) || {};
+  return String((auth && auth.email) || p.email || '').trim().toLowerCase();
+}
+function themeDevMode(){ return DEV_EMAILS.indexOf(devEmail()) >= 0; }
 // Тема доступна, если открыта сразу, уже заработана, выполнена прямо сейчас или
 // просто выбрана. Последнее важно: выбранную тему приложение не отбирает даже
 // после сезона — иначе человек остался бы с темой, которую нельзя вернуть.
@@ -6120,6 +6135,13 @@ function showSettings(firstRun){
     '<p class="set-lead">'+(firstRun
       ? 'Всё необязательно: пустые поля просто не будут показываться.'
       : 'Приложение берёт личные цифры только отсюда. Меняй когда угодно.')+'</p>'+
+    // Три вкладки: профиль с замерами, темы с фоном и всё остальное — про приложение.
+    // У знакомства вкладок нет: там три коротких шага и так.
+    '<div class="tabs set-tabs" id="set-tabs"'+(firstRun?' hidden':'')+'>'+
+      '<div class="tab active" data-set-tab="profile">Профиль и замеры</div>'+
+      '<div class="tab" data-set-tab="themes">Темы</div>'+
+      '<div class="tab" data-set-tab="app">Приложение</div></div>'+
+    '<div class="set-pane" data-set-pane="profile">'+
     '<div class="set-group"><label class="set-lbl" for="set-name">Имя</label>'+
       '<input class="set-in" id="set-name" type="text" placeholder="Как к тебе обращаться" value="'+pfEsc(prof.name)+'"></div>'+
     '<div class="set-group"><span class="set-lbl">Пол</span>'+sexSeg+
@@ -6163,6 +6185,7 @@ function showSettings(firstRun){
         '<input class="set-in" id="set-carb" type="number" inputmode="numeric" placeholder="авто" value="'+num(stored.carbNorm)+'"></div>'+
     '</div>'+
     '<div class="set-calc" id="set-calc">—</div>'+
+    '</div><div class="set-pane" data-set-pane="themes"'+(firstRun?'':' hidden')+'>'+
     '<div class="set-group" style="margin-top:18px"><span class="set-lbl">Тема</span>'+
       '<div class="th-list" id="set-theme">'+
         Object.keys(THEMES).map(themeRowHTML).join('')+
@@ -6170,6 +6193,7 @@ function showSettings(firstRun){
       '<span class="set-hint" id="set-theme-hint">'+THEMES[currentTheme()].hint+'</span>'+
       '<div id="set-theme-dev">'+themeDevPanel()+'</div>'+
       bgBox()+'</div>'+
+    '</div><div class="set-pane" data-set-pane="app"'+(firstRun?'':' hidden')+'>'+
     wakeBox()+
     notifyBox()+
     updateBox()+
@@ -6179,11 +6203,22 @@ function showSettings(firstRun){
       '<div class="set-btns" style="margin-top:0"><button class="btn btn-outline" type="button" '+
         'onclick="restartOnboardingAsk()">Показать обучение заново</button></div>'+
       '<span class="set-hint">Три шага: аккаунт, цель и данные, расчёты.</span></div>')+
-    '<div class="set-btns">'+
+    '</div>'+
+    // «Сохранить» — вне вкладок и приклеена к низу окна: она нужна на любой из них.
+    '<div class="set-btns set-save-row">'+
       (firstRun ? '<button class="btn btn-outline" type="button" onclick="skipOnboarding()">Позже</button>' : '')+
       '<button class="btn btn-primary" type="button" id="set-save" onclick="saveSettings()">Сохранить</button>'+
     '</div></div>';
   modal.addEventListener('click', e => {
+    // Вкладки: переключаем только видимость. Значения полей никуда не деваются,
+    // поэтому «Сохранить» внизу собирает всё сразу — с какой бы вкладки её ни нажали.
+    const tab = e.target.closest('#set-tabs .tab');
+    if(tab){
+      const want = tab.getAttribute('data-set-tab');
+      modal.querySelectorAll('#set-tabs .tab').forEach(t => t.classList.toggle('active', t === tab));
+      modal.querySelectorAll('.set-pane').forEach(p => { p.hidden = p.getAttribute('data-set-pane') !== want; });
+      return;
+    }
     const seg = e.target.closest('#set-sex button');
     if(seg){
       modal.querySelectorAll('#set-sex button').forEach(b => b.classList.toggle('active', b === seg));
@@ -11575,6 +11610,16 @@ function renderProgress() {
   setTimeout(()=>window.dispatchEvent(new Event('resize')),420);
   updateBackupInfo();
   renderBodyCard();
+  // Недельные итоги и подсказка о плато теперь живут на этой странице: рисуем их здесь,
+  // иначе плитка показывала бы то, что осталось с прошлого открытия.
+  renderWeekSummary();
+  const tileSum=document.getElementById('tile-progress-sum');
+  if(tileSum){
+    const last=meas.slice(-1)[0];
+    tileSum.textContent = last
+      ? (ruDayMonth(last.date) + ' · ' + String(last.weight).replace('.', ',') + ' кг')
+      : 'замеров пока нет';
+  }
 }
 // Состав тела показываем всегда, даже когда обхватов не хватает: человек должен
 // видеть, чего именно не хватает, а не пустое место.
@@ -11624,7 +11669,10 @@ function addMeasurement(){
   const bf=navyBf(wa,neck,Number(prof.height),prof.hips,prof.sex);
   data.measurements.push({date,weight:w,waist:wa,neck:neck,bf}); data.measurements.sort((a,b)=>a.date.localeCompare(b.date));
   const seen=new Set(); data.measurements=data.measurements.filter(m=>{const ok=!seen.has(m.date);seen.add(m.date);return ok;});
-  saveData(data); document.getElementById('quick-weight').value='';document.getElementById('quick-waist').value='';renderDashboard();
+  saveData(data); document.getElementById('quick-weight').value='';document.getElementById('quick-waist').value='';
+  // Замер вводят на «Прогрессе»: там же обновляем историю, графики и недельные итоги,
+  // а Главную — заодно, в ней те же цифры в кольце и мини-показателях.
+  renderDashboard(); try{ renderProgress(); }catch(e){}
 }
 function exportData(){const m=Array.isArray(data.measurements)?data.measurements:[];let csv='Дата,Вес(кг),Талия(см),%Жира\n';m.forEach(x=>{csv+=x.date+','+(Number(x.weight)||0)+','+(Number(x.waist)||0)+','+(Number(x.bf)||0).toFixed(1)+'\n';});const b=new Blob(['\uFEFF'+csv],{type:'text/csv'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='primefit_progress.csv';a.click();URL.revokeObjectURL(u);}
 

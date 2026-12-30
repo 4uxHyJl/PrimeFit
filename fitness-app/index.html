@@ -4872,7 +4872,7 @@ function openFoodEntry(mealKey){
     if(f)f.focus();
   },0);
 }
-function goToPage(page){
+function goToPage(page, opts){
   const el=document.getElementById('page-'+page);
   // Раздел может не иметь своего пункта в полоске (например, «Заметки» живут внутри «Другого»),
   // поэтому смотрим на саму страницу, а не на пункт меню.
@@ -4886,7 +4886,10 @@ function goToPage(page){
     i===sub || (inMore && i.dataset.action==='showMoreMenu')));
   const hubBtn=document.getElementById('nav-hub');
   if(hubBtn)hubBtn.classList.toggle('active',!!sub||inMore);
-  closeHub();
+  // Перерисовка уже открытого раздела (её зовёт синхронизация) не должна заодно
+  // закрывать меню, которое человек только что открыл. Признак приходит только
+  // от refreshCurrentPage — при обычном переходе меню закрывается как раньше.
+  if(!(opts && opts.keepOverlays)) closeHub();
   document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
   el.classList.add('active');
   if(page==='dashboard')renderDashboard();
@@ -5279,6 +5282,7 @@ function openHub(){
   const menu=document.getElementById('hub-menu'), btn=document.getElementById('nav-hub');
   if(!menu||!btn||hubOpen) return;
   hubOpen=true;
+  hubOpenedAt = Date.now();
   // Снимаем возможную фильтрацию поиском, иначе дуга окажется неполной.
   document.querySelectorAll('#hub-items .hub-item').forEach(i=>{ i.style.display=''; });
   menu.hidden=false;
@@ -5301,11 +5305,29 @@ function closeHub(){
   btn.classList.remove('open'); btn.setAttribute('aria-expanded','false');
   setTimeout(()=>{ if(!hubOpen) menu.hidden=true; }, 240);
 }
-function toggleHub(e){ if(e) e.stopPropagation(); if(hubOpen) closeHub(); else openHub(); }
+// Меню открывается одним касанием, но на телефоне палец иногда оставляет второе
+// событие того же касания — по кнопке и по появившейся под ним подложке сразу. Из-за
+// этого меню открывалось и тут же закрывалось само. Поэтому сразу после открытия
+// закрытие не принимается: человек закрывает меню осознанно, через полсекунды и позже.
+const HUB_GRACE_MS = 350;
+let hubOpenedAt = 0;
+function toggleHub(e){
+  if(e) e.stopPropagation();
+  if(hubOpen){
+    if(Date.now() - hubOpenedAt < HUB_GRACE_MS) return;
+    closeHub();
+  } else openHub();
+}
 function initHub(){
   renderHubItems();
   const menu=document.getElementById('hub-menu');
-  if(menu) menu.addEventListener('click',e=>{ if(e.target===menu) closeHub(); });
+  // Тап по затемлению закрывает меню — но не раньше, чем человек успел его увидеть:
+  // иначе фантомное событие того же касания гасило бы меню сразу после открытия.
+  if(menu) menu.addEventListener('click',e=>{
+    if(e.target!==menu) return;
+    if(Date.now() - hubOpenedAt < HUB_GRACE_MS) return;
+    closeHub();
+  });
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&hubOpen) closeHub(); });
   // Меню пересобирается при смене размера окна. Слушателей два: resize приходит
   // при повороте, а visualViewport — когда меняется только видимая часть (ушла
@@ -7730,7 +7752,7 @@ function plateCalcHTML(){
   const bar = String(data.barKg).replace('.', ',');
   const pairs = data.plates.pairs;
   return '<details class="card plate-calc" id="plate-calc">'+
-    '<summary>🧮 Калькулятор блинов — что вешать на сторону</summary>'+
+    '<summary>🧮 Калькулятор блинов</summary>'+
     '<div class="pc-body">'+
       '<div class="pc-row">'+
         '<label class="pc-fld">Желаемый вес, кг'+
@@ -9020,6 +9042,15 @@ const FOOD_DB = [
   {n:'Яичный белок',k:52,p:11.0,pw:33},{n:'Яичный желток',k:352,p:16.2,pw:20},
   {n:'Протеин (1 скуп)',k:400,p:80.0,pw:30},{n:'Протеиновый батончик',k:350,p:30.0,pw:60},
   {n:'Гейнер',k:380,p:25.0,pw:100},
+  // Bombbar: на банке ценности напечатаны на порцию 30 г (2 мерные ложки), а в базе
+  // всё хранится на 100 г — поэтому пересчитано из этикетки: сывороточный
+  // 107 ккал × 100/30 ≈ 357 ккал и белок 20,7 × 100/30 = 69 г; casein
+  // 103 ккал × 100/30 ≈ 343 ккал и белок 24 × 100/30 = 80 г.
+  // Жиры и углеводы на снимках этикетки не попали и здесь НЕ выдуманы: в дневнике на
+  // этом месте будет прочерк — так же оставлен «Гейнер», у которого состав зависит от
+  // бренда. Появятся цифры с упаковки — допишем их в MACRO_FILL.
+  {n:'Протеин Bombbar сывороточный',k:357,p:69.0,pw:30},
+  {n:'Протеин Bombbar casein',k:343,p:80.0,pw:30},
   // Мясо, рыба
   {n:'Куриная грудка (сырая)',k:113,p:23.6},{n:'Куриная грудка варёная',k:137,p:29.8},
   {n:'Куриные бёдра без кожи',k:158,p:19.0},{n:'Куриные сердечки',k:159,p:15.8},
@@ -14759,11 +14790,63 @@ function scheduleSyncPush(){
   if(syncPushTimer) clearTimeout(syncPushTimer);
   syncPushTimer = setTimeout(() => { syncPushTimer = null; syncNow(); }, 1500);
 }
+// ==================== ПЕРЕРИСОВКА БЕЗ ПОТЕРЬ ====================
+// Синхронизация приходит сама: через 1,5 секунды после любого сохранения, при
+// возврате в приложение и раз в минуту. Она перерисовывает текущий раздел — и раньше
+// заодно закрывала меню с молнией, сворачивала раскрытые блоки (калькулятор блинов)
+// и отбирала курсор из поля, в которое человек в этот момент печатал. Поэтому снимок
+// состояния берётся до отрисовки и возвращается после: человек ничего не замечает.
+const PF_TOUCHED = new Map();   // поле → что человек ввёл в него руками
+document.addEventListener('input', e => {
+  const el = e.target;
+  if(!el || !el.id) return;
+  const tag = (el.tagName || '').toLowerCase();
+  if(tag !== 'input' && tag !== 'textarea' && tag !== 'select') return;
+  if(el.type === 'checkbox' || el.type === 'radio' || el.type === 'file') return;
+  PF_TOUCHED.set(el.id, el.value);
+}, true);
+function pfPreserveUI(render){
+  const page = document.querySelector('.section.active');
+  const scope = page || document;
+  // Раскрытые блоки: ключ — id, а если его нет, порядковый номер внутри раздела
+  // (порядок при перерисовке того же раздела не меняется).
+  const openKeys = [];
+  [...scope.querySelectorAll('details')].forEach((d, i) => {
+    if(d.open) openKeys.push(d.id || ('details-' + i));
+  });
+  const active = document.activeElement;
+  const focusKey = (active && scope.contains(active) && active.id) ? active.id : '';
+  let selStart = null, selEnd = null;
+  if(focusKey){
+    // У числовых полей места курсора нет — там вызов бросает исключение.
+    try{ selStart = active.selectionStart; selEnd = active.selectionEnd; }catch(e){}
+  }
+  render();
+  [...scope.querySelectorAll('details')].forEach((d, i) => {
+    d.open = openKeys.indexOf(d.id || ('details-' + i)) >= 0;
+  });
+  // Что человек ввёл руками, перерисовка не трогает. Поля, которых больше нет на
+  // экране, из памяти убираем: иначе значение из закрытого окна вернулось бы позже.
+  for(const [key, val] of [...PF_TOUCHED]){
+    const el = document.getElementById(key);
+    if(!el){ PF_TOUCHED.delete(key); continue; }
+    if(el.value !== val) el.value = val;
+  }
+  if(focusKey){
+    const el = document.getElementById(focusKey);
+    if(el){
+      try{
+        el.focus({preventScroll:true});
+        if(selStart !== null && el.setSelectionRange) el.setSelectionRange(selStart, selEnd);
+      }catch(e){}
+    }
+  }
+}
 function refreshCurrentPage(){
   // Активный пункт может быть в меню-полукруге, поэтому смотрим на открытый раздел.
   const sec=document.querySelector('.section.active');
   const page=sec ? sec.id.replace(/^page-/,'') : 'dashboard';
-  if(typeof goToPage==='function') goToPage(page);
+  if(typeof goToPage==='function') pfPreserveUI(() => goToPage(page, {keepOverlays:true}));
 }
 function timeAgoShort(ts){
   if(!ts) return '';

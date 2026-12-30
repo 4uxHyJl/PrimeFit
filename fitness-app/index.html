@@ -652,47 +652,8 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
   #dash-protein-bar{background:var(--accent)}
   #dash-fat-bar{background:var(--yellow)}
   #dash-carb-bar{background:var(--blue)}
-  /* Строка фактов по БЖУ во всю ширину: появляется только тогда, когда есть
-     о чём сказать (см. macroHintText). */
-  .macro-hint{grid-column:1/-1;font-size:12px;line-height:1.5;color:var(--text2)}
   .set-warn{color:var(--yellow)}
 
-  /* ---------- Блоки приёмов пищи ---------- */
-  .dash-meals{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
-  .meal{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;
-    transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
-  .meal-h{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:58px}
-  .meal-h .mi{color:var(--accent);flex:0 0 auto}
-  .meal-h .mt{flex:1;min-width:0}
-  .meal-h .mt b{display:block;font-size:14.5px;font-weight:600;letter-spacing:-.1px}
-  .meal-h .mt em{font-style:normal;font-size:11.5px;color:var(--text3);display:block;
-    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
-  .meal-h .mk{font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;
-    letter-spacing:-.2px;white-space:nowrap;text-align:right}
-  .meal-h .mk em{font-style:normal;color:var(--text3);font-weight:400;font-size:11.5px;display:block}
-  /* Строка «Б / Ж / У» в карточке приёма: факт по приёму и цель на день. Стоит
-     сразу под заголовком, поэтому видна и в свёрнутой карточке. */
-  .meal-macros{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;
-    padding:0 14px 10px 14px;font-size:12px;color:var(--text2)}
-  .meal-macros .md-c{font-variant-numeric:tabular-nums}
-  .meal-macros .md-c em{font-style:normal;color:var(--text3);margin-right:4px}
-  .meal-macros .md-c b{font-weight:650;color:var(--text)}
-  .meal-macros .md-goal{margin-left:auto;color:var(--text3);font-size:11.5px}
-  /* Оговорка под строкой Б/Ж/У: сколько записей вошло в итог. Стоит отдельной
-     строкой, потому что это не цифра, а объяснение к ней. */
-  .meal-macros-note{padding:0 14px 10px 14px;margin-top:-6px;font-size:11.5px;color:var(--text3)}
-  .addbtn{width:30px;height:30px;flex:0 0 30px;border-radius:10px;border:1px solid var(--border);
-    background:var(--surface2);color:var(--accent);display:grid;place-items:center;cursor:pointer;
-    font-size:17px;line-height:1;padding:0;transition:.16s}
-  .addbtn:hover{background:var(--accent-bg);border-color:rgba(var(--accent-rgb),.45)}
-  .dish-del{width:22px;height:22px;flex:0 0 22px;border:0;background:none;color:var(--text3);
-    cursor:pointer;font-size:14px;line-height:1;padding:0;border-radius:7px;transition:.16s}
-  .dish-del:hover{color:var(--red);background:var(--red-bg)}
-  /* Карандаш у записи: жиры и углеводы можно вписать руками, если их нет. */
-  .dish-edit{width:22px;height:22px;flex:0 0 22px;border:0;background:none;color:var(--text3);
-    cursor:pointer;font-size:12px;line-height:1;padding:0;border-radius:7px;transition:.16s}
-  .dish-edit:hover{color:var(--accent);background:var(--accent-bg)}
-  .dish-est{font-style:normal;color:var(--text3);font-size:10.5px;border-bottom:1px dotted var(--border)}
   /* Переключение дней в дневнике */
   .day-nav{display:flex;align-items:center;gap:10px;margin:0 0 14px}
   .day-btn{width:34px;height:34px;flex:0 0 34px;border:1px solid var(--border);background:var(--surface2);
@@ -703,29 +664,6 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
   .day-nav b{font-size:15px;font-weight:600;color:var(--text)}
   .day-nav .btn-sm{margin-left:auto}
   @media(max-width:640px){.day-nav b{font-size:14px}.day-btn{width:32px;height:32px;flex-basis:32px}}
-  .meal.blank{border-style:dashed}
-  .meal.blank .meal-h .mi{color:var(--text3)}
-  .meal-rows{border-top:1px solid var(--border-light)}
-  .dish{display:flex;align-items:baseline;gap:10px;padding:9px 14px 9px 46px;
-    border-top:1px solid var(--border-light);font-size:13px}
-  .dish:first-child{border-top:0}
-  .dish .dn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
-  .dish .dk{font-size:12px;color:var(--text2);font-variant-numeric:tabular-nums;white-space:nowrap}
-  .dish .dk b{color:var(--text);font-weight:600}
-  /* Длинный текст в карточке не влезает и обрезается. Тап раскрывает её целиком:
-     карточка чуть увеличивается, а строки переносятся вместо многоточия. */
-  .meal.can-x{cursor:pointer}
-  .meal.can-x:active{transform:scale(.99)}
-  .meal.open{transform:scale(1.02);border-color:rgba(var(--accent-rgb),.32);
-    box-shadow:0 12px 28px rgba(var(--shadow-rgb),.45);position:relative;z-index:1}
-  .meal.open .meal-h .mt em{display:none}
-  .meal.open .dish{align-items:flex-start}
-  .meal.open .dish .dn{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.45}
-  .meal.open .dish .dk{margin-top:1px}
-  @media (prefers-reduced-motion:reduce){
-    .meal{transition:none}
-    .meal.open,.meal.can-x:active{transform:none}
-  }
 
   /* ---------- Карточки ---------- */
   .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:20px}
@@ -769,16 +707,16 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
   .mini-note{grid-column:2;grid-row:3;color:var(--text3);font-size:10.5px}
 
   .dashboard-lower{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(270px,.9fr);gap:14px;margin-top:4px}
-  .workout-feature,.today-plan-card{border-radius:var(--radius);border:1px solid var(--border);
+  .workout-feature{border-radius:var(--radius);border:1px solid var(--border);
     overflow:hidden;background:var(--surface)}
   .workout-feature{position:relative;display:flex;align-items:center;padding:22px 24px;min-height:186px}
   .feature-copy{position:relative;z-index:2;max-width:70%}
   .feature-eyebrow{font-size:10px;font-weight:700;color:var(--accent);letter-spacing:1.1px}
-  .feature-copy h2,.plan-card-head h2{font-size:18px;margin:7px 0 6px;border:0;padding:0;letter-spacing:-.3px;display:block}
+  .feature-copy h2{font-size:18px;margin:7px 0 6px;border:0;padding:0;letter-spacing:-.3px;display:block}
   .feature-copy p{font-size:12.5px;color:var(--text2);line-height:1.55;margin-bottom:15px}
   .btn-feature{background:var(--accent);color:var(--on-accent);padding:9px 15px;font-size:12.5px;font-weight:600}
   .btn-feature:hover{background:var(--accent2)}
-  .btn-feature span,.plan-link span{margin-left:5px}
+  .btn-feature span{margin-left:5px}
   .feature-art{position:absolute;right:2%;top:0;bottom:0;width:40%;overflow:hidden;display:grid;place-items:center}
   .feature-art::before{content:'';position:absolute;width:170px;height:170px;border-radius:50%;
     background:rgba(var(--accent-rgb),.07);right:8%;bottom:-40px}
@@ -789,27 +727,6 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
   .art-figure{position:absolute;right:22%;bottom:12px;font-size:74px;opacity:.9;transform:rotate(-8deg)}
   .art-spark{position:absolute;color:var(--accent);opacity:.6}
   .spark-one{right:9%;top:34px;font-size:16px}.spark-two{right:56%;bottom:26px;font-size:13px}
-  .today-plan-card{padding:20px;display:flex;flex-direction:column}
-  .plan-card-head{display:flex;align-items:center;justify-content:space-between}
-  .plan-card-head h2{font-size:17px;margin:4px 0 0}
-  .plan-date-dot{font-size:11px;color:var(--accent);background:var(--accent-bg);border-radius:50%;
-    width:26px;height:26px;display:grid;place-items:center}
-  .today-plan-card .today-summary{min-height:60px;margin:8px 0 6px;gap:10px}
-  .today-plan-card .today-status{width:32px;height:32px;border-radius:10px;background:var(--accent-bg);font-size:15px}
-  .today-plan-card .today-summary p{font-size:12.5px;line-height:1.5;color:var(--text2)}
-  .plan-divider{height:1px;background:var(--border-light);margin:4px 0 10px}
-  .plan-calories{display:flex;justify-content:space-between;font-size:11.5px;color:var(--text3)}
-  .plan-calories strong{font-size:11.5px;color:var(--text);font-variant-numeric:tabular-nums}
-  .plan-link{margin-top:auto;padding:12px 0 0;border:0;background:none;color:var(--accent);
-    text-align:left;font-size:12px;font-weight:650;cursor:pointer;font-family:inherit}
-  .plan-link:hover{color:var(--accent2)}
-  .today-summary{display:flex;align-items:center;gap:14px;min-height:64px}
-  .today-summary .today-status{width:38px;height:38px;flex:none;border-radius:12px;
-    background:var(--accent-bg);display:grid;place-items:center;font-size:18px}
-  .today-summary p{line-height:1.55}
-  .dashboard-quick-actions{display:flex;gap:9px;margin:14px 0 22px;flex-wrap:wrap}
-  .dashboard-quick-actions .btn{min-height:38px;padding:8px 14px;font-size:12.5px}
-
   /* ---------- Таблицы ---------- */
   .table-wrap{width:100%;overflow-x:auto;border:1px solid var(--border);
     border-radius:var(--radius);background:var(--surface)}
@@ -888,14 +805,21 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
 
   /* ---------- Упражнения ---------- */
   .exercise-card{background:var(--surface);border:1px solid var(--border);
-    border-left:3px solid var(--accent);border-radius:var(--radius);padding:15px 18px;
+    border-left:3px solid var(--accent);border-radius:var(--radius);
     margin-bottom:10px;position:relative;transition:.16s}
   .exercise-card:hover{border-color:var(--border-hover);border-left-color:var(--accent)}
   .exercise-card.done{border-left-color:var(--green);opacity:.72;background:var(--green-bg)}
   .exercise-card.done .ex-name{text-decoration:line-through;text-decoration-color:var(--green)}
-  .exercise-card .ex-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;gap:10px}
+  .exercise-card .ex-header{display:flex;justify-content:space-between;align-items:center;gap:10px;
+    margin:0;padding:14px 18px;min-height:50px;cursor:pointer;list-style:none}
+  .exercise-card .ex-header::-webkit-details-marker{display:none}
+  .exercise-card .ex-header:hover{color:var(--accent)}
+  .exercise-card .ex-chev{flex:none;color:var(--text3);font-size:11px;transition:transform .18s ease}
+  .exercise-card[open] .ex-chev{transform:rotate(180deg)}
+  .exercise-card .ex-body{padding:0 18px 15px}
   .exercise-card .ex-name{font-weight:650;font-size:14.5px;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-  .exercise-card .ex-detail{color:var(--text2);font-size:12.5px;line-height:1.65}
+  .exercise-card .ex-detail{color:var(--text2);font-size:12.5px;line-height:1.65;
+    display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .day-block{margin-bottom:26px}
   .day-block h3{font-size:15px;color:var(--text);margin-bottom:11px;font-weight:650;
     display:flex;align-items:center;gap:9px}
@@ -1115,6 +1039,27 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
   .fd-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .manual-entry summary{cursor:pointer;font-size:13px;color:var(--text2);padding:12px 0}
   .manual-entry summary:hover{color:var(--text)}
+  /* ---------- Плитки «Питания»: три сворачиваемых блока ---------- */
+  .pf-tile{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    margin-bottom:12px;overflow:hidden}
+  .pf-tile>summary{display:flex;align-items:center;gap:10px;cursor:pointer;padding:14px 16px;
+    min-height:58px;list-style:none}
+  .pf-tile>summary::-webkit-details-marker{display:none}
+  .pf-tile>summary:hover{background:var(--surface2)}
+  .pf-tile .pf-name{font-size:14.5px;font-weight:600;letter-spacing:-.1px}
+  .pf-tile .pf-sum{margin-left:auto;font-size:12px;color:var(--text3);text-align:right;
+    font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pf-tile>summary::after{content:'▾';flex:none;color:var(--text3);font-size:11px;
+    transition:transform .18s ease}
+  .pf-tile[open]>summary::after{transform:rotate(180deg)}
+  .pf-body{padding:0 16px 16px}
+  /* Карточка внутри плитки второй рамки не рисует: рамка уже есть у плитки. */
+  .pf-body>.card{margin:0;border:0;background:none;padding:0;box-shadow:none}
+  .pf-sub{border-top:1px solid var(--border-light);margin-top:12px}
+  .pf-sub>summary{cursor:pointer;font-size:12.5px;color:var(--text2);padding:11px 0;list-style:none}
+  .pf-sub>summary::-webkit-details-marker{display:none}
+  .pf-sub>summary:hover{color:var(--text)}
+  .pf-sub[hidden]{display:none!important}
   /* ---------- Свои продукты: добавленное человеком ---------- */
   .mine-entry summary{cursor:pointer;font-size:13px;color:var(--text2);padding:12px 0}
   .mine-entry summary:hover{color:var(--text)}
@@ -1448,30 +1393,6 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
   .guide-row .mark{flex:none;font-size:13px;line-height:1.3}
   .guide-row .txt{color:var(--text2)}
   .guide-row .txt b{color:var(--text);font-weight:650}
-  /* ---- Обучающий тур: затемнение с прорезью и окошко у элемента ----
-     Затемнение — SVG на весь экран, прорезь — чёрный прямоугольник в маске. Место
-     прорези и окошка считает код по рамке элемента (tourLayout), числами ничего не
-     задано: так тур работает и в вертикальном положении экрана, и в горизонтальном.
-     Слой ниже окон приложения (9999) намеренно: служебные окна поверх тура не встают,
-     потому что тур и так не показывается одновременно с ними. */
-  /* Сам слой затемнения ничего не перехватывает: подсказка — подсказка, а приложение
-     под ней живое. Иначе человек видит кнопку, тянется к ней и не может нажать. */
-  .tour-overlay{position:fixed;left:0;top:0;right:0;bottom:0;z-index:9000;pointer-events:none}
-  .tour-overlay[hidden]{display:none}
-  .tour-overlay svg#tour-mask{position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none}
-  #tour-box{position:fixed;z-index:9002;pointer-events:auto;background:var(--surface);border:1px solid var(--border-hover);
-    border-radius:14px;padding:14px 16px 12px;box-shadow:0 18px 46px rgba(var(--shadow-rgb),.55),0 0 0 1px rgba(var(--accent-rgb),.18);
-    box-sizing:border-box}
-  .tour-step{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:700;margin-bottom:6px}
-  .tour-text{margin:0;font-size:13px;line-height:1.55;color:var(--text)}
-  .tour-btns{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:12px}
-  .tour-arrow{position:absolute;width:12px;height:12px;background:var(--surface);transform:rotate(45deg)}
-  .tour-arrow.top{top:-6px;border-left:1px solid var(--border-hover);border-top:1px solid var(--border-hover)}
-  .tour-arrow.bottom{bottom:-6px;border-right:1px solid var(--border-hover);border-bottom:1px solid var(--border-hover)}
-  @media(max-width:640px){
-    #tour-box{padding:12px 14px 10px}
-    .tour-text{font-size:12.5px}
-  }
   .gr-best{background:var(--green-bg);border:1px solid rgba(var(--green-rgb),.2)}
   .gr-mid{background:rgba(var(--yellow-rgb),.09);border:1px solid rgba(var(--yellow-rgb),.2)}
   .gr-bad{background:var(--red-bg);border:1px solid rgba(var(--red-rgb),.2)}
@@ -1837,13 +1758,11 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
     .cl-row.total .cl-prot,.cl-row.total .cl-fat,.cl-row.total .cl-carb{font-size:13px;color:var(--text)}
     .cl-del{grid-area:del;align-self:center}
     .cl-edit{grid-area:edit;align-self:center}
-    .dashboard-quick-actions .btn{flex:1 1 auto;justify-content:center;font-size:11.5px;padding:8px 10px}
     .dashboard-lower{grid-template-columns:1fr;gap:10px}
     .workout-feature{min-height:172px;padding:18px}
     .feature-copy{max-width:72%}
     .feature-copy h2{font-size:17px}
     .art-figure{font-size:64px}
-    .today-plan-card{padding:17px}
     .photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
     .photo-compare{flex-direction:column}
     .modal{padding:20px}
@@ -2059,7 +1978,7 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
 
   /* ---------- Замок: экран кода ---------- */
   /* Экран кода — такое же окно поверх страницы, как настройки, но выше всех
-     остальных: пока он виден, ни подсказка тура (9000), ни всплывающие полоски не
+     остальных: пока он виден, ни всплывающие полоски, ни служебные окна не
      должны оказаться поверх него. Виден он не по классу, а по отметке на <html>:
      отметку ставит скрипт в <head> ещё до первой отрисовки, поэтому под замком
      ничего не мелькает. Без скрипта разметка остаётся спрятанной — приложение
@@ -2175,8 +2094,6 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
      читаемыми и нажимаемыми. -->
 <div id="app">
 
-  <!-- id у полоски — для обучающего тура: подсветить её целиком одним прямоугольником
-       иначе нельзя, а три прямоугольника вместо одного читались бы как три разных шага. -->
   <nav id="main-nav" aria-label="Основная навигация">
   <div class="logo"><div class="mark">⚡</div><div class="brand">Prime<span>Fit</span></div></div>
   <label class="search" id="nav-search-wrap" aria-label="Поиск по разделам"><svg class="ic s" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="nav-search" type="search" placeholder="Поиск разделов…" autocomplete="off"><kbd>/</kbd></label>
@@ -2243,7 +2160,6 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
             aria-controls="dash-macros" title="Показать жиры и углеводы"
             onclick="toggleDashMacros(event)">▼</button>
         </div>
-        <div class="fact macro-hint" id="dash-macro-hint" hidden></div>
       </div>
     </div>
 
@@ -2253,8 +2169,6 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
       <button class="day-btn" data-day-next title="Следующий день" onclick="shiftDay(1)">›</button>
       <button class="btn btn-outline btn-sm" data-day-today onclick="goToday()">Вернуться к сегодня</button>
     </div>
-
-    <div class="dash-meals" id="dash-meals"></div>
 
     <div class="dashboard-metrics">
       <div class="card metric-workouts"><div class="card-icon"><svg viewBox="0 0 24 24"><path d="M4 9.5v5M7 7v10M17 7v10M20 9.5v5M7 12h10"/></svg></div><div class="card-label">Тренировок на неделе</div><div class="week-gauge" id="dash-wo-gauge" style="--gauge-angle:0deg"><strong id="dash-wo">0</strong><span>/ 5</span></div><div class="card-delta neutral">выполнено из 5 занятий</div></div>
@@ -2275,9 +2189,7 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
         <div class="feature-copy"><span class="feature-eyebrow">ПЛАН НА СЕГОДНЯ</span><h2 id="dash-workout-title">Тренировка</h2><p id="dash-workout-copy">Твой следующий шаг к цели — здесь.</p><button class="btn btn-feature" onclick="goToPage('training')">Открыть тренировку <span>→</span></button></div>
         <div class="feature-art" aria-hidden="true"><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div><div class="art-ring">✦</div><div class="art-figure">🏃</div><div class="art-spark spark-one">✳</div><div class="art-spark spark-two">✦</div></div>
       </article>
-      <article class="today-plan-card"><div class="plan-card-head"><div><span class="feature-eyebrow">СЕГОДНЯ</span><h2>Мой план</h2></div><span class="plan-date-dot" id="dash-plan-dot">●</span></div><div class="today-summary"><div class="today-status" id="dash-today-icon">✨</div><p id="dash-today-summary">Загрузка...</p></div><div class="plan-divider"></div><div class="plan-calories"><span>Питание</span><strong id="dash-plan-calories">0 / 2000 ккал</strong></div><button class="plan-link" onclick="openFoodEntry()">Записать приём пищи <span>→</span></button></article>
     </div>
-    <div class="dashboard-quick-actions"><button class="btn btn-outline" onclick="openFoodEntry()">＋ Записать еду</button><button class="btn btn-outline" onclick="goToPage('training')">🏋️ Открыть тренировку</button></div>
     <h2>📝 Быстрый ввод замеров</h2>
     <div class="card" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
       <div><label style="font-size:11px;color:var(--text2)">Вес (кг)</label><br><input type="number" id="quick-weight" step="0.1" placeholder="90.0" style="width:90px"></div>
@@ -2294,7 +2206,6 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
     <div id="training-head"></div>
     <div class="tabs" id="week-tabs"></div>
     <div class="tr-tools">
-      <button class="btn btn-outline btn-sm" id="timer-btn" onclick="openTimer()">⏱ <span id="timer-btn-label">Таймер отдыха</span></button>
       <span class="pc-sum" id="pc-sum" hidden></span>
     </div>
     <!-- Калькулятор блинов: вес из упражнения подставляется кнопкой, набор блинов и
@@ -2308,67 +2219,79 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
   <div class="section" id="page-nutrition">
     <h1>🍽️ Питание</h1>
     <p class="subtitle" id="nutrition-sub">Меню недели собирается под вашу норму</p>
-    <div class="tabs" id="nutrition-week-tabs"></div>
-    <div id="nutrition-content"></div>
-    <h2 style="margin-top:28px">➕ <span data-day-form>Сегодня</span>: посчитать и записать</h2>
-    <div class="card fd-card">
-      <label style="font-size:11px;color:var(--text2)">Что съел — начни вводить название, калории посчитаются сами</label>
-      <!-- Продукты и готовые блюда живут на разных вкладках: в кафе человек ищет
-           блюдо, а не листает восемь сотен позиций справочника. -->
-      <div class="fd-scope" id="fd-scope" role="tablist">
-        <button type="button" class="fd-tab active" data-scope="prod" onclick="fdSetScope('prod')">Продукты</button>
-        <button type="button" class="fd-tab" data-scope="dish" onclick="fdSetScope('dish')">Готовые блюда</button>
-      </div>
-      <!-- Недавнее, частое и избранное — самым первым: повтор привычной порции
-           делается одним нажатием, обычный поиск при этом никуда не девается. -->
-      <div class="fd-quick" id="fd-quick"></div>
-      <div class="fd-search-row"><input type="text" id="fd-search" placeholder="творог, гречка, яйцо, куриная грудка…" autocomplete="off" spellcheck="false"></div>
-      <div class="fd-chips" id="fd-chips"></div>
-      <div class="fd-cat-hint" id="fd-cat-hint" hidden></div>
-      <div class="fd-tiles" id="fd-dishes" hidden></div>
-      <div class="fd-suggest" id="fd-suggest" hidden></div>
-      <div class="fd-plate" id="fd-plate"></div>
-      <p class="fd-note">Значения ориентировочные: зависят от рецепта и размера порции.</p>
-      <div class="fd-foot">
-        <div class="fd-total" id="fd-total">Ничего не добавлено</div>
-        <div class="fd-actions">
-          <select id="meal-select" style="width:150px"><option value="breakfast">Завтрак</option><option value="lunch">Обед</option><option value="dinner">Ужин</option><option value="work_snack">Перекус</option><option value="snack2">Поздний перекус</option></select>
-          <button class="btn btn-primary" id="fd-save" onclick="savePlate()" disabled>📝 Записать</button>
+
+    <!-- Три плитки вместо длинной простыни: раскрываются на месте, а не окном, и
+         открыта всегда одна — остальные сворачиваются сами. -->
+    <div id="nut-tiles">
+      <details class="pf-tile" id="tile-menu">
+        <summary><span class="pf-name">Меню недели</span><span class="pf-sum" id="tile-menu-sum"></span></summary>
+        <div class="pf-body">
+          <div class="tabs" id="nutrition-week-tabs"></div>
+          <div id="nutrition-content"></div>
         </div>
-      </div>
+      </details>
+
+      <details class="pf-tile" id="tile-meals">
+        <summary><span class="pf-name">Приёмы пищи</span><span class="pf-sum" id="tile-meals-sum"></span></summary>
+        <div class="pf-body">
+          <div class="day-nav">
+            <button class="day-btn" title="Предыдущий день" onclick="shiftDay(-1)">‹</button>
+            <b data-day-label>Сегодня</b>
+            <button class="day-btn" data-day-next title="Следующий день" onclick="shiftDay(1)">›</button>
+            <button class="btn btn-outline btn-sm" data-day-today onclick="goToday()">Вернуться к сегодня</button>
+          </div>
+          <div id="today-cal-log"></div>
+        </div>
+      </details>
+
+      <details class="pf-tile" id="tile-calc">
+        <summary><span class="pf-name">Посчитать и записать</span><span class="pf-sum" id="tile-calc-sum"></span></summary>
+        <div class="pf-body">
+          <div class="card fd-card">
+            <!-- Продукты и готовые блюда живут на разных вкладках: в кафе человек ищет
+                 блюдо, а не листает восемь сотен позиций справочника. -->
+            <div class="fd-scope" id="fd-scope" role="tablist">
+              <button type="button" class="fd-tab active" data-scope="prod" onclick="fdSetScope('prod')">Продукты</button>
+              <button type="button" class="fd-tab" data-scope="dish" onclick="fdSetScope('dish')">Готовые блюда</button>
+            </div>
+            <div class="fd-search-row"><input type="text" id="fd-search" placeholder="творог, гречка, яйцо, куриная грудка…" autocomplete="off" spellcheck="false"></div>
+            <div class="fd-tiles" id="fd-dishes" hidden></div>
+            <div class="fd-suggest" id="fd-suggest" hidden></div>
+            <div class="fd-plate" id="fd-plate"></div>
+            <p class="fd-note">Значения ориентировочные: зависят от рецепта и размера порции.</p>
+            <div class="fd-foot">
+              <div class="fd-total" id="fd-total">Ничего не добавлено</div>
+              <div class="fd-actions">
+                <select id="meal-select" style="width:150px"><option value="breakfast">Завтрак</option><option value="lunch">Обед</option><option value="dinner">Ужин</option><option value="work_snack">Перекус</option><option value="snack2">Поздний перекус</option></select>
+                <button class="btn btn-primary" id="fd-save" onclick="savePlate()" disabled>📝 Записать</button>
+              </div>
+            </div>
+            <!-- Недавнее, частое и избранное — за кнопкой: привычную порцию по-прежнему
+                 записывают одним нажатием, но восемь плиток не занимают экран. -->
+            <details class="pf-sub" id="fd-quick-box">
+              <summary id="fd-quick-sum">Частые продукты</summary>
+              <div class="fd-quick" id="fd-quick"></div>
+            </details>
+            <details class="manual-entry">
+              <summary>Знаю калории и БЖУ — ввести вручную</summary>
+              <div class="card" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+                <div style="flex:1 1 240px;min-width:180px"><label style="font-size:11px;color:var(--text2)">Что съедено</label><br><input type="text" id="food-input" placeholder="например: творог 5% 200 г" style="width:100%"></div>
+                <!-- Нет продукта в справочнике — его добавляют отсюда: название подставится
+                     из поля выше. Дальше он ищется поиском и считается как обычный. -->
+                <div><button class="btn btn-outline" type="button" id="food-add-btn" onclick="openCustomFoodFromInput()">➕ Добавить в базу</button></div>
+                <div><label style="font-size:11px;color:var(--text2)">Калории</label><br><input type="number" id="cal-input" placeholder="ккал" style="width:90px"></div>
+                <div><label style="font-size:11px;color:var(--text2)">Белок (г)</label><br><input type="number" id="prot-input" placeholder="г" style="width:80px"></div>
+                <!-- Жиры и углеводы: необязательные поля. Пустое поле — это «не знаю», и в
+                     записи ничего не появится: ноль означал бы «съел 0 г жира». -->
+                <div><label style="font-size:11px;color:var(--text2)">Жиры (г)</label><br><input type="number" step="0.1" id="fat-input" placeholder="если знаете" style="width:90px"></div>
+                <div><label style="font-size:11px;color:var(--text2)">Углеводы (г)</label><br><input type="number" step="0.1" id="carb-input" placeholder="если знаете" style="width:90px"></div>
+                <button class="btn btn-primary" onclick="logCalories()">📝 Записать</button>
+              </div>
+            </details>
+          </div>
+        </div>
+      </details>
     </div>
-    <details class="manual-entry">
-      <summary>Знаю калории и БЖУ — ввести вручную</summary>
-      <div class="card" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
-        <div style="flex:1 1 240px;min-width:180px"><label style="font-size:11px;color:var(--text2)">Что съедено</label><br><input type="text" id="food-input" placeholder="например: творог 5% 200 г" style="width:100%"></div>
-        <!-- Нет продукта в справочнике — его добавляют отсюда: название подставится
-             из поля выше. Дальше он ищется поиском и считается как обычный. -->
-        <div><button class="btn btn-outline" type="button" id="food-add-btn" onclick="openCustomFoodFromInput()">➕ Добавить в базу</button></div>
-        <div><label style="font-size:11px;color:var(--text2)">Калории</label><br><input type="number" id="cal-input" placeholder="ккал" style="width:90px"></div>
-        <div><label style="font-size:11px;color:var(--text2)">Белок (г)</label><br><input type="number" id="prot-input" placeholder="г" style="width:80px"></div>
-        <!-- Жиры и углеводы: необязательные поля. Пустое поле — это «не знаю», и в
-             записи ничего не появится: ноль означал бы «съел 0 г жира». -->
-        <div><label style="font-size:11px;color:var(--text2)">Жиры (г)</label><br><input type="number" step="0.1" id="fat-input" placeholder="если знаете" style="width:90px"></div>
-        <div><label style="font-size:11px;color:var(--text2)">Углеводы (г)</label><br><input type="number" step="0.1" id="carb-input" placeholder="если знаете" style="width:90px"></div>
-        <button class="btn btn-primary" onclick="logCalories()">📝 Записать</button>
-      </div>
-    </details>
-    <!-- Свои продукты и блюда: то, что человек добавил сам. Лежат в профиле и уезжают
-         в облако — но только те, что он разрешил передать (галка в форме): снятая
-         галка означает «только у меня». Здесь же их видно и можно удалить. -->
-    <details class="mine-entry" id="food-mine-box">
-      <summary id="food-mine-sum">Свои продукты</summary>
-      <div id="food-mine-list"></div>
-    </details>
-    <!-- Самое частое действие — повторить вчерашний день — стоит до самого списка. -->
-    <div class="cl-repeat" id="fd-repeat"></div>
-    <div class="day-nav" style="margin-top:18px">
-      <button class="day-btn" title="Предыдущий день" onclick="shiftDay(-1)">‹</button>
-      <b data-day-label>Сегодня</b>
-      <button class="day-btn" data-day-next title="Следующий день" onclick="shiftDay(1)">›</button>
-      <button class="btn btn-outline btn-sm" data-day-today onclick="goToday()">Вернуться к сегодня</button>
-    </div>
-    <div id="today-cal-log"></div>
   </div>
 
   <!-- ============ PROGRESS ============ -->
@@ -2454,8 +2377,7 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
      onbShow(), списки целей и снарядов собираются из GOALS и EQUIPMENT, а числа на
      третьем шаге — из тех же расчётов, что и везде.
      Четвёртой страницы (приветствие и статичный мини-гид из семи строк) больше нет:
-     её текст переехал в подсказки обучающего тура — те самые, что показываются поверх
-     готовых экранов. Знакомство закрывается, следом начинается тур (см. ТУР). -->
+     её текст переехал в конец расчётов — туда, где человек и так всё видит. -->
 <div class="wiz-overlay" id="onb-card" hidden>
   <div class="modal wiz">
     <div class="wiz-steps" id="onb-dots"><i class="on"></i><i></i><i></i></div>
@@ -2599,7 +2521,7 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
     </section>
 
     <!-- Шаг 3. Расчёты: у каждого числа видно, откуда оно. Последний шаг: после него
-         знакомство закрывается и начинается тур по экранам. -->
+         знакомство закрывается и открывается Главная. -->
     <section class="wiz-pane" id="onb-pane-3" hidden>
       <div class="wiz-ico">🧮</div>
       <h3 class="wiz-h">Шаг 3 из 3 · Что получилось</h3>
@@ -2607,7 +2529,7 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
         по новым замерам и по цели, которую всегда можно поменять.</p>
       <div class="wiz-num" id="onb-num"></div>
       <!-- Приветствие с четвёртой страницы переехало сюда: оно представительное, а не
-           обучающее, и место ему — в конце расчётов. Куда нажимать, покажет тур. -->
+           обучающее, и место ему — в конце расчётов. -->
       <p class="wiz-lead" id="onb-greet-lead"></p>
       <div class="wiz-foot">
         <button class="btn btn-outline" type="button" onclick="onbGo(2)">Назад</button>
@@ -3098,7 +3020,6 @@ function themeDevPanel(){
       '<button class="btn btn-outline btn-sm" type="button" onclick="themeDevOpenAll()">Открыть все</button>' +
       '<button class="btn btn-outline btn-sm" type="button" onclick="themeDevCloseAll()">Закрыть все</button>' +
       '<button class="btn btn-outline btn-sm" type="button" onclick="themeDevReset()">Сбросить достижения</button>' +
-      (typeof tourResetButton === 'function' ? tourResetButton() : '') +
     '</div>' +
     // Промахи поиска: мелко и в самом низу панели — это служебная сводка, а не раздел.
     '<div class="dev-head" style="margin-top:12px">Чего не нашлось в базе еды</div>' +
@@ -5796,13 +5717,10 @@ function onboardNext(){
   renderProfileLabels();
   showSettings(true);
 }
-// «Показать обучение заново» из настроек: снимаются обе отметки — и знакомство, и тур.
-// Без второй владелец тур не увидел бы: знакомство он уже прошёл, а тур показывается
-// один раз на серию.
+// «Показать обучение заново» из настроек: снимается отметка о пройденном знакомстве.
 function restartOnboarding(){
   data = loadData();
   data.profile = {...(data.profile||{}), onboarded:false};
-  data.profile.tour = {seen: [], stopped: null};
   // Знакомство заново без входа в аккаунт заводит отдельный профиль: вливать его в
   // аккаунт молча нельзя. При живом входе согласие уже получено (см. restartOnboardingAsk).
   profileMark(data, !signedIn());
@@ -5812,9 +5730,8 @@ function restartOnboarding(){
   onbResetThisSession = true;
   onbWaitCloud = false;
   const m = onbEl('settings-modal'); if(m) m.remove();
-  try{ tourPause(); }catch(e){}
   onbOpen();
-  showToast('Пройдём знакомство и тур заново');
+  showToast('Пройдём знакомство заново');
   scheduleSyncPush();
 }
 
@@ -5885,14 +5802,14 @@ function onbCalc(){
 }
 // ---- Третий шаг: приветствие под расчётами ----
 // Раньше это была отдельная четвёртая страница с мини-гидом из семи строк. Страницы
-// больше нет — текст переехал в подсказки тура (tourIntroText ниже), а сюда осталась
-// только строка «что получилось»: её собирают из тех же цифр, что и везде.
+// больше нет, а сюда осталась только строка «что получилось»: её собирают из тех же
+// цифр, что и везде.
 function onbGreet(){
   const lead = onbEl('onb-greet-lead');
   if(lead) lead.textContent = onbGreetText();
 }
 // Приветствие по имени и итог знакомства. Возвращает строку, а не пишет в разметку:
-// та же фраза нужна и первому шагу тура (там профиль уже сохранён).
+// так одну и ту же фразу видно и в окне знакомства, и в любом другом месте.
 function onbGreetText(){
   const p = profileOf(data);
   const name = String(p.name||'').trim();
@@ -5905,16 +5822,13 @@ function onbGreetText(){
     : (personal ? '' : 'Норму пока не считаю: '+normMissingText(p, data)+
         ' — впиши их в настройках, и цифры появятся. ');
   return (name ? name+', всё готово 👋 ' : 'Всё готово 👋 ')+head+
-    'Дальше — короткий тур по экранам: он покажет, куда нажимать. Загляни — займёт минуту.';
+    'Дальше всё просто: записывай еду, замеры и тренировки — остальное приложение посчитает само.';
 }
 function onbFinish(){
   onbApply(true);
   onbClose();
   renderDashboard();
   showToast('Приятного пользования');
-  // Знакомство закрылось — сразу начинается тур по экранам. Внутри проверка inShell():
-  // в браузере тур не показывается никогда.
-  try{ tourStart('dashboard'); }catch(e){}
 }
 
 // ---- Аккаунт на первом шаге ----
@@ -6264,7 +6178,7 @@ function showSettings(firstRun){
     (firstRun ? '' : '<div class="set-group" style="margin-top:18px"><span class="set-lbl">Знакомство</span>'+
       '<div class="set-btns" style="margin-top:0"><button class="btn btn-outline" type="button" '+
         'onclick="restartOnboardingAsk()">Показать обучение заново</button></div>'+
-      '<span class="set-hint">Три шага: аккаунт, цель и данные, расчёты — а следом тур по экранам.</span></div>')+
+      '<span class="set-hint">Три шага: аккаунт, цель и данные, расчёты.</span></div>')+
     '<div class="set-btns">'+
       (firstRun ? '<button class="btn btn-outline" type="button" onclick="skipOnboarding()">Позже</button>' : '')+
       '<button class="btn btn-primary" type="button" id="set-save" onclick="saveSettings()">Сохранить</button>'+
@@ -6618,101 +6532,9 @@ function macroFactText(roll, unit){
 // Цель одна на весь БЖУ, поэтому стоит отдельной подписью под цифрами. Факт
 // складывается из записей приёма; у записи без жиров и углеводов (ручной ввод «знаю
 // только калории») стоит «—», а не выдуманный ноль.
-function macroDayRow(items, mn){
-  const entries = items.map(x => x.m);
-  const pr = macroRollup(entries, 'protein', null);
-  const fa = macroRollup(entries, 'fat', 'f');
-  const cb = macroRollup(entries, 'carb', 'c');
-  const cell = (label, roll) => '<span class="md-c"><em>'+label+'</em><b>'+
-    (roll.known ? Math.round(roll.sum) : '—')+'</b> г</span>';
-  const goal = '<span class="md-goal">цель '+
-    'Б '+macroGoalNum(mn.protein)+' · Ж '+macroGoalNum(mn.fat)+' · У '+macroGoalNum(mn.carb)+'</span>';
-  // Если часть записей без жиров и углеводов, говорим об этом словами: иначе итог
-  // выглядит полным, хотя посчитан не по всем записям.
-  const cover = [];
-  const names = macroMissingNames(entries);
-  const namesTxt = names.length
-    ? ': ' + names.slice(0,3).join(', ') + (names.length > 3 ? ' и ещё ' + (names.length-3) : '')
-    : '';
-  if(fa.known && fa.known < fa.total) cover.push('жиры и углеводы — '+macroCoverText(fa)+namesTxt);
-  else if(!fa.known && fa.total) cover.push('жиры и углеводы не посчитаны'+namesTxt+' — в записях только калории и белок');
-  const cellPr = cell('Б', pr), cellFa = cell('Ж', fa), cellCb = cell('У', cb);
-  return '<div class="meal-macros">'+ cellPr + cellFa + cellCb + goal+'</div>'
-    + (cover.length ? '<div class="meal-macros-note">'+cover[0]+'</div>' : '');
-}
 // Цель в строке дня — коротко: «150», а если нормы нет — прочерк, а не чужое число.
 function macroGoalNum(n){
   return (Number(n) > 0) ? String(Math.round(n)) : '—';
-}
-function renderDashMeals(todayCal){
-  const box=document.getElementById('dash-meals'); if(!box) return;
-  const meals=(todayCal&&todayCal.meals)?todayCal.meals:[];
-  const mn = macroNorms(profileOf(data), data);
-  const buckets={breakfast:[],lunch:[],dinner:[],snack:[]};
-  meals.forEach(function(m,i){buckets[mealGroupKey(m.meal)].push({m:m,i:i});});
-  let html='';
-  MEAL_GROUPS.forEach(function(g){
-    const items=buckets[g.key];
-    const kcal=items.reduce((s,x)=>s+(x.m.kcal||0),0);
-    const prot=items.reduce((s,x)=>s+(x.m.protein||0),0);
-    if(items.length===0){
-      html+='<div class="meal blank"><div class="meal-h"><span class="mi">'+MEAL_ICON+'</span>'
-        +'<span class="mt"><b>'+g.title+'</b><em>ничего не записано</em></span>'
-        +'<button class="addbtn" title="Добавить" onclick="openFoodEntry(\''+g.key+'\')">＋</button></div></div>';
-      return;
-    }
-    const preview=items.map(x=>x.m.food).filter(Boolean).join(' · ');
-    html+='<div class="meal"><div class="meal-h"><span class="mi">'+MEAL_ICON+'</span>'
-      +'<span class="mt"><b>'+g.title+'</b><em>'+pfEsc(preview||(items.length+' запись'))+'</em></span>'
-      +'<span class="mk">'+kcal+' <em>'+prot+' г</em></span>'
-      +'<button class="addbtn" title="Добавить" onclick="openFoodEntry(\''+g.key+'\')">＋</button></div>'
-      // Строка Б/Ж/У видна сразу, без раскрытия подробностей: по ней и решают,
-      // добирать ли белок или углеводы.
-      +macroDayRow(items, mn)
-      +'<div class="meal-rows">';
-    items.forEach(function(x){
-      // Пометка «оценка»: жиры и углеводы такой записи посчитаны по составу, а не
-      // взяты из справочника по названию. Человек должен видеть, что это оценка.
-      // Что именно не посчиталось, сказано строкой под Б/Ж/У (macroDayRow) и в
-      // журнале дня: сюда этот список не влезает и ломал бы раскрытие карточки.
-      const estMark = x.m.est ? ' <em class="dish-est" title="жиры и углеводы — оценка по составу">оценка</em>' : '';
-      html+='<div class="dish"><span class="dn">'+pfEsc(x.m.food||mealLabel(x.m.meal))+'</span>'
-        +'<span class="dk"><b>'+x.m.kcal+'</b> · '+(x.m.protein||0)+' г'+estMark+'</span>'
-        // Карандаш ведёт в карточку записи: там видно, что посчитано, а что нет, и
-        // жиры с углеводами можно вписать руками.
-        +'<button class="dish-edit" title="Изменить запись" onclick="openRecordEditor('+x.i+')">✎</button>'
-        +'<button class="dish-del" title="Удалить" onclick="deleteCalEntry('+x.i+')">✕</button></div>';
-    });
-    html+='</div></div>';
-  });
-  box.innerHTML=html;
-  markExpandableMeals();
-}
-
-// Раскрывать есть смысл только те карточки, где текст реально не влез: ширины экранов
-// разные, а записи бывают любой длины. Поэтому сравниваем фактическую ширину текста
-// с видимой, а не считаем символы.
-function markExpandableMeals(){
-  const box=document.getElementById('dash-meals'); if(!box) return;
-  box.querySelectorAll('.meal').forEach(function(card){
-    let cut=false;
-    card.querySelectorAll('.mt em, .dish .dn').forEach(function(el){
-      if(el.scrollWidth>el.clientWidth+1) cut=true;
-    });
-    card.classList.toggle('can-x',cut);
-    if(!cut) card.classList.remove('open');
-  });
-}
-function initDashMeals(){
-  const box=document.getElementById('dash-meals'); if(!box) return;
-  box.addEventListener('click',function(e){
-    // Кнопки внутри карточки делают своё дело и раскрытие не переключают.
-    if(e.target.closest('.addbtn')||e.target.closest('.dish-del')) return;
-    const card=e.target.closest('.meal');
-    if(!card||!card.classList.contains('can-x')) return;
-    card.classList.toggle('open');
-  });
-  window.addEventListener('resize',markExpandableMeals);
 }
 
 // Имя, цель и норма живут в профиле, поэтому подписи собираются из него,
@@ -6805,25 +6627,6 @@ function dashMacrosCardClick(e){
   // Стрелка переключает сама — иначе нажатие на неё сработало бы дважды.
   if(e && e.target && e.target.closest && e.target.closest('.macro-toggle')) return;
   toggleDashMacros();
-}
-// Подсказка по БЖУ на главной: одна строка фактов о вчерашнем/сегодняшнем дне.
-// Если всё в норме — строка прячется: приставать к человеку без повода незачем.
-function renderMacroHint(){
-  const el = document.getElementById('dash-macro-hint');
-  if(!el) return;
-  const mn = macroNorms(profileOf(data), data);
-  const meals = (data.calorieLog[viewDay()]||{}).meals || [];
-  const pr = macroRollup(meals,'protein',null), fa = macroRollup(meals,'fat','f'), cb = macroRollup(meals,'carb','c');
-  // Неизвестный макрос передаём как «пусто»: иначе ноль в подсказке читался бы как
-  // «жиров не съел», и человек видел бы неправду вместо объяснения.
-  const text = macroHintText(mn, {protein: pr.total ? pr.sum : undefined,
-    fat: fa.known ? fa.sum : undefined, carb: cb.known ? cb.sum : undefined});
-  const miss = macroMissingText(meals, [fa, cb]);
-  const parts = [];
-  if(text) parts.push(text);
-  if(miss) parts.push(miss);
-  el.hidden = !parts.length;
-  el.textContent = parts.join('. ');
 }
 
 // Подпись цели рядом с фактом: «из 150 г», а если нормы нет — честное «норма не задана».
@@ -7158,9 +6961,8 @@ function renderWeekSummary(){
     else if(s.deficit === null) deficitLack = 'дефицит за неделю не считаю: за 7 дней нет ни одного дня с итогом калорий — складывать нечего';
     if(!s.personal) miss.push(deficitLack);
 
-    // Заголовку дан id: на него, а не на всю карточку, указывает шаг тура. Карточка
-    // высотой в экран — окошку тура некуда встать рядом с ней, и подсветка всего блока
-    // наезжала бы на текст. Заголовок же узкий и стоит на месте при любых данных.
+    // Заголовку дан id: карточка высотой в экран, и обращения к её заголовку
+    // (подсветка, проверки) должны находить узкую строку, а не весь блок.
     html = '<div class="week-head" id="week-head"><div class="card-label">📅 Итоги недели</div>'+
       '<span class="week-range">'+weekRangeText(s.keys)+'</span></div>'+
       '<div class="week-tiles">'+tiles+'</div>'+
@@ -7242,7 +7044,6 @@ function renderDashboard() {
   }
   document.getElementById('dash-cal-bar').style.width=kcalPct+'%';
   document.getElementById('dash-cal-bar').className='progress-bar-fill '+((norm&&kcalTotal>norm)?'orange':'green');
-  renderMacroHint();
   document.getElementById('dash-protein').innerHTML = proteinTotal+' <small>'+macroGoalText(mn.protein, 'г')+'</small>';
   const protBar = document.getElementById('dash-protein-bar');
   protBar.style.width = Math.min(100, mn.protein?proteinTotal/mn.protein*100:0)+'%';
@@ -7254,7 +7055,6 @@ function renderDashboard() {
   macroBarSet('fat', faRoll.known ? Math.round(faRoll.sum) : null, mn.fat, 'var(--yellow)');
   macroBarSet('carb', cbRoll.known ? Math.round(cbRoll.sum) : null, mn.carb, 'var(--blue)');
   document.getElementById('dashboard-date').textContent=new Intl.DateTimeFormat('ru-RU',{weekday:'short',day:'numeric',month:'long'}).format(new Date(viewDay()+'T12:00:00'));
-  renderDashMeals(todayCal);
   syncDayNav();
   // Итоги недели и подсказка о плато считаются по тем же данным, что и всё выше, и
   // пересобираются на каждой отрисовке Главной: после новой записи или замера цифры
@@ -7285,21 +7085,10 @@ function renderDashboard() {
   const weekday = getDayId(new Date());
   const planToday = trainingPlan[weekday] || {title:'Отдых', type:'rest', exercises:[]};
   const trainKey = weekId+'-'+weekday, trainDone = data.trainingLog[trainKey]&&data.trainingLog[trainKey].done;
-  let summary = '';
-  let todayIcon='🔥';
-  if(planToday.type==='rest'){summary='Сегодня — '+planToday.title+'. Восстановление тоже часть прогресса.';todayIcon='🛌';}
-  else if(trainDone){summary=planToday.title+' — тренировка выполнена. Отличная работа!';todayIcon='✅';}
-  else summary='Сегодня: '+planToday.title+'. В плане '+planToday.exercises.length+' упражнений.';
-  if(todayCal&&todayCal.total>0)summary+=' Сейчас записано '+todayCal.total+(norm?' из '+norm+' ккал.':' ккал.');
-  document.getElementById('dash-plan-calories').textContent=norm
-    ? (((todayCal&&todayCal.total)||0)+' / '+norm+' ккал')
-    : (((todayCal&&todayCal.total)||0)+' ккал');
-  const workoutTitle=document.getElementById('dash-workout-title'),workoutCopy=document.getElementById('dash-workout-copy'),planDot=document.getElementById('dash-plan-dot');
-  if(planToday.type==='rest'){workoutTitle.textContent='День восстановления';workoutCopy.textContent='Лёгкая прогулка и отдых помогут восстановиться.';planDot.style.color='var(--text3)';}
-  else if(trainDone){workoutTitle.textContent='Тренировка готова!';workoutCopy.textContent='Ты уже выполнил план на сегодня. Отличная работа!';planDot.style.color='var(--green)';}
-  else{workoutTitle.textContent=planToday.title.replace(/^[^—]+—\s*/, '');workoutCopy.textContent=planToday.exercises.length+' упражнений · переходи к тренировке, когда будешь готов.';planDot.style.color='var(--green)';}
-  document.getElementById('dash-today-icon').textContent=todayIcon;
-  document.getElementById('dash-today-summary').textContent=summary;
+  const workoutTitle=document.getElementById('dash-workout-title'),workoutCopy=document.getElementById('dash-workout-copy');
+  if(planToday.type==='rest'){workoutTitle.textContent='День восстановления';workoutCopy.textContent='Лёгкая прогулка и отдых помогут восстановиться.';}
+  else if(trainDone){workoutTitle.textContent='Тренировка готова!';workoutCopy.textContent='Ты уже выполнил план на сегодня. Отличная работа!';}
+  else{workoutTitle.textContent=planToday.title.replace(/^[^—]+—\s*/, '');workoutCopy.textContent=planToday.exercises.length+' упражнений · переходи к тренировке, когда будешь готов.';}
   // Быстрое взвешивание всегда про сегодняшний день, даже если открыт прошлый.
   document.getElementById('quick-date').value = localDateKey();
 
@@ -7346,13 +7135,13 @@ function trainHeadHTML(){
   const phase = trainPhase(wk);
   const sel = [2,3,4,5,6].map(n => '<option value="'+n+'"'+(n===Number(par.days)?' selected':'')+'>'+n+'</option>').join('');
   return '<div class="tr-params">'+
-    '<div class="tr-head">📋 План недели <span class="tag tag-green">'+pfEsc(TRAIN_GOAL_LABEL[par.goal]||'')+'</span>'+
-      '<span class="tag tag-blue">'+pfEsc((EQUIPMENT[par.equip]||{}).label||'')+'</span></div>'+
-    '<p class="tr-note">Собирается сам по цели, активности и снарядам. Неделя <b>'+(phase+1)+
-      ' из 3</b> — «'+TRAIN_PHASES[phase]+'»: '+TRAIN_PHASE_HINT[phase]+'.</p>'+
+    // Заголовка и пояснений здесь больше нет: цель, снаряды, фаза цикла и число
+    // тренировок — это всё, что нужно перед планом, остальное читали один раз.
+    '<div class="tr-head"><span class="tag tag-green">'+pfEsc(TRAIN_GOAL_LABEL[par.goal]||'')+'</span>'+
+      '<span class="tag tag-blue">'+pfEsc((EQUIPMENT[par.equip]||{}).label||'')+'</span>'+
+      '<span class="tag">Неделя '+(phase+1)+' из 3</span></div>'+
     '<div class="tr-days">Тренировок в неделю: <select class="set-in" id="train-days" onchange="trainSetDays(this.value)" aria-label="Тренировок в неделю">'+sel+'</select>'+
       '<span class="tr-week">Неделя '+pfEsc(menuWeekRange(wk))+'</span></div>'+
-    '<p class="tr-note">Внутри недели план не меняется, в понедельник приходит следующий. Любой день можно поправить кнопкой «Изменить».</p>'+
   '</div>';
 }
 function renderTraining() {
@@ -7414,11 +7203,15 @@ function trainExHTML(day, j, ex, plan, t, wk, log){
   const strength = plan.type === 'strength', cardio = plan.type === 'cardio';
   const feel = (log.feel && (log.feel[trainKey(ex.name)] || '')) || '';
   const kg = trainTodayKg(t, ex, wk);
-  let h = '<div class="exercise-card'+ (log.done?' done':'') +'">';
-  h += '<div class="ex-header"><span class="ex-name">'+pfEsc(ex.name)+
-    (ex.videoFile ? ' <span class="vid-icon" onclick="event.stopPropagation();openVideo(\''+attrEsc(ex.videoFile)+'\')" title="Видео техники">📹</span>' : '')+
-    ' <span class="tag tag-'+(strength?'orange':(cardio?'blue':'green'))+'">'+(strength?'Сила':(cardio?'Кардио':'Отдых'))+'</span></span>'+
-    '<span style="color:var(--text2)">'+pfEsc(trainExLabel(ex, t, wk))+'</span></div>';
+  let h = '<details class="exercise-card'+ (log.done?' done':'') +'" id="ex-'+day+'-'+j+'">';
+  // В свёрнутом виде у карточки только название: остальное — по нажатию. Раскрыта
+  // всегда одна карточка, поэтому список упражнений читается с одного взгляда.
+  h += '<summary class="ex-header"><span class="ex-name">'+pfEsc(ex.name)+
+    (ex.videoFile ? ' <span class="vid-icon" onclick="event.preventDefault();event.stopPropagation();openVideo(\''+attrEsc(ex.videoFile)+'\')" title="Видео техники">📹</span>' : '')+
+    '</span><span class="ex-chev">▾</span></summary>';
+  h += '<div class="ex-body">';
+  h += '<div class="ex-detail"><span class="tag tag-'+(strength?'orange':(cardio?'blue':'green'))+'">'+(strength?'Сила':(cardio?'Кардио':'Отдых'))+'</span> '
+    +pfEsc(trainExLabel(ex, t, wk))+'</div>';
   h += '<div class="ex-detail">'+(ex.target ? '🎯 '+pfEsc(ex.target)+' | ' : '')+pfEsc(ex.detail||'')+'</div>';
   h += trainLoadHTML(ex, t, wk);
   if(strength || cardio){
@@ -7436,7 +7229,7 @@ function trainExHTML(day, j, ex, plan, t, wk, log){
       '<button class="btn btn-outline btn-xs feel-btn'+(feel===f?' on-'+f:'')+'" type="button" onclick="trainFeel(\''+day+'\','+j+',\''+f+'\')">'+TRAIN_FEEL_LABEL[f]+'</button>').join('')+'</div>';
     h += '<p class="ex-note">Это подсказка по нагрузке, а не медицинская рекомендация. Вес и повторения подбираются по самочувствию.</p>';
   }
-  h += '</div>';
+  h += '</div></details>';
   return h;
 }
 function renderTrainingDay(day) {
@@ -8082,9 +7875,6 @@ function timerShow(txt){
   const d=document.getElementById('timer-display'); if(d) d.textContent=txt;
   const l=document.getElementById('timer-label');
   if(l && timerRunning) l.textContent='Отдых идёт';
-  // Пока окно закрыто, отсчёт видно на самой кнопке.
-  const b=document.getElementById('timer-btn-label');
-  if(b) b.textContent = (timerRunning && timerSeconds>0) ? txt : 'Таймер отдыха';
 }
 function toggleTimer() {
   if(timerRunning){                     // пауза: часы встают, будильник в системе снимается
@@ -10755,28 +10545,23 @@ function fdDishTile(catKey,limit){
 function fdSetScope(sc){
   fdScope=(sc==='dish')?'dish':'prod';
   document.querySelectorAll('#fd-scope .fd-tab').forEach(b=>b.classList.toggle('active',b.dataset.scope===fdScope));
-  const tiles=document.getElementById('fd-dishes'), chips=document.getElementById('fd-chips');
-  const hint=document.getElementById('fd-cat-hint'), s=document.getElementById('fd-search');
+  const tiles=document.getElementById('fd-dishes'), s=document.getElementById('fd-search');
   if(tiles) tiles.hidden=fdScope!=='dish';
-  if(chips) chips.hidden=fdScope==='dish';
-  if(hint) hint.hidden=fdScope!=='dish';
   if(s) s.placeholder=fdScope==='dish'
     ?'оливье, борщ, плов, шаурма…'
     :'творог, гречка, яйцо, куриная грудка…';
   if(fdScope==='dish'){ if(!FDD) fdDishBuild(); fdCat=''; renderDishCatalog(); }
-  else renderChips();
   renderSuggest();
 }
 // Список блюд: сначала то, что человек уже ел, потом выбранная категория.
 // Один тап по вкладке — категория «Второе» уже открыта, поэтому до блюда два нажатия.
 function renderDishCatalog(){
-  const box=document.getElementById('fd-dishes'), hint=document.getElementById('fd-cat-hint');
+  const box=document.getElementById('fd-dishes');
   if(!box) return;
   if(!FDD||FDD.dishes.length!==fdAllFoods().filter(f=>f.portion).length) fdDishBuild();
   const cats=FDD.cats;
   if(!cats.some(c=>c.k===fdCat)) fdCat=(cats.find(c=>c.n)||cats[0]).k;
   const cat=cats.find(c=>c.k===fdCat)||cats[0];
-  if(hint) hint.textContent='Порции даны целиком: нажми — и блюдо в тарелке. '+FDD.dishes.length+' готовых блюд по категориям.';
   let html='';
   if(FDD.hot.length){
     html+='<div class="fd-hot">'+FDD.hot.map(f=>'<span class="fd-chip" onclick="fdAdd(\''+attrEsc(f.n)+'\')">'+pfEsc(f.n)+'</span>').join('')+'</div>';
@@ -10791,10 +10576,6 @@ function renderDishCatalog(){
 // Активная категория живёт в теме, а не в разметке: перерисовка её не сбрасывает.
 function fdSetCat(k){ fdCat=k; renderDishCatalog(); }
 function fdDishMore(k){ fdCat=k; FDD.shown[k]=true; renderDishCatalog(); }
-function renderChips(){
-  const box=document.getElementById('fd-chips'); if(!box) return;
-  box.innerHTML=FD_CHIPS.map(n=>'<span class="fd-chip" onclick="fdAdd(\''+attrEsc(n)+'\')">'+pfEsc(n)+'</span>').join('');
-}
 
 // ==================== БЫСТРАЯ ЗАПИСЬ ЕДЫ ====================
 // Повтор привычного продукта должен занимать одно-два нажатия. Для этого сверху
@@ -10914,25 +10695,6 @@ function lastMealEntry(){
   }
   return null;
 }
-function repeatLastMeal(){
-  const last = lastMealEntry();
-  if(!last) return showToast('Прошлых приёмов пока нет','warn');
-  const m = last.entry;
-  // Повтор переносит и жиры с углеводами, и пометку «оценка по составу»: иначе
-  // повторённая запись теряла бы то, что в ней уже было посчитано.
-  addCalEntry(m.meal||'breakfast', Number(m.kcal)||0, Number(m.protein)||0, String(m.food||''),
-              macroKnown(m,'fat','f') ? Number(m.fat) : undefined,
-              macroKnown(m,'carb','c') ? Number(m.carb) : undefined,
-              {est:!!m.est, miss:m.estMiss});
-  showToast('Повторил приём: '+((Number(m.kcal)||0))+' ккал');
-}
-function repeatLastMealText(){
-  const last = lastMealEntry();
-  if(!last) return '';
-  const m = last.entry;
-  const when = last.date === localDateKey() ? 'сегодня' : ruDayMonth(last.date);
-  return '↩ Повторить приём: '+mealLabel(m.meal)+', '+m.kcal+' ккал ('+when+')';
-}
 // ---- отрисовка блока ----
 function fdQuickRow(food){
   const last = fdLastPortion(food);
@@ -10959,12 +10721,6 @@ function renderQuickFoods(){
   favNames.forEach(f => { favSet[fdNorm(f.n)] = 1; });
   const list = fdQuickList(10).filter(x => !favSet[fdNorm(x.food.n)]);
   let html = '';
-  const repeat = repeatLastMealText();
-  if(repeat){
-    html += '<div class="fd-quick-bar"><button type="button" class="btn btn-outline btn-sm" '
-      +'data-quick-meal="1">'+pfEsc(repeat)+'</button>'
-      +'<span class="fd-quick-hint">тот же приём одной кнопкой</span></div>';
-  }
   if(favNames.length){
     html += '<div class="fd-quick-hint">Избранное</div>'
       + '<div class="fd-quick-list">'+favNames.map(fdQuickRow).join('')+'</div>';
@@ -10973,9 +10729,13 @@ function renderQuickFoods(){
     html += '<div class="fd-quick-hint">Недавнее и частое</div>'
       + '<div class="fd-quick-list">'+list.map(x => fdQuickRow(x.food)).join('')+'</div>';
   }
-  // Ни истории, ни избранного — блок не показываем вовсе: пустая рамка только мешает.
+  // Ни истории, ни избранного — кнопку не показываем вовсе: пустая рамка только мешает.
   box.innerHTML = html;
   box.hidden = !html;
+  const wrap = document.getElementById('fd-quick-box');
+  const sum = document.getElementById('fd-quick-sum');
+  if(sum) sum.textContent = 'Частые продукты · ' + (favNames.length + list.length);
+  if(wrap) wrap.hidden = !html;
 }
 
 function fdSugHTML(f){
@@ -11050,7 +10810,10 @@ function renderPlate(){
           ? ' <span class="fd-note-inline">часть продуктов без жиров и углеводов — они не посчитаны</span>' : ''))
     : 'Ничего не добавлено';
   if(btn) btn.disabled=!plate.length;
-  renderRepeatDay();
+  // Свёрнутая плитка «Посчитать и записать» говорит, за какой день запись и сколько
+  // уже набрано в тарелке, — чтобы не раскрывать её ради проверки.
+  const calcSum=document.getElementById('tile-calc-sum');
+  if(calcSum) calcSum.textContent = dayLabel(viewDay()) + (plate.length ? ' · в тарелке '+kc+' ккал' : '');
   renderQuickFoods();
 }
 // Привычная порция: запоминаем последнюю граммовку (или число штук) по продукту,
@@ -11114,12 +10877,25 @@ function repeatDay(){
     {est:!!m.est, miss:m.estMiss}));
   showToast('Повторил вчерашний день: '+r.meals.length+' записей, '+r.kcal+' ккал');
 }
-function renderRepeatDay(){
-  const box=document.getElementById('fd-repeat'); if(!box) return;
-  const r=repeatDayList();
-  if(!r){ box.innerHTML=''; return; }
-  box.innerHTML='<button class="btn btn-outline btn-sm" onclick="repeatDay()">↩ Повторить вчера: '
-    +r.meals.length+' записей · '+r.kcal+' ккал</button>';
+// Плитки «Питания»: раскрытие на месте, а не окном поверх экрана. Открыта всегда
+// одна плитка — открыли другую, прежняя свернулась сама.
+function pfTilesInit(){
+  const box=document.getElementById('nut-tiles'); if(!box) return;
+  box.addEventListener('toggle', function(e){
+    const t=e.target;
+    if(!t || !t.classList || !t.classList.contains('pf-tile') || !t.open) return;
+    box.querySelectorAll('details.pf-tile[open]').forEach(function(o){ if(o!==t) o.open=false; });
+  }, true);
+}
+// Карточки упражнений ведут себя так же: раскрыта одна, остальные свёрнуты. Слушатель
+// висит на контейнере, потому что карточки пересобираются при каждой отрисовке дня.
+function exCardsInit(){
+  const box=document.getElementById('training-content'); if(!box) return;
+  box.addEventListener('toggle', function(e){
+    const t=e.target;
+    if(!t || !t.classList || !t.classList.contains('exercise-card') || !t.open) return;
+    box.querySelectorAll('details.exercise-card[open]').forEach(function(o){ if(o!==t) o.open=false; });
+  }, true);
 }
 function initFoodCalc(){
   const s=document.getElementById('fd-search'); if(!s) return;
@@ -11146,19 +10922,16 @@ function initFoodCalc(){
   if(box) box.addEventListener('click',e=>{ if(favClick(e)) return; openCard(e); });
   const tiles=document.getElementById('fd-dishes');
   if(tiles) tiles.addEventListener('click',e=>{ if(favClick(e)) return; openCard(e); });
-  // Быстрая запись: тап по строке — привычная порция в тарелке, ещё один тап по
-  // «Повторить приём» — целый приём одной кнопкой.
+  // Быстрая запись: тап по строке кладёт привычную порцию в тарелку.
   const quick=document.getElementById('fd-quick');
   if(quick) quick.addEventListener('click',e=>{
     if(favClick(e)) return;
-    const mealBtn=e.target.closest?e.target.closest('[data-quick-meal]'):null;
-    if(mealBtn){ repeatLastMeal(); return; }
     const row=e.target.closest?e.target.closest('[data-quick]'):null;
     if(row) fdAddQuick(row.getAttribute('data-quick'));
   });
   const tags=document.getElementById('fd-scope');
   if(tags) tags.addEventListener('click',e=>{ const b=e.target.closest?e.target.closest('.fd-tab'):null; if(b) fdSetScope(b.dataset.scope); });
-  renderChips(); renderPlate(); renderMineFoods(); fdSetScope('prod');
+  renderPlate(); renderMineFoods(); fdSetScope('prod');
 }
 // ==================== ПРОМАХИ ПОИСКА (только для панели разработчика) ====================
 // Запрос, на который база не ответила, остаётся локально — никуда не отправляется
@@ -11468,11 +11241,14 @@ function calMinutes(t){
 function renderTodayCalLog() {
   const today=viewDay(), log=data.calorieLog[today], el=document.getElementById('today-cal-log');
   if(!el) return;
-  // «Повторить вчера» пересчитываем вместе с дневником: после удаления записи или
-  // смены дня кнопка не должна показывать вчерашние числа по памяти.
-  renderRepeatDay();
+  // Подпись плитки «Приёмы пищи» — день и его итог: свёрнутая плитка говорит сама,
+  // сколько съедено, и следует за переключателем дней. Нормы нет — говорим только факт.
+  const tileSum = document.getElementById('tile-meals-sum');
+  const prof = profileOf(data);
+  const norm = normIsPersonal(prof, data) ? (Number(prof.kcalNorm)||0) : 0;
   if(!log||log.meals.length===0){
     el.innerHTML='<p style="color:var(--text2)">'+dayLabel(today)+' — записей нет.</p>';
+    if(tileSum) tileSum.textContent = dayLabel(today)+' · записей нет';
     syncDayNav(); return;
   }
   // Показываем по часам, а не по порядку добавления: иначе утренний кофе оказывался
@@ -11513,8 +11289,9 @@ function renderTodayCalLog() {
   const prRoll = macroRollup(log.meals,'protein',null);
   const faRoll = macroRollup(log.meals,'fat','f');
   const cbRoll = macroRollup(log.meals,'carb','c');
+  if(tileSum) tileSum.textContent = dayLabel(today)+' · '+(norm ? (log.total+' из '+norm+' ккал') : (log.total+' ккал'));
   html+='<div class="cl-row total"><span class="cl-food">ИТОГО за день</span>'
-    +'<span class="cl-kcal">'+log.total+' / 2000 <em>ккал</em></span>'
+    +'<span class="cl-kcal">'+log.total+(norm?' / '+norm:'')+' <em>ккал</em></span>'
     +'<span class="cl-prot">'+Math.round(prRoll.sum)+' <em>г</em></span>'
     +'<span class="cl-fat">'+(faRoll.known?Math.round(faRoll.sum):'—')+' <em>'+(faRoll.known?'г':'')+'</em></span>'
     +'<span class="cl-carb">'+(cbRoll.known?Math.round(cbRoll.sum):'—')+' <em>'+(cbRoll.known?'г':'')+'</em></span>'
@@ -13607,7 +13384,8 @@ applyDashMacros();
 initFoodCalc();
 initNotes();
 initHub();
-initDashMeals();
+pfTilesInit();
+exCardsInit();
 // Общее правило окон: следим за разметкой с самого начала, чтобы ни одно окно
 // (знакомство, список покупок, настройки) не отпускало фон без запрета прокрутки.
 pfWatchOverlays();
@@ -15765,525 +15543,6 @@ function initPWA(){
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initPWA);
 else initPWA();
 
-// ==================== ТУР ПО ЭКРАНАМ ====================
-// Обучающий тур: после знакомства поверх готовых экранов показываются короткие
-// подсказки — по одной за раз. Экран затемняется целиком, кроме одного элемента,
-// рядом с ним встаёт окошко со стрелкой на этот элемент и кнопками «Ок» и
-// «Пропустить». «Ок» — следующий шаг, «Пропустить» — пропустить шаг, а с
-// подтверждением — всю серию.
-//
-// Три правила, из которых следует всё остальное:
-//   1. Тур живёт только внутри приложения для Android. inShell() — та же проверка,
-//      что у уведомлений и обновлений; в браузере не показывается ни один шаг.
-//   2. Серия у каждого экрана своя и показывается при первом заходе на него.
-//      Настройки — не вкладка, а окно: их серия начинается при первом открытии окна,
-//      меню-полукруг — при первом открытии меню.
-//   3. Шаг, элемента которого сейчас нет (пустой журнал, нет «Повторить вчера»,
-//      день отдыха без полей веса), молча пропускается — поэтому у такого шага свой
-//      текст для пустого состояния (см. прогресс, шаг 1).
-//
-// Отметки о пройденном лежат в профиле (data.profile.tour) и едут в облако вместе
-// с ним: прерванный тур продолжается с того же места, а переустановка его не
-// возвращает. Именно поэтому тур не хранит ничего в localStorage отдельно.
-let tourSeriesActive = null, tourStepIndex = 0, tourPending = null;
-let tourRaf = 0, tourSettle = 0;
-
-// Строка приветствия с последнего шага знакомства. Раньше это была четвёртая
-// страница знакомства; страницу убрали, текст перенесли — его показывает шаг 1
-// серии «Главная». Знакомство и тур должны звучать одинаково, поэтому фраза
-// не переписана заново, а взята из onbGreetText().
-function tourIntroText(){ try{ return onbGreetText(); }catch(e){ return ''; } }
-
-// Списки пунктов меню-полукруга и разделов нижней полоски: подсказка перечисляет
-// их по разметке, а не по памяти — переименуют пункт, и текст не соврёт.
-function hubLabelsText(){
-  try{
-    return [...document.querySelectorAll('#hub-items .hub-item')]
-      .map(b => (b.textContent||'').trim()).filter(Boolean).join(', ');
-  }catch(e){ return ''; }
-}
-function navLabelsText(){
-  try{
-    return [...document.querySelectorAll('#main-nav .nav-item')]
-      .map(b => ((b.querySelector('span:last-child')||{}).textContent||'').trim())
-      .filter(Boolean).join(', ');
-  }catch(e){ return ''; }
-}
-// Есть ли за день хоть одна запись о еде: от этого зависит, показывать ли подсказку
-// про журнал дня — при пустом журнале она пустая по смыслу.
-function tourHasDayLog(){
-  try{
-    const log = (data.calorieLog||{})[viewDay()];
-    return !!(log && Array.isArray(log.meals) && log.meals.length);
-  }catch(e){ return false; }
-}
-function tourHasMeasurements(){
-  try{ return !!(data.measurements || []).length; }catch(e){ return false; }
-}
-// Есть ли хоть один сохранённый снимок: подсказка про архив без фото бессмысленна.
-function tourHasPhotos(){
-  try{
-    const pd = (data && data.photoDates) || {};
-    return Object.keys(pd).some(d => { const v = pd[d] || {}; return !!(v.front || v.side || v.back); });
-  }catch(e){ return false; }
-}
-
-// ---- Содержание тура: 8 серий ----
-// У шага: target — что подсвечивать (CSS-селектор), text — подсказка (1–2 предложения,
-// обращение на «ты»), found — условие показа, когда одного наличия элемента мало.
-// Текст бывает строкой и функцией: функцией — когда он зависит от данных (нет замеров,
-// приветствие по имени) или собирается по разметке (список разделов).
-function tourText(step){
-  const t = step && step.text;
-  let s;
-  if(typeof t === 'function'){ try{ s = String(t() || ''); }catch(e){ s = ''; } }
-  else s = String(t || '');
-  // Наследие от старой страницы знакомства: там текст был готовой разметкой с <p>.
-  // В подсказке разметка не нужна — иначе она ломает абзацы на самой странице.
-  return s.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-}
-const TOUR_SERIES = [
-  { id:'dashboard', tab:'dashboard', title:'Главная', steps:[
-    // Порядок на Главной — решение владельца: плитка → полоска разделов → молния →
-    // блоки самой Главной.
-    { target:'#dash-summary', text:() => 'Вот что есть внутри и куда нажимать. Это плитка калорий и белка: дата, кольцо с калориями и строки «Норма калорий» и «Белок». Заполняй приёмы пищи, чтобы видеть, сколько осталось. Плитка интерактивная: нажми на неё (или на стрелку в левом нижнем углу), чтобы увидеть жиры и углеводы — по умолчанию они свёрнуты.' },
-    { target:'#main-nav .nav-item[data-page="dashboard"]', text:() => 'Основные разделы всегда внизу: '+(navLabelsText()||'Главная, Питание, Тренировки')+'. Нажми на раздел, чтобы перейти в него.' },
-    { target:'#nav-hub', text:'Это кнопка — нажми на молнию: из неё открываются Прогресс, Фото, Покупки, Настройки и «Другое».' },
-    { target:'#dash-meals', text:'Здесь приёмы пищи на день. Нажми «＋» у нужного приёма — откроется дневник, куда вписать еду.' },
-    { target:'.dashboard-lower', text:'План на сегодня: тренировка или день отдыха. Отсюда можно сразу открыть тренировку или записать приём пищи.' },
-    { target:'.dashboard-metrics', text:'Здесь видно, сколько тренировок уже отмечено на неделе, и что показывают замеры: талия, жировая масса, сколько осталось до цели.' },
-    { target:'#quick-weight', text:'Вес и талию можно внести прямо отсюда: заполни поля и нажми «Сохранить». Дальше они показываются в сводке выше — из замеров и живёт вся Главная.' },
-    { target:'#sync-indicator', text:'Круглая кнопка справа — обновление приложения. Когда выйдет новая версия, на ней загорится точка: нажми, чтобы скачать.' },
-    { target:'#week-head', text:'«Итоги недели»: средние калории и БЖУ за последние 7 дней, сколько дней были записи о еде, как изменился вес и сколько тренировок отмечено. Если вес две недели стоит на месте, здесь появится подсказка, что проверить.' }
-  ]},
-  { id:'nutrition', tab:'nutrition', title:'Питание', steps:[
-    { target:'#fd-search', text:'Дневник питания начинается с поиска: начни вводить название продукта — калории и белок посчитаются по базе, дальше останется выбрать приём пищи.' },
-    { target:'#fd-scope', text:'Две вкладки: «Продукты» — справочник по граммам, «Готовые блюда» — то, что ешь целиком. Если блюда не нашлось среди продуктов, поищи его здесь.' },
-    { target:'.fd-foot', text:'Перед записью выбери приём пищи и нажми «Записать» — строка уйдёт в журнал дня.' },
-    { target:'#nutrition-week-tabs', text:'Меню на неделю с калориями и белком по дням. Под таблицей его можно изменить или выписать список покупок.' },
-    { target:'#page-nutrition .day-nav', text:'Здесь открыт сегодняшний день. Стрелками можно вернуться назад и записать вчерашнюю еду.' },
-    { target:'#today-cal-log', text:'Здесь всё, что записано за день, по часам. Лишнюю строку можно удалить крестиком.', found:() => tourHasDayLog() },
-    { target:'#fd-repeat', text:'Если день был похож на вчерашний, одна кнопка повторит вчерашние записи. Экономит самое частое действие.', found:() => { const b = document.getElementById('fd-repeat'); return !!(b && b.firstElementChild); } }
-  ]},
-  { id:'training', tab:'training', title:'Тренировки', steps:[
-    { target:'#training-content .exercise-card', text:'Это упражнения на выбранный день: сколько подходов и повторений, сколько отдыхать и что было в прошлый раз.', found:() => !!document.querySelector('#training-content .exercise-card') },
-    { target:'#training-content .ex-edit', text:'Впиши, сколько сделал на самом деле, и отметь, как прошло. В следующий раз приложение покажет эти цифры рядом.', found:() => !!document.querySelector('#training-content .ex-edit') },
-    { target:'.day-actions', text:'Отметь день, когда закончишь: отметка попадёт в счётчик тренировок на Главной. Рядом — «Изменить», если упражнение не подходит.' },
-    { target:'#week-tabs', text:'Дни недели: нажми, чтобы посмотреть другой день. Галочка на дне — тренировка уже отмечена.' },
-    { target:'#training-head', text:'План тренировок собирается сам по цели, активности и снарядам: упражнения на неделю, подходы и отдых. Число тренировок в неделю можно поменять здесь.' },
-    { target:'#timer-btn', text:'Таймер отдыха между подходами — нажми, когда начнёшь упражнение.' }
-  ]},
-  { id:'progress', tab:'progress', title:'Прогресс', steps:[
-    { target:'#chart-weight', text:() => tourHasMeasurements()
-        ? 'Графики: вес, талия и калории по дням — три штуки рядом. Тут видно, как вес и талия идут к цели, а не только сегодняшнее число.'
-        : 'Пока замеров нет, графики пустые. Внести вес и талию можно на Главной или в настройках.' },
-    { target:'#body-card', text:'Замеры и фото живут рядом с графиками: состав тела считается по обхватам — талия и шея. Их можно ввести в настройках, тогда здесь появятся процент жира и сухая масса.' },
-    { target:'#history-body', text:'Таблица замеров: дата, вес, талия, процент жира и изменение веса. Здесь проверяешь, что замер записался.' },
-    // Текст этой подсказки раньше стоял на четвёртой странице знакомства: в файл
-    // копии попадает всё — замеры, питание, тренировки и фото.
-    { target:'#backup-actions', text:'Скачай копию перед переносом на телефон или сменой браузера: В файл попадает всё — замеры, питание, тренировки и фото.' },
-    { target:'#data-reset', text:'«Сброс» стирает все записи на этом устройстве. Копия — единственный способ их вернуть.' }
-  ]},
-  { id:'photos', tab:'photos', title:'Фото', steps:[
-    { target:'#page-photos .photo-grid', text:'Три слота для фото: спереди, сбоку, сзади. Так снимки удобно сравнивать между собой.' },
-    { target:'#slot-front', text:'Нажми на слот — откроется галерея. Фото уменьшится само и сохранится в приложении.' },
-    { target:'#photo-date', text:'Проверь дату: по ней снимок попадёт в архив и в сравнение «до и после».' },
-    { target:'#photo-archive', text:'Архив: все загруженные снимки по датам. Здесь их видно рядом друг с другом.', found:() => tourHasPhotos() },
-    { target:'#photo-compare', text:'Сравнение «до и после»: выбери две даты и нажми «Сравнить».', found:() => Object.keys((data && data.photoDates) || {}).length >= 2 }
-  ]},
-  { id:'notes', tab:'notes', title:'Заметки', steps:[
-    { target:'#note-input', text:'Поле для заметки: что поменять в плане, как прошла тренировка, что заметил. Пиши своими словами.' },
-    { target:'#note-tag', text:'Выбери тему и нажми «Добавить» — по темам потом работают фильтры.' },
-    { target:'#notes-list', text:'Здесь лежат заметки. Закреплённые поднимаются наверх, любую можно поправить или удалить.' },
-    { target:'#note-filters', text:'Фильтры по темам: видно, сколько заметок в каждой. Пригодятся, когда записей станет много.' },
-    { target:'#note-search', text:'Поиск по тексту заметок — самая редкая операция, но с ним ничего не теряется.' }
-  ]},
-  { id:'hub', when:'hub', title:'Меню', steps:[
-    // Купол, пункты и закрытие — три подсказки вместо шести: перечислять каждый пункт
-    // подсказкой смысла нет, названия и так написаны на кнопках.
-    { target:'#hub-menu', text:() => 'Это меню-полукруг: '+(hubLabelsText()||'пять разделов')+' — то, что нужно реже остальных. Отсюда открывается всё, чего нет в нижней полоске.' },
-    { target:'#hub-menu .hub-items', text:'Тут же лежат Настройки и «Другое»: в «Другом» — Заметки, Памятка и экспорт списка покупок, а Прогресс, Фото и Покупки открываются прямо отсюда.' },
-    { target:'#hub-menu .hub-dome', text:'Закрыть меню можно так же, как открыть: нажми на молнию ещё раз или тапни по затемнённому месту вокруг.' }
-  ]},
-  { id:'settings', when:'settings', title:'Настройки', steps:[
-    { target:'#set-name', text:'Приложение берёт личные цифры только отсюда. Имя и пол — начало расчёта нормы калорий.' },
-    { target:'#set-goal-kind', text:'Цель: «Похудеть» или «Набрать вес». От неё зависят нормы и то, как соберётся план тренировок.' },
-    { target:'#set-age', text:'Возраст и рост — вторая половина расчёта нормы. Пустое поле просто не покажется.' },
-    { target:'#set-body', text:'Обхваты нужны для процента жира и ИМТ. Мерить нечего — оставь пустым: будет прочерк, а не выдуманное число.' },
-    { target:'#set-activity', text:'Активность влияет на норму. Нормы калорий и белка можно не трогать — посчитаются сами.' },
-    { target:'#accountBlock', text:'Аккаунт и синхронизация: войди, чтобы записи пережили смену телефона, — с компьютера будет видно те же данные, а вручную можно отправить их в облако.' },
-    { target:'#set-lock', text:'Замок закрывает дневник кодом: его спросят при открытии приложения и после двух минут в фоне. Хранятся только соль и хеш, а отпечаток работает там, где устройство его даёт. Забудешь код — внутрь пустит пароль от аккаунта, и записи при этом не стираются.' },
-    { target:'#set-theme', text:() => 'Темы: здесь их '+(Object.keys(THEMES).length)+'. Ночная, светлая и «Вайс-Сити» открыты сразу, остальные — за достижения, и у закрытой видно условие.' },
-    { target:'#set-save', text:'Сохрани изменения — без этого они не применятся. Напоминания о тренировке работают только в приложении для Android и только когда разрешишь уведомления.' }
-  ]}
-];
-
-// Состояние тура в профиле: seen — серии, показанные до конца; stopped — серия и шаг,
-// на которых тур прервали, чтобы продолжить с того же места после перезагрузки.
-function tourMark(){
-  try{ data = loadData(); }catch(e){}
-  data.profile = data.profile || {};
-  if(!data.profile.tour || typeof data.profile.tour !== 'object'){
-    data.profile.tour = {seen: [], stopped: null};
-  }
-  const t = data.profile.tour;
-  if(!Array.isArray(t.seen)) t.seen = [];
-  return t;
-}
-function tourSave(){
-  try{ saveData(data); }catch(e){}
-  try{ scheduleSyncPush(); }catch(e){}
-}
-function tourIsSeen(id){ return tourMark().seen.indexOf(id) >= 0; }
-function tourMarkSeen(id){
-  const t = tourMark();
-  if(t.seen.indexOf(id) < 0) t.seen.push(id);
-  if(t.stopped && t.stopped.series === id) t.stopped = null;
-  tourSave();
-}
-// Отметка о серии, прерванной посредине: из неё тур продолжается после перезагрузки.
-function tourRemember(seriesId, stepIndex){
-  const t = tourMark();
-  t.stopped = {series: seriesId, step: stepIndex};
-  tourSave();
-}
-function tourFind(id){ for(const s of TOUR_SERIES) if(s.id === id) return s; return null; }
-// Нужен ли серии тур вообще: оболочка, знакомство пройдено, серия ещё не пройдена.
-function tourAllowed(){
-  try{ if(!inShell()) return false; }catch(e){ return false; }
-  try{ if(!(data.profile||{}).onboarded) return false; }catch(e){ return false; }
-  return true;
-}
-// Шаг годится, если его элемент есть на экране и он видим. Селектор может не найтись
-// вовсе (день отдыха без полей веса) — тогда шаг пропускается молча.
-function tourVisible(el){
-  if(!el) return false;
-  if(el.hidden) return false;
-  try{
-    const r = el.getBoundingClientRect();
-    if(r.width < 2 || r.height < 2) return false;
-    const st = window.getComputedStyle(el);
-    if(st.display === 'none' || st.visibility === 'hidden') return false;
-  }catch(e){ return false; }
-  return true;
-}
-function tourStepElement(step){
-  let el = null;
-  try{ el = document.querySelector(step.target); }catch(e){ el = null; }
-  if(!tourVisible(el)) return null;
-  if(step.found && !step.found()) return null;
-  return el;
-}
-function tourVisibleIndexes(series){
-  const out = [];
-  series.steps.forEach((s, i) => { if(tourStepElement(s)) out.push(i); });
-  return out;
-}
-
-// ---- Разметка окошка и затемнения ----
-// Затемнение — SVG на весь экран с «дыркой» ровно по элементу: без маски пришлось бы
-// поднимать элемент над затемнением, а он лежит внутри полоски и окон со своими
-// z-index. С маской элемент просто виден в прорези, и его ничего не перерисовывает.
-// Размеры маски считаются в координатах окна (position:fixed), поэтому подсветка
-// переживает и прокрутку к элементу, и поворот телефона.
-function tourOverlayHTML(){
-  return '<svg id="tour-mask" width="100%" height="100%" aria-hidden="true">'+
-    '<defs><mask id="tour-hole" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">'+
-      '<rect id="tour-mask-full" x="0" y="0" width="100%" height="100%" fill="#fff"/>'+
-      '<rect id="tour-mask-hole" x="0" y="0" width="0" height="0" rx="12" fill="#000"/>'+
-    '</mask></defs>'+
-    '<rect id="tour-dim" x="0" y="0" width="100%" height="100%" fill="rgba(0,0,0,.74)" mask="url(#tour-hole)"/>'+
-    '</svg>'+
-    '<div id="tour-box" role="dialog" aria-live="polite">'+
-      '<div class="tour-arrow" id="tour-arrow"></div>'+
-      '<div class="tour-step" id="tour-step"></div>'+
-      '<p class="tour-text" id="tour-text"></p>'+
-      '<div class="tour-btns">'+
-        '<button type="button" class="btn btn-outline btn-sm" id="tour-skip">Пропустить</button>'+
-        '<button type="button" class="btn btn-primary btn-sm" id="tour-next">Ок</button>'+
-      '</div>'+
-    '</div>';
-}
-function tourOverlay(){
-  let ov = document.getElementById('tour-overlay');
-  if(!ov){
-    ov = document.createElement('div');
-    ov.className = 'tour-overlay';
-    ov.id = 'tour-overlay';
-    document.body.appendChild(ov);
-  }
-  if(!ov.dataset.built){
-    ov.dataset.built = '1';
-    ov.innerHTML = tourOverlayHTML();
-    const next = ov.querySelector('#tour-next');
-    const skip = ov.querySelector('#tour-skip');
-    if(next) next.addEventListener('click', e => { e.stopPropagation(); tourNext(); });
-    if(skip) skip.addEventListener('click', e => { e.stopPropagation(); tourSkip(); });
-    // Затемнение ничего не перехватывает, но и само окошко кликов не раздаёт: тап по
-    // нему не должен случайно нажимать то, что под ним.
-    ov.addEventListener('click', e => e.stopPropagation());
-  }
-  return ov;
-}
-function tourLayout(){
-  if(!tourSeriesActive) return;
-  const el = tourStepElement(tourSeriesActive.steps[tourStepIndex]);
-  const box = document.getElementById('tour-box');
-  if(!el || !box){ tourNext(); return; }
-  const r = el.getBoundingClientRect();
-  const vw = window.innerWidth, vh = window.innerHeight;
-  const pad = 6;
-  const x = Math.max(0, r.left - pad), y = Math.max(0, r.top - pad);
-  const w = Math.min(vw - x, r.width + pad*2), h = Math.min(vh - y, r.height + pad*2);
-  const hole = document.getElementById('tour-mask-hole');
-  if(hole){
-    hole.setAttribute('x', x); hole.setAttribute('y', y);
-    hole.setAttribute('width', Math.max(0, w)); hole.setAttribute('height', Math.max(0, h));
-  }
-  // Положение окошка: числами ничего не задано — берём рамку элемента. Правило владельца:
-  // окошко встаёт с той стороны, где элемента нет, — элемент в верхней половине экрана,
-  // значит окошко снизу, и наоборот. Место проверяем вторым шагом: выбранной стороны не
-  // хватило — берём другую; не хватило ни одной (элемент выше экрана) — ту, где места
-  // больше. Основа одна для обоих положений экрана.
-  const margin = 10;
-  const bw = Math.min(vw - margin*2, 360);
-  box.style.width = bw + 'px';
-  box.style.visibility = 'hidden';
-  box.style.left = '0px'; box.style.top = '0px';
-  const bh = box.offsetHeight || 150;
-  const roomBelow = vh - (y + h), roomAbove = y;
-  const need = bh + 16;
-  let below = (y + h/2) <= vh/2;
-  if(below && roomBelow < need) below = false;
-  else if(!below && roomAbove < need) below = true;
-  const noRoom = roomAbove < need && roomBelow < need;
-  if(noRoom) below = roomBelow >= roomAbove;
-  const top = below ? Math.min(y + h + 14, Math.max(margin, vh - bh - margin))
-                    : Math.max(margin, y - bh - 14);
-  let left = r.left + r.width/2 - bw/2;
-  left = Math.max(margin, Math.min(left, vw - bw - margin));
-  box.style.left = Math.round(left) + 'px';
-  box.style.top = Math.round(top) + 'px';
-  box.style.visibility = '';
-  const a = document.getElementById('tour-arrow');
-  if(a){
-    // Стрелка указывает на элемент. Если места не было ни с одной стороны, окошко
-    // вынужденно легло на элемент — тогда стрелку прячем, чтобы она не врала.
-    const overlaps = noRoom && ((below && top < y + h) || (!below && top + bh > y));
-    a.className = 'tour-arrow ' + (below ? 'top' : 'bottom');
-    a.style.display = overlaps ? 'none' : '';
-    const ax = Math.max(16, Math.min(r.left + r.width/2 - left, bw - 16));
-    a.style.left = Math.round(ax) + 'px';
-  }
-}
-function tourLayoutSoon(){
-  if(tourRaf) return;
-  tourRaf = requestAnimationFrame(() => { tourRaf = 0; tourLayout(); });
-}
-function tourRender(){
-  if(!tourSeriesActive) return;
-  // Шаг мог пропасть между кадрами (журнал дня опустел от удаления записи, открылся
-  // день отдыха) — тогда идём дальше, а не показываем пустое окошко.
-  const el = tourStepElement(tourSeriesActive.steps[tourStepIndex]);
-  if(!el){ tourNext(); return; }
-  const ov = tourOverlay();
-  ov.hidden = false;
-  const t = document.getElementById('tour-text');
-  if(t) t.textContent = tourText(tourSeriesActive.steps[tourStepIndex]);
-  const s = document.getElementById('tour-step');
-  if(s) s.textContent = 'Шаг '+(tourStepIndex+1)+' из '+tourSeriesActive.steps.length;
-  // Прокручиваем экран к элементу: он бывает ниже видимой части, и подсветка уехала
-  // бы за край. Ждём кадр: после прокрутки рамка элемента уже новая.
-  try{ el.scrollIntoView({block:'center', inline:'nearest'}); }catch(e){ try{ el.scrollIntoView(); }catch(e2){} }
-  tourLayout();
-  requestAnimationFrame(() => tourLayout());
-  // Раскладка внутри элемента может доехать позже (меню-полукруг разворачивается
-  // анимацией): через четверть секунды пересчитываем ещё раз.
-  clearTimeout(tourSettle);
-  tourSettle = setTimeout(tourLayout, 260);
-}
-function tourShowStep(i){
-  if(!tourSeriesActive) return;
-  tourStepIndex = i;
-  tourRemember(tourSeriesActive.id, i);
-  tourRender();
-}
-function tourNext(){
-  if(!tourSeriesActive) return;
-  let i = tourStepIndex + 1;
-  while(i < tourSeriesActive.steps.length && !tourStepElement(tourSeriesActive.steps[i])) i++;
-  if(i >= tourSeriesActive.steps.length){
-    // Серия кончилась. Если человек уже ушёл в другой раздел, следующая серия
-    // начинается сразу — окно не мигнёт и не закроется между двумя подсказками.
-    const next = tourPending;
-    tourPending = null;
-    tourMarkSeen(tourSeriesActive.id);
-    if(next && tourFind(next) && !tourIsSeen(next)){
-      tourSeriesActive = null; tourStepIndex = 0;
-      if(tourStart(next)) return;
-    } else {
-      tourFinishSeries();
-      return;
-    }
-  }
-  tourShowStep(i);
-}
-function tourSkip(){
-  if(!tourSeriesActive) return;
-  const ok = window.confirm('Пропустить весь тур по этому экрану? Дальше по одному шагу можно пропускать кнопкой «Пропустить».');
-  if(ok) tourFinishSeries();
-  else tourNext();
-}
-function tourHide(){
-  const ov = document.getElementById('tour-overlay');
-  if(ov) ov.remove();
-  clearTimeout(tourSettle);
-}
-function tourFinishSeries(){
-  const s = tourSeriesActive;
-  tourSeriesActive = null; tourStepIndex = 0;
-  if(s) tourMarkSeen(s.id);
-  tourHide();
-  tourAfterClose();
-}
-// Пауза без отметки «пройдено»: так ведёт себя сброс из настроек — человек попросил
-// знакомство заново, и тур должен начаться сначала, а не с середины.
-function tourPause(){
-  if(!tourSeriesActive){ tourHide(); return; }
-  tourRemember(tourSeriesActive.id, tourStepIndex);
-  tourSeriesActive = null; tourStepIndex = 0;
-  tourHide();
-}
-// Бывает, что во время тура человек успел перейти в другой раздел: серию этого
-// раздела не бросаем, а включаем, когда закончилась текущая.
-function tourQueue(id){ tourPending = id; }
-function tourAfterClose(){
-  const id = tourPending; tourPending = null;
-  if(id) setTimeout(() => tourStart(id), 60);
-}
-function tourStart(id, force){
-  if(!tourAllowed()) return false;
-  const series = tourFind(id);
-  if(!series) return false;
-  if(!force && tourIsSeen(id)) return false;
-  if(tourSeriesActive) return false;
-  // Окно настроек живёт только пока открыто, меню — пока раскрыто: без своего
-  // состояния серию для них начинать не из чего.
-  if(series.when === 'settings' && !document.getElementById('settings-modal')) return false;
-  if(series.when === 'hub' && !document.getElementById('hub-menu')) return false;
-  const idx = tourVisibleIndexes(series);
-  if(!idx.length) return false;             // показывать нечего — молчим, но и не метим
-  // Прерванный тур продолжается с того же места, а не с начала серии.
-  const t = tourMark(), stopped = t.stopped;
-  let from = idx[0];
-  if(stopped && stopped.series === id && Number(stopped.step) > 0){
-    const upto = idx.filter(i => i >= Number(stopped.step));
-    if(upto.length) from = upto[0];
-  }
-  tourSeriesActive = series;
-  tourStepIndex = from;
-  tourPending = null;
-  tourShowStep(from);
-  return true;
-}
-function tourActive(){ return !!tourSeriesActive; }
-function tourActiveSeries(){ return tourSeriesActive ? tourSeriesActive.id : ''; }
-function tourStepNow(){ return tourStepIndex; }
-function tourStepCount(){
-  return tourSeriesActive ? tourVisibleIndexes(tourSeriesActive).length : 0;
-}
-// Сброс из служебной панели: убирает и знакомство, и тур. Без тура кнопка была бы
-// бессмысленной: владелец знакомство уже прошёл и увидел бы только его.
-function tourResetButton(){
-  try{
-    if(!themeDevMode()) return '';
-    return '<button class="btn btn-outline btn-sm" type="button" id="set-reset-tour" '+
-      'onclick="restartOnboardingAsk()">Показать знакомство и тур заново</button>';
-  }catch(e){ return ''; }
-}
-function tourInit(){
-  tourOverlay().hidden = true;
-  // Экран к элементу прокручивает сам тур, а вот случайное движение пальцем во время
-  // подсказки ничего не должно сдвигать: подсветка и окошко разъехались бы.
-  window.addEventListener('resize', tourLayoutSoon);
-  window.addEventListener('orientationchange', () => setTimeout(tourLayoutSoon, 220));
-  // Прокрутка содержимого тоже двигает подсветку: элемент уезжает, а прорезь посчитана
-  // в координатах экрана. Событие scroll не всплывает, поэтому слушаем в фазе перехвата —
-  // так ловятся прокрутки любых внутренних контейнеров, а не только самой страницы.
-  document.addEventListener('scroll', tourLayoutSoon, true);
-  // Окно настроек или меню закрыли — серия закрывается вместе с ними.
-  if(typeof MutationObserver === 'function'){
-    new MutationObserver(() => {
-      if(!tourSeriesActive) return;
-      const w = tourSeriesActive.when;
-      if((w === 'settings' && !document.getElementById('settings-modal')) ||
-         (w === 'hub' && !document.getElementById('hub-menu'))) tourFinishSeries();
-    }).observe(document.body, {childList:true, subtree:true, attributes:true, attributeFilter:['hidden','class']});
-  }
-  tourResume();
-}
-// Продолжение после перезагрузки. Серия для окна или меню сама не восстановится:
-// окно настроек закрыто, меню свёрнуто. Для вкладок — можно, но только если человек
-// стоит на той же вкладке; иначе ждём, когда он на неё вернётся (отметка не стирается).
-function tourResume(){
-  if(!tourAllowed() || tourSeriesActive) return;
-  const t = tourMark();
-  if(!t.stopped || !t.stopped.series) return;
-  const series = tourFind(t.stopped.series);
-  if(!series){ t.stopped = null; tourSave(); return; }
-  if(series.when === 'hub' || series.when === 'settings') return;
-  const active = document.querySelector('.section.active');
-  if(!active || active.id !== 'page-'+series.tab) return;
-  setTimeout(() => tourStart(series.id), 700);
-}
-// Запуск тура при заходе на вкладку: goToPage — единственный вход во все разделы.
-const tourGoToPage = goToPage;
-goToPage = function(page){
-  const r = tourGoToPage.apply(this, arguments);
-  try{
-    const s = TOUR_SERIES.find(x => !x.when && x.tab === page);
-    if(s){
-      if(tourSeriesActive){ if(tourSeriesActive.id !== s.id) tourQueue(s.id); }
-      else if(tourAllowed() && !tourIsSeen(s.id)) setTimeout(() => tourStart(s.id), 320);
-    }
-  }catch(e){}
-  return r;
-};
-// Меню-полукруг: серия начинается при первом открытии. Ждём, пока дуга нарисуется:
-// layoutHub расставляет пункты, но у них ещё идёт анимация появления.
-// Если в этот момент человека ведёт другая серия (типичный случай — подсказка про
-// молнию на Главной), серию меню не бросаем, а ставим в очередь: две подсказки разом
-// не показываются никогда. Очередь доедет, когда закончится текущая серия.
-const tourOpenHub = openHub;
-openHub = function(){
-  const was = hubOpen;
-  const r = tourOpenHub.apply(this, arguments);
-  if(!was && hubOpen){
-    try{
-      if(tourAllowed() && !tourIsSeen('hub')){
-        if(tourSeriesActive) tourQueue('hub');
-        else setTimeout(() => tourStart('hub'), 340);
-      }
-    }catch(e){}
-  }
-  return r;
-};
-// Настройки: не вкладка, а окно — серию привязываем к открытию окна. Если человека
-// в этот момент ведёт другая серия, ставим в очередь: серия настроек начнётся, когда
-// закончится текущая, — окно к тому времени ещё открыто.
-const tourShowSettings = showSettings;
-showSettings = function(){
-  const r = tourShowSettings.apply(this, arguments);
-  try{
-    if(tourAllowed() && !tourIsSeen('settings')){
-      if(tourSeriesActive) tourQueue('settings');
-      else setTimeout(() => tourStart('settings'), 340);
-    }
-  }catch(e){}
-  return r;
-};
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tourInit);
-else tourInit();
 </script>
 </div><!-- /#app: конец всего, что закрывает замок -->
 </body>

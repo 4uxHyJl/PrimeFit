@@ -2042,6 +2042,20 @@ document.documentElement.dataset.lock='1';}catch(e){}</script>
   .week-plateau li{margin-bottom:5px}
   .week-plateau li b{color:var(--text);font-weight:650}
   .week-plateau .week-plateau-note{margin:8px 0 0;font-size:11.5px;color:var(--text3)}
+  /* Дефицит за неделю: отдельным блоком под плитками, а не восьмой плиткой — числу нужны
+     две пояснительные строки (по скольким дням посчитано и какое поддержание взято), а в
+     плитку они не влезают. Полоса слева нейтральная, а не зелёная и не красная: дефицит
+     сам по себе ни хорош, ни плох — на цели «набрать вес» он как раз не нужен, и цвет
+     здесь читался бы как оценка человека, а не как число. */
+  .week-deficit{margin-top:13px;border:1px solid var(--border);border-left:3px solid var(--accent);
+    border-radius:var(--radius-sm);background:var(--surface2);padding:13px 15px}
+  .week-deficit-h{display:block;font-size:13.5px;font-weight:650;color:var(--text);margin-bottom:6px}
+  .week-deficit-v{display:block;font-size:24px;line-height:1.15;letter-spacing:-.5px;color:var(--text);
+    font-variant-numeric:tabular-nums}
+  .week-deficit-v small{font-size:12px;color:var(--text3);font-weight:500;letter-spacing:0}
+  .week-deficit-n{margin:7px 0 0;font-size:12.5px;color:var(--text2);line-height:1.6}
+  .week-deficit-n b{color:var(--text);font-weight:650}
+  .week-deficit-note{margin:8px 0 0;font-size:11.5px;color:var(--text3);line-height:1.6}
 
   /* ---------- Замок: экран кода ---------- */
   /* Экран кода — такое же окно поверх страницы, как настройки, но выше всех
@@ -3303,6 +3317,24 @@ function calcKcalNorm(p, weight){
   const bmr = 10*w + 6.25*h - 5*a + (p.sex === 'f' ? -161 : 5);
   const tdee = bmr * (ACTIVITY[p.activity] || ACTIVITY.light);
   return Math.max(1200, Math.round(tdee*goal.kcal/10)*10);
+}
+// Поддержание — сколько тело тратит за сутки, без поправки на цель: та же формула, что и
+// в норме (обмен по весу, росту и возрасту, умноженный на активность), но без множителя
+// цели и без нижнего предела 1200.
+// Почему поддержание не выводится делением готовой нормы на коэффициент цели: норма уже
+// округлена до десятков и поднята снизу до 1200, поэтому деление вернуло бы наружу обе
+// эти поправки, и цифра уезжала бы тем сильнее, чем ниже была настоящая норма. Дефицит же
+// считается от того, сколько тело тратит на самом деле, а не от того, сколько человек
+// решил съесть.
+// Нет веса, роста или возраста — 0: подставить сюда среднее чужое тело нельзя.
+function calcMaintNorm(p, weight){
+  const w = Number(weight)||0, h = Number(p && p.height)||0, a = Number(p && p.age)||0;
+  if(!w || !h || !a) return 0;
+  const bmr = 10*w + 6.25*h - 5*a + ((p && p.sex === 'f') ? -161 : 5);
+  const tdee = bmr * (ACTIVITY[p && p.activity] || ACTIVITY.light);
+  // Округление то же, что у нормы, — до десятков: поддержание стоит в карточке рядом с
+  // нормой, и разнобой в разрядах читался бы как разная точность у похожих величин.
+  return Math.round(tdee/10)*10;
 }
 function calcProteinNorm(weight, p){
   const w = Number(weight)||0;
@@ -6842,6 +6874,10 @@ function weekNum(v, digits){
   return (Number(v) || 0).toFixed(Number(digits) || 0).replace('.', ',');
 }
 function weekDayWord(n){ return trainPlural(n, ['день','дня','дней']); }
+// «по 5 дням» — дательный падеж: предлог «по» требует его, а weekDayWord даёт именительный
+// («5 дней»), и с «по» это читалось бы как «по 5 дней». Отдельной тройкой форм, но через
+// тот же trainPlural: правило склонения остаётся в одном месте.
+function weekDayWordPo(n){ return trainPlural(n, ['дню','дням','дням']); }
 
 // Итоги за последние 7 дней. Каждое число считается только по тем дням и записям, где
 // оно действительно есть: пустой день — это «не записано», а не «съедено ноль».
@@ -6923,10 +6959,26 @@ function weekSummary(src){
     if(hit && (hit.done === true || (Array.isArray(hit) && hit.length))) trained++;
   });
 
+  // Дефицит за неделю — от поддержания и по тем же дням, что уже собраны в kcalDays, то
+  // есть по дням с настоящим итогом. Недописанный день нулём здесь не считается: тогда
+  // каждый пропуск добавлял бы в сумму целое поддержание и «дефицит» рос бы от того, что
+  // человек реже записывал, а не от того, что он меньше ел.
+  // Поддержание берём только при личной норме: общая цифра посчитана по чужому телу, и
+  // дефицит от неё говорил бы о чужом человеке. Вес — тем же способом, что и в
+  // normIsPersonal: иначе «норма личная» и «поддержание есть» разошлись бы между собой.
+  const maintW = Number((prof && prof.weight) || 0) || latestWeight(d);
+  const maintKcal = personal ? calcMaintNorm(prof, maintW) : 0;
+  let deficit = null, deficitDays = 0;
+  if(maintKcal > 0 && kcalDays.length){
+    deficit = kcalDays.reduce((s, v) => s + (maintKcal - v), 0);
+    deficitDays = kcalDays.length;
+  }
+
   return {keys:keys, logDays:logDays, kcalAvg:kcalAvg, kcalNorm:kcalNorm, personal:personal,
           inNorm:inNorm, overNorm:overNorm, kcalDays:kcalDays.length,
           macro:macro, mn:mn, cover:cover, meas:meas, first:firstM, last:lastM,
-          weightDelta:weightDelta, planned:planned, trained:trained, prof:prof};
+          weightDelta:weightDelta, planned:planned, trained:trained, prof:prof,
+          maintKcal:maintKcal, deficit:deficit, deficitDays:deficitDays};
 }
 
 // «Вес встал» — про средние двух недель, а не про две крайние точки: одиночный замер
@@ -6973,6 +7025,36 @@ function weekPlateauHTML(pl){
       '<li><b>Активность.</b> Прогулка или ещё один день кардио в неделю — то, что видно по отметкам тренировок.</li>'+
     '</ol>'+
     '<p class="week-plateau-note">Считается только по твоим замерам: чем чаще встаёшь на весы, тем заметнее движение.</p>'+
+  '</div>';
+}
+// Дефицит за неделю — отдельным блоком под плитками, а не восьмой плиткой: числу нужны
+// две пояснительные строки, а в плитку они не влезают. Сумма считается от поддержания —
+// от того, сколько тело тратит, — а не от нормы: норма сдвинута под цель, и «дефицит» от
+// неё показывал бы выполнение плана, а не настоящую разницу.
+// Заголовок называет знак: дефицит — едим меньше поддержания, профицит — больше. Ровно
+// по поддержанию — это подтверждённый ноль, и он показывается нулём, а не прочерком.
+// Посчитать нельзя — прочерк и причина словами: ноль здесь означал бы «ел ровно по
+// поддержанию», а этого никто не записывал, и это была бы неправда.
+function weekDeficitHTML(s, reason){
+  if(s.deficit === null || s.deficit === undefined){
+    // Заголовок остаётся названием величины: обещать «дефицит» или «профицит» там, где
+    // считать не из чего, нельзя — знак неизвестен.
+    return '<div class="week-deficit" id="week-deficit">'+
+      '<b class="week-deficit-h">Дефицит за неделю</b>'+
+      '<span class="week-deficit-v">—</span>'+
+      '<p class="week-deficit-n">'+(reason || 'дефицит за неделю не считаю: данных не хватает')+'</p>'+
+    '</div>';
+  }
+  const sum = Number(s.deficit) || 0;
+  const head = sum > 0 ? 'Дефицит за неделю' : (sum < 0 ? 'Профицит за неделю' : 'Ровно по поддержанию');
+  const days = Number(s.deficitDays) || 0;
+  return '<div class="week-deficit" id="week-deficit">'+
+    '<b class="week-deficit-h">'+head+'</b>'+
+    '<span class="week-deficit-v">'+Math.round(Math.abs(sum))+' <small>ккал</small></span>'+
+    '<p class="week-deficit-n">по '+days+' '+weekDayWordPo(days)+' из 7 · поддержание <b>'+
+      Math.round(Number(s.maintKcal)||0)+' ккал</b> в день</p>'+
+    '<p class="week-deficit-note">Поддержание — расчётная величина: считается по росту, возрасту, '+
+      'весу и активности, а не измерена. Поэтому это ориентир, а не диагноз.</p>'+
   '</div>';
 }
 // Сборка карточки. Всё, чего в данных нет, показывается прочерком и объясняется
@@ -7044,12 +7126,23 @@ function renderWeekSummary(){
     if(s.meas.length < 2) miss.push(s.meas.length ? 'замер за неделю один — для изменения веса нужны два' : 'замеров за неделю нет — изменение веса считать не из чего');
     if(!s.planned) miss.push('план тренировок не собран — сравнивать отметки не с чем');
 
+    // Дефицит за неделю: причина прочерка — словами и одна и та же в блоке и в списке
+    // «чего не хватает». Две разные формулировки одной нехватки человек прочитал бы как
+    // две разные нехватки и искал бы, чего ещё не хватает.
+    let deficitLack = '';
+    if(!s.personal) deficitLack = 'дефицит за неделю не считаю: нет личной нормы калорий (' +
+      normMissingText(s.prof, data) + ') — поддержание по чужому телу было бы чужой цифрой';
+    else if(!s.maintKcal) deficitLack = 'дефицит за неделю не считаю: поддержание не из чего посчитать — нужен текущий вес';
+    else if(s.deficit === null) deficitLack = 'дефицит за неделю не считаю: за 7 дней нет ни одного дня с итогом калорий — складывать нечего';
+    if(!s.personal) miss.push(deficitLack);
+
     // Заголовку дан id: на него, а не на всю карточку, указывает шаг тура. Карточка
     // высотой в экран — окошку тура некуда встать рядом с ней, и подсветка всего блока
     // наезжала бы на текст. Заголовок же узкий и стоит на месте при любых данных.
     html = '<div class="week-head" id="week-head"><div class="card-label">📅 Итоги недели</div>'+
       '<span class="week-range">'+weekRangeText(s.keys)+'</span></div>'+
       '<div class="week-tiles">'+tiles+'</div>'+
+      weekDeficitHTML(s, deficitLack)+
       '<p class="week-note">'+note.join(' · ')+'</p>'+
       (miss.length ? '<ul class="week-missing">'+miss.map(x => '<li>'+x+'</li>').join('')+'</ul>' : '')+
       (pl.shown ? weekPlateauHTML(pl) : '');

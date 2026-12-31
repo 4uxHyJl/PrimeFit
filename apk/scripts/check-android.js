@@ -147,7 +147,7 @@ check(!!main, 'Нет главного экрана',
       activities.map(x => a(x, 'name')).join(', ') || 'ни одной activity');
 if (main) {
   const got = a(main, 'screenOrientation');
-  check(got === REQ.orientations.want, 'Поворот заперт',
+  check(got === REQ.orientations.want, 'Экран заперт вертикально',
         'android:screenOrientation = ' + REQ.orientations.want,
         'сейчас ' + JSON.stringify(got) + ' — ' + REQ.orientations.why);
 } else {
@@ -156,8 +156,8 @@ if (main) {
 const locked = activities
   .map(x => ({ name: a(x, 'name'), value: a(x, 'screenOrientation') }))
   .filter(x => REQ.orientations.locked.indexOf(x.value) >= 0);
-check(locked.length === 0, 'Поворот заперт',
-      'ни у одной activity не осталось жёсткой ориентации',
+check(locked.length === 0, 'Поворот не разрешён нигде',
+      'ни у одной activity не осталось разрешающей ориентации',
       locked.map(x => x.name + '=' + x.value).join(', ') || 'перечислено значений: ' + REQ.orientations.locked.length);
 
 // ---- build.gradle ----

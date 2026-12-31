@@ -4,16 +4,18 @@
 но в готовом файле лежит манифест СКОМПИЛИРОВАННЫЙ, и он устроен иначе:
 
   * строки записаны в UTF-16 (сборщик aapt2 может писать и в UTF-8 — умеем оба),
-    поэтому поиск по слову «fullSensor» ничего не находит вообще;
-  * ориентация записана числом-перечислением: fullSensor — это 10, portrait — 1;
+    поэтому поиск по слову «portrait» ничего не находит вообще;
+  * ориентация записана числом-перечислением: portrait — это 1, fullSensor — 10;
   * логическое false — это тип INT_BOOLEAN со значением 0.
 
 Именно из-за этого артефакт раньше не проверялся вовсе: проверяли исходники, а
 на телефон ставится файл. Здесь разбирается сам файл.
 
 Что проверяется:
-  * у главного экрана screenOrientation = fullSensor (10);
-  * ни у одной activity не осталось запирающей ориентации;
+  * у главного экрана screenOrientation = portrait (1) — экран заперт вертикально,
+    приложение само за телефоном не разворачивается;
+  * ни у одной activity не осталось ни разрешающей ориентации (fullSensor, user,
+    sensor…), ни запирающей в горизонтали (landscape, sensorLandscape);
   * allowBackup = false — система не унесёт дневник в своё хранилище;
   * package совпадает с ожидаемым (--package, по умолчанию ru.primefit.app) —
     так проверяется в том числе изоляция тестовой сборки;
@@ -62,13 +64,13 @@ ORIENTATION = {
     13: 'fullUser',
     14: 'locked',
 }
-# Полный набор запоров: любой из них держит экран жёстко. Свободные значения
-# (fullSensor, fullUser, sensor, unspecified) в список не входят.
-LOCKED = ['portrait', 'landscape', 'reversePortrait', 'reverseLandscape',
-          'sensorPortrait', 'sensorLandscape', 'user', 'userPortrait',
-          'userLandscape', 'behind', 'nosensor', 'locked']
-
-WANT_ORIENTATION = 'fullSensor'
+# Разрешено ровно одно значение — portrait (1): приложение стоит вертикально, а
+# поворот остаётся осознанным действием системы (кнопка поворота, системная
+# настройка приложения). Всё остальное — провал: одни значения разворачивают
+# приложение за телефоном (fullSensor, fullUser, user, sensor), другие запирают
+# его в горизонтали (landscape, sensorLandscape).
+WANT_ORIENTATION = 'portrait'
+FORBIDDEN = sorted(v for v in set(ORIENTATION.values()) if v != WANT_ORIENTATION)
 
 CHUNK_STRING_POOL = 0x0001
 CHUNK_START_ELEMENT = 0x0102
@@ -280,20 +282,22 @@ def main():
             shown = '%s (%s)' % (value, raw)
         else:
             shown = str(value)
-        check(value == WANT_ORIENTATION, 'поворот не заперт у главного экрана',
+        check(value == WANT_ORIENTATION, 'главный экран заперт вертикально',
               'screenOrientation = %s' % shown)
 
     locks = []
     for e in activities:
         raw = e['attrs'].get('screenOrientation')
+        if raw is None:
+            continue
         value = ORIENTATION.get(raw, raw) if isinstance(raw, int) else raw
-        if value in LOCKED:
+        if value in FORBIDDEN:
             locks.append('%s=%s' % (e['attrs'].get('name'), value))
-    check(not locks, 'жёсткой ориентации нет ни у одной activity', ', '.join(locks) or 'чисто')
+    check(not locks, 'ни одна activity не разворачивается за телефоном', ', '.join(locks) or 'чисто')
 
     print('')
     if fail_count == 0:
-        print('МАНИФЕСТ В ГОТОВОМ ФАЙЛЕ ВЕРНЫЙ: пакет %s, версия %s, поворот свободный, '
+        print('МАНИФЕСТ В ГОТОВОМ ФАЙЛЕ ВЕРНЫЙ: пакет %s, версия %s, экран заперт вертикально, '
               'копирование запрещено' % (args.package, expected_version))
     else:
         print('ЕСТЬ ПРОБЛЕМЫ: %d' % fail_count)

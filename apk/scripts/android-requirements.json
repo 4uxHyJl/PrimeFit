@@ -6,20 +6,23 @@
     "местах по-разному — здесь он один, и разойтись больше не может."
   ],
   "orientations": {
-    "want": "fullSensor",
-    "why": "экран разворачивается за телефоном, горизонталь разрешена",
+    "want": "portrait",
+    "why": "экран заперт вертикально: приложение само за телефоном не разворачивается, поворот остаётся осознанным действием системы",
     "locked": [
-      "portrait",
-      "landscape",
-      "reversePortrait",
-      "reverseLandscape",
+      "fullSensor",
+      "fullUser",
+      "sensor",
       "sensorPortrait",
       "sensorLandscape",
       "user",
       "userPortrait",
       "userLandscape",
+      "landscape",
+      "reversePortrait",
+      "reverseLandscape",
       "behind",
       "nosensor",
+      "unspecified",
       "locked"
     ]
   },
